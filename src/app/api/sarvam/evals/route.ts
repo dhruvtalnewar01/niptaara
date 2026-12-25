@@ -83,13 +83,13 @@ export async function POST(req: Request) {
       const singleLimit = checkRateLimit(
         getRateLimitKey(req, "evals-single-lang"),
         5,
-        60_000
+        600_000
       );
       if (!singleLimit.allowed) {
         throw new SarvamGatewayError(
           429,
           "RATE_LIMITED",
-          "Single-language live verification rate limit reached. Wait briefly and retry.",
+          "Single-language live verification rate limit reached (max 5 runs per 10 minutes per IP). Wait for the timer and retry.",
           true,
           singleLimit.retryAfterSeconds
         );

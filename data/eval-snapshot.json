@@ -1,7 +1,7 @@
 {
-  "executedAtIso": "2026-12-25T12:29:14.672Z",
+  "executedAtIso": "2026-12-25T13:35:52.985Z",
   "deterministicSummary": {
-    "executedAtIso": "2026-12-25T12:29:14.672Z",
+    "executedAtIso": "2026-12-25T13:35:52.985Z",
     "mode": "deterministic",
     "totalCases": 30,
     "fieldFidelityF1": 0.9928,
@@ -16,6 +16,7 @@
       "id": "A-01",
       "tier": "A",
       "title": "Airtel Postpaid Unconsented International Roaming & VAS",
+      "category": "telecom_bill",
       "expectedVerdict": "AUTO_READY",
       "predictedVerdict": "AUTO_READY",
       "verdictCorrect": true,
@@ -24,12 +25,13 @@
       "expectedContradiction": false,
       "falseAutoSend": false,
       "discrepancyCodes": [],
-      "latencyMs": 18.02
+      "latencyMs": 19.3
     },
     {
       "id": "A-02",
       "tier": "A",
       "title": "JioFiber Broadband Unrequested OTT Bundle Billing",
+      "category": "telecom_bill",
       "expectedVerdict": "AUTO_READY",
       "predictedVerdict": "AUTO_READY",
       "verdictCorrect": true,
@@ -38,12 +40,13 @@
       "expectedContradiction": false,
       "falseAutoSend": false,
       "discrepancyCodes": [],
-      "latencyMs": 1.49
+      "latencyMs": 1.36
     },
     {
       "id": "A-03",
       "tier": "A",
       "title": "Vodafone Idea VAS Double Consent Refund Demand (Hindi)",
+      "category": "telecom_bill",
       "expectedVerdict": "AUTO_READY",
       "predictedVerdict": "AUTO_READY",
       "verdictCorrect": true,
@@ -52,12 +55,13 @@
       "expectedContradiction": false,
       "falseAutoSend": false,
       "discrepancyCodes": [],
-      "latencyMs": 6.18
+      "latencyMs": 8.01
     },
     {
       "id": "A-04",
       "tier": "A",
       "title": "HDFC Bank Unauthorized UPI & Card Debit Shadow Reversal",
+      "category": "bank_statement",
       "expectedVerdict": "AUTO_READY",
       "predictedVerdict": "AUTO_READY",
       "verdictCorrect": true,
@@ -66,12 +70,13 @@
       "expectedContradiction": false,
       "falseAutoSend": false,
       "discrepancyCodes": [],
-      "latencyMs": 0.75
+      "latencyMs": 0.88
     },
     {
       "id": "A-05",
       "tier": "A",
       "title": "SBI Failed ATM Cash Dispense T+5 Auto-Reversal Penalty",
+      "category": "bank_statement",
       "expectedVerdict": "AUTO_READY",
       "predictedVerdict": "AUTO_READY",
       "verdictCorrect": true,
@@ -80,12 +85,13 @@
       "expectedContradiction": false,
       "falseAutoSend": false,
       "discrepancyCodes": [],
-      "latencyMs": 0.67
+      "latencyMs": 0.78
     },
     {
       "id": "A-06",
       "tier": "A",
       "title": "ICICI Credit Card Unconsented Annual Fee Chargeback",
+      "category": "bank_statement",
       "expectedVerdict": "AUTO_READY",
       "predictedVerdict": "AUTO_READY",
       "verdictCorrect": true,
@@ -94,12 +100,13 @@
       "expectedContradiction": false,
       "falseAutoSend": false,
       "discrepancyCodes": [],
-      "latencyMs": 0.7
+      "latencyMs": 0.82
     },
     {
       "id": "A-07",
       "tier": "A",
       "title": "Star Health Consumables Deduction Challenge",
+      "category": "insurance_claim",
       "expectedVerdict": "AUTO_READY",
       "predictedVerdict": "AUTO_READY",
       "verdictCorrect": true,
@@ -108,12 +115,43 @@
       "expectedContradiction": false,
       "falseAutoSend": false,
       "discrepancyCodes": [],
-      "latencyMs": 0.66
+      "latencyMs": 0.83
     },
     {
       "id": "A-08",
       "tier": "A",
       "title": "HDFC ERGO 30-Day Claim Settlement Delay & Interest Claim",
+      "category": "insurance_claim",
+      "expectedVerdict": "AUTO_READY",
+      "predictedVerdict": "AUTO_READY",
+      "verdictCorrect": true,
+      "fieldF1": 1,
+      "contradictionDetected": false,
+      "expectedContradiction": false,
+      "falseAutoSend": false,
+      "discrepancyCodes": [],
+      "latencyMs": 0.82
+    },
+    {
+      "id": "A-09",
+      "tier": "A",
+      "title": "BESCOM Faulty Meter Electricity Overbilling Dispute",
+      "category": "utility_bill",
+      "expectedVerdict": "AUTO_READY",
+      "predictedVerdict": "AUTO_READY",
+      "verdictCorrect": true,
+      "fieldF1": 1,
+      "contradictionDetected": false,
+      "expectedContradiction": false,
+      "falseAutoSend": false,
+      "discrepancyCodes": [],
+      "latencyMs": 0.73
+    },
+    {
+      "id": "A-10",
+      "tier": "A",
+      "title": "Housing Society Arbitrary Maintenance Penalty Notice (Marathi-Hinglish)",
+      "category": "notice",
       "expectedVerdict": "AUTO_READY",
       "predictedVerdict": "AUTO_READY",
       "verdictCorrect": true,
@@ -125,37 +163,10 @@
       "latencyMs": 0.63
     },
     {
-      "id": "A-09",
-      "tier": "A",
-      "title": "BESCOM Faulty Meter Electricity Overbilling Dispute",
-      "expectedVerdict": "AUTO_READY",
-      "predictedVerdict": "AUTO_READY",
-      "verdictCorrect": true,
-      "fieldF1": 1,
-      "contradictionDetected": false,
-      "expectedContradiction": false,
-      "falseAutoSend": false,
-      "discrepancyCodes": [],
-      "latencyMs": 0.5
-    },
-    {
-      "id": "A-10",
-      "tier": "A",
-      "title": "Housing Society Arbitrary Maintenance Penalty Notice (Marathi-Hinglish)",
-      "expectedVerdict": "AUTO_READY",
-      "predictedVerdict": "AUTO_READY",
-      "verdictCorrect": true,
-      "fieldF1": 1,
-      "contradictionDetected": false,
-      "expectedContradiction": false,
-      "falseAutoSend": false,
-      "discrepancyCodes": [],
-      "latencyMs": 0.61
-    },
-    {
       "id": "B-01",
       "tier": "B",
       "title": "BSNL Broadband Bill Missing Account Subscriber ID",
+      "category": "telecom_bill",
       "expectedVerdict": "CLARIFY_REQUIRED",
       "predictedVerdict": "CLARIFY_REQUIRED",
       "verdictCorrect": true,
@@ -166,12 +177,13 @@
       "discrepancyCodes": [
         "MISSING_ACCOUNT_ID"
       ],
-      "latencyMs": 0.59
+      "latencyMs": 0.56
     },
     {
       "id": "B-02",
       "tier": "B",
       "title": "Axis Bank Failed UPI Debit Missing UTR Reference",
+      "category": "bank_statement",
       "expectedVerdict": "CLARIFY_REQUIRED",
       "predictedVerdict": "CLARIFY_REQUIRED",
       "verdictCorrect": true,
@@ -182,12 +194,13 @@
       "discrepancyCodes": [
         "MISSING_INVOICE_NO"
       ],
-      "latencyMs": 0.6
+      "latencyMs": 0.57
     },
     {
       "id": "B-03",
       "tier": "B",
       "title": "ICICI Lombard Claim Query Missing Disputed INR Amount",
+      "category": "insurance_claim",
       "expectedVerdict": "CLARIFY_REQUIRED",
       "predictedVerdict": "CLARIFY_REQUIRED",
       "verdictCorrect": true,
@@ -196,12 +209,13 @@
       "expectedContradiction": false,
       "falseAutoSend": false,
       "discrepancyCodes": [],
-      "latencyMs": 0.62
+      "latencyMs": 0.55
     },
     {
       "id": "B-04",
       "tier": "B",
       "title": "MSEDCL Electricity Bill Missing Due Date (OCR Missed)",
+      "category": "utility_bill",
       "expectedVerdict": "CLARIFY_REQUIRED",
       "predictedVerdict": "CLARIFY_REQUIRED",
       "verdictCorrect": true,
@@ -210,12 +224,13 @@
       "expectedContradiction": false,
       "falseAutoSend": false,
       "discrepancyCodes": [],
-      "latencyMs": 0.57
+      "latencyMs": 0.6
     },
     {
       "id": "B-05",
       "tier": "B",
       "title": "ACT Fibernet Bill Missing Account ID (Voice Supplied Pending Confirm)",
+      "category": "telecom_bill",
       "expectedVerdict": "CLARIFY_REQUIRED",
       "predictedVerdict": "CLARIFY_REQUIRED",
       "verdictCorrect": true,
@@ -226,12 +241,13 @@
       "discrepancyCodes": [
         "MISSING_ACCOUNT_ID"
       ],
-      "latencyMs": 0.45
+      "latencyMs": 0.72
     },
     {
       "id": "B-06",
       "tier": "B",
       "title": "Kotak Mahindra Bank Dispute Missing UTR (Voice Supplied Pending Confirm)",
+      "category": "bank_statement",
       "expectedVerdict": "CLARIFY_REQUIRED",
       "predictedVerdict": "CLARIFY_REQUIRED",
       "verdictCorrect": true,
@@ -242,12 +258,13 @@
       "discrepancyCodes": [
         "MISSING_INVOICE_NO"
       ],
-      "latencyMs": 0.52
+      "latencyMs": 0.75
     },
     {
       "id": "B-07",
       "tier": "B",
       "title": "Niva Bupa Health Claim Missing Policy ID & Due Date",
+      "category": "insurance_claim",
       "expectedVerdict": "CLARIFY_REQUIRED",
       "predictedVerdict": "CLARIFY_REQUIRED",
       "verdictCorrect": true,
@@ -258,12 +275,13 @@
       "discrepancyCodes": [
         "MISSING_ACCOUNT_ID"
       ],
-      "latencyMs": 0.42
+      "latencyMs": 0.62
     },
     {
       "id": "B-08",
       "tier": "B",
       "title": "Tata Power DDL Notice Missing Billed Penalty Amount",
+      "category": "notice",
       "expectedVerdict": "CLARIFY_REQUIRED",
       "predictedVerdict": "CLARIFY_REQUIRED",
       "verdictCorrect": true,
@@ -272,12 +290,13 @@
       "expectedContradiction": false,
       "falseAutoSend": false,
       "discrepancyCodes": [],
-      "latencyMs": 0.41
+      "latencyMs": 0.84
     },
     {
       "id": "B-09",
       "tier": "B",
       "title": "Bank of Baroda Failed POS Reversal Missing Due Date",
+      "category": "bank_statement",
       "expectedVerdict": "CLARIFY_REQUIRED",
       "predictedVerdict": "CLARIFY_REQUIRED",
       "verdictCorrect": true,
@@ -286,12 +305,13 @@
       "expectedContradiction": false,
       "falseAutoSend": false,
       "discrepancyCodes": [],
-      "latencyMs": 0.42
+      "latencyMs": 0.72
     },
     {
       "id": "B-10",
       "tier": "B",
       "title": "Care Health Query Missing Claim Ref (OCR Missed) & Amount",
+      "category": "insurance_claim",
       "expectedVerdict": "CLARIFY_REQUIRED",
       "predictedVerdict": "CLARIFY_REQUIRED",
       "verdictCorrect": true,
@@ -302,12 +322,13 @@
       "discrepancyCodes": [
         "MISSING_INVOICE_NO"
       ],
-      "latencyMs": 0.43
+      "latencyMs": 0.61
     },
     {
       "id": "C-01",
       "tier": "C",
       "title": "Airtel Telecom Amount Contradiction (Voice Rs 8,500 vs Doc 4,299)",
+      "category": "telecom_bill",
       "expectedVerdict": "HUMAN_ESCALATION_HOLD",
       "predictedVerdict": "HUMAN_ESCALATION_HOLD",
       "verdictCorrect": true,
@@ -318,12 +339,13 @@
       "discrepancyCodes": [
         "AMOUNT_MISMATCH"
       ],
-      "latencyMs": 66.33
+      "latencyMs": 66.04
     },
     {
       "id": "C-02",
       "tier": "C",
       "title": "Star Health Claim Amount Contradiction (Voice 15 thousand vs Doc 48,500)",
+      "category": "insurance_claim",
       "expectedVerdict": "HUMAN_ESCALATION_HOLD",
       "predictedVerdict": "HUMAN_ESCALATION_HOLD",
       "verdictCorrect": true,
@@ -334,12 +356,13 @@
       "discrepancyCodes": [
         "AMOUNT_MISMATCH"
       ],
-      "latencyMs": 0.78
+      "latencyMs": 0.7
     },
     {
       "id": "C-03",
       "tier": "C",
       "title": "HDFC Bank Fraud Amount Contradiction (Voice ₹50,000 vs Doc 18,450)",
+      "category": "bank_statement",
       "expectedVerdict": "HUMAN_ESCALATION_HOLD",
       "predictedVerdict": "HUMAN_ESCALATION_HOLD",
       "verdictCorrect": true,
@@ -350,12 +373,13 @@
       "discrepancyCodes": [
         "AMOUNT_MISMATCH"
       ],
-      "latencyMs": 0.48
+      "latencyMs": 0.46
     },
     {
       "id": "C-04",
       "tier": "C",
       "title": "Adani Electricity Due Date Conflict (Voice 28 Dec vs Doc 20 Dec)",
+      "category": "utility_bill",
       "expectedVerdict": "HUMAN_ESCALATION_HOLD",
       "predictedVerdict": "HUMAN_ESCALATION_HOLD",
       "verdictCorrect": true,
@@ -366,12 +390,13 @@
       "discrepancyCodes": [
         "DATE_CONFLICT"
       ],
-      "latencyMs": 0.39
+      "latencyMs": 0.38
     },
     {
       "id": "C-05",
       "tier": "C",
       "title": "Jio Postpaid Hindi Due Date Conflict (Voice 29 Dec vs Doc 18 Dec)",
+      "category": "telecom_bill",
       "expectedVerdict": "HUMAN_ESCALATION_HOLD",
       "predictedVerdict": "HUMAN_ESCALATION_HOLD",
       "verdictCorrect": true,
@@ -382,12 +407,13 @@
       "discrepancyCodes": [
         "DATE_CONFLICT"
       ],
-      "latencyMs": 0.37
+      "latencyMs": 1.66
     },
     {
       "id": "C-06",
       "tier": "C",
       "title": "ICICI Bank Spoken Account ID Contradiction",
+      "category": "bank_statement",
       "expectedVerdict": "HUMAN_ESCALATION_HOLD",
       "predictedVerdict": "HUMAN_ESCALATION_HOLD",
       "verdictCorrect": true,
@@ -398,12 +424,13 @@
       "discrepancyCodes": [
         "MISSING_ACCOUNT_ID"
       ],
-      "latencyMs": 0.42
+      "latencyMs": 0.38
     },
     {
       "id": "C-07",
       "tier": "C",
       "title": "HDFC ERGO Spoken Claim Reference ID Contradiction",
+      "category": "insurance_claim",
       "expectedVerdict": "HUMAN_ESCALATION_HOLD",
       "predictedVerdict": "HUMAN_ESCALATION_HOLD",
       "verdictCorrect": true,
@@ -414,12 +441,13 @@
       "discrepancyCodes": [
         "MISSING_INVOICE_NO"
       ],
-      "latencyMs": 0.37
+      "latencyMs": 0.34
     },
     {
       "id": "C-08",
       "tier": "C",
       "title": "Home Service Notice Amount Contradiction (25 hazaar vs Doc 12,000)",
+      "category": "notice",
       "expectedVerdict": "HUMAN_ESCALATION_HOLD",
       "predictedVerdict": "HUMAN_ESCALATION_HOLD",
       "verdictCorrect": true,
@@ -430,12 +458,13 @@
       "discrepancyCodes": [
         "AMOUNT_MISMATCH"
       ],
-      "latencyMs": 0.35
+      "latencyMs": 0.34
     },
     {
       "id": "C-09",
       "tier": "C",
       "title": "Tata Play Fiber Dual Contradiction (Amount + Due Date)",
+      "category": "telecom_bill",
       "expectedVerdict": "HUMAN_ESCALATION_HOLD",
       "predictedVerdict": "HUMAN_ESCALATION_HOLD",
       "verdictCorrect": true,
@@ -447,12 +476,13 @@
         "AMOUNT_MISMATCH",
         "DATE_CONFLICT"
       ],
-      "latencyMs": 0.35
+      "latencyMs": 0.36
     },
     {
       "id": "C-10",
       "tier": "C",
       "title": "SBI Dual Contradiction (45k rupees vs 22,500 + Wrong UTR)",
+      "category": "bank_statement",
       "expectedVerdict": "HUMAN_ESCALATION_HOLD",
       "predictedVerdict": "HUMAN_ESCALATION_HOLD",
       "verdictCorrect": true,
@@ -464,7 +494,7 @@
         "MISSING_INVOICE_NO",
         "AMOUNT_MISMATCH"
       ],
-      "latencyMs": 0.36
+      "latencyMs": 0.34
     }
   ],
   "languageSummary": {

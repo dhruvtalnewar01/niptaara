@@ -277,6 +277,7 @@ export interface EvalCaseResult {
   id: string;
   tier: "A" | "B" | "C";
   title: string;
+  category: DocumentCategory;
   expectedVerdict: RoutingVerdict;
   predictedVerdict: RoutingVerdict;
   verdictCorrect: boolean;

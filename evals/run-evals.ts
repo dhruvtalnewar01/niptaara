@@ -240,6 +240,7 @@ export async function runDeterministicEvals(): Promise<{
       id: spec.id,
       tier: spec.tier,
       title: spec.title,
+      category: spec.extractedDoc.documentType,
       expectedVerdict: spec.expectedVerdict,
       predictedVerdict,
       verdictCorrect,

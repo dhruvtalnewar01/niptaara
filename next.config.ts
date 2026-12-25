@@ -10,6 +10,10 @@ const nextConfig: NextConfig = {
       bodySizeLimit: "4mb",
     },
   },
+  outputFileTracingIncludes: {
+    "/api/sarvam/**/*": ["./data/**/*", "./evals/**/*"],
+    "/evals": ["./data/**/*"],
+  },
   async headers() {
     return [
       {

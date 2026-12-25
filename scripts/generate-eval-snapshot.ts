@@ -17,11 +17,45 @@ export interface EvalSnapshotFile {
 }
 
 async function main(): Promise<void> {
-  console.log("Running 30-case deterministic evals and live 10-language smoke suite...");
-  const [det, langs] = await Promise.all([
-    runDeterministicEvals(),
-    runLanguageSmokeChecks(),
-  ]);
+  const deterministicOnly = process.argv.includes("--deterministic-only");
+  const outPath = path.resolve(process.cwd(), "data", "eval-snapshot.json");
+
+  let existingSnapshot: EvalSnapshotFile | null = null;
+  if (fs.existsSync(outPath)) {
+    try {
+      existingSnapshot = JSON.parse(
+        fs.readFileSync(outPath, "utf8")
+      ) as EvalSnapshotFile;
+    } catch {
+      existingSnapshot = null;
+    }
+  }
+
+  let det: Awaited<ReturnType<typeof runDeterministicEvals>>;
+  let langs: LanguageHealthResult[];
+  let languageExecutedAtIso: string;
+
+  if (deterministicOnly && existingSnapshot?.languageResults?.length) {
+    console.log(
+      "Running 30-case deterministic evals (preserving verified 10-language snapshot)..."
+    );
+    det = await runDeterministicEvals();
+    langs = existingSnapshot.languageResults;
+    languageExecutedAtIso =
+      existingSnapshot.languageSummary?.executedAtIso ??
+      existingSnapshot.executedAtIso;
+  } else {
+    console.log(
+      "Running 30-case deterministic evals and live 10-language smoke suite..."
+    );
+    const [detResult, langResults] = await Promise.all([
+      runDeterministicEvals(),
+      runLanguageSmokeChecks(),
+    ]);
+    det = detResult;
+    langs = langResults;
+    languageExecutedAtIso = new Date().toISOString();
+  }
 
   const passing = langs.filter(
     (r) => r.translateOk && r.nativeScriptValid && r.ttsOk && r.mp3HeaderValid
@@ -39,7 +73,7 @@ async function main(): Promise<void> {
     },
     caseResults: det.results,
     languageSummary: {
-      executedAtIso: nowIso,
+      executedAtIso: languageExecutedAtIso,
       mode: "languages",
       totalCases: 0,
       fieldFidelityF1: 0,
@@ -52,7 +86,6 @@ async function main(): Promise<void> {
     languageResults: langs,
   };
 
-  const outPath = path.resolve(process.cwd(), "data", "eval-snapshot.json");
   fs.writeFileSync(outPath, `${JSON.stringify(snapshot, null, 2)}\n`, "utf8");
   console.log(
     `Saved verified eval snapshot to ${outPath} (F1=${det.summary.fieldFidelityF1}, Langs=${passing}/${langs.length})`
