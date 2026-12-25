@@ -1,0 +1,295 @@
+import type { ExecutionPacket, ExtractedDoc } from "@/types/case";
+
+const MAX_MAILTO_LENGTH = 1800;
+const EMAIL_REGEX = /^[^\s<>@,;:"'\\]+@[^\s<>@,;:"'\\]+\.[^\s<>@,;:"'\\]+$/;
+const INLINE_EMAIL_SCAN_REGEX =
+  /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
+
+function sanitizeHeaderValue(raw: string): string {
+  return raw
+    .replace(/[\r\n\0]+/g, " ")
+    .replace(/[\x00-\x1F\x7F]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function normalizeCrlf(raw: string): string {
+  return raw.replace(/\r\n/g, "\n").replace(/\r/g, "\n").replace(/\n/g, "\r\n");
+}
+
+function utf8ToBase64(text: string): string {
+  const bytes = new TextEncoder().encode(text);
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 1) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  if (typeof btoa === "function") {
+    return btoa(binary);
+  }
+  return Buffer.from(bytes).toString("base64");
+}
+
+function encodeRfc2047IfNeeded(value: string): string {
+  const sanitized = sanitizeHeaderValue(value);
+  if (/^[\x20-\x7E]*$/.test(sanitized)) {
+    return sanitized;
+  }
+  return `=?UTF-8?B?${utf8ToBase64(sanitized)}?=`;
+}
+
+function resolveRecipientEmails(
+  packet: ExecutionPacket,
+  doc: ExtractedDoc | null
+): string[] {
+  const valid = new Set<string>();
+
+  if (doc?.escalationEmails) {
+    for (const candidate of doc.escalationEmails) {
+      const cleaned = sanitizeHeaderValue(candidate);
+      if (EMAIL_REGEX.test(cleaned)) {
+        valid.add(cleaned);
+      }
+    }
+  }
+
+  if (valid.size === 0 && packet.recipientGuidance) {
+    const matches = packet.recipientGuidance.match(INLINE_EMAIL_SCAN_REGEX) ?? [];
+    for (const m of matches) {
+      const cleaned = sanitizeHeaderValue(m);
+      if (EMAIL_REGEX.test(cleaned)) {
+        valid.add(cleaned);
+      }
+    }
+  }
+
+  return Array.from(valid);
+}
+
+function formatUtcRfc5322Date(date: Date): string {
+  return date.toUTCString();
+}
+
+function formatIcsUtcStamp(date: Date): string {
+  const y = String(date.getUTCFullYear()).padStart(4, "0");
+  const m = String(date.getUTCMonth() + 1).padStart(2, "0");
+  const d = String(date.getUTCDate()).padStart(2, "0");
+  const hh = String(date.getUTCHours()).padStart(2, "0");
+  const mm = String(date.getUTCMinutes()).padStart(2, "0");
+  const ss = String(date.getUTCSeconds()).padStart(2, "0");
+  return `${y}${m}${d}T${hh}${mm}${ss}Z`;
+}
+
+function escapeIcsText(value: string): string {
+  return value
+    .replace(/\r\n/g, "\n")
+    .replace(/\r/g, "\n")
+    .replace(/\\/g, "\\\\")
+    .replace(/;/g, "\\;")
+    .replace(/,/g, "\\,")
+    .replace(/\n/g, "\\n");
+}
+
+function foldIcsLine(line: string): string {
+  const encoder = new TextEncoder();
+  const maxOctets = 75;
+  if (encoder.encode(line).length <= maxOctets) {
+    return line;
+  }
+
+  const parts: string[] = [];
+  let current = "";
+  let currentOctets = 0;
+
+  for (const char of line) {
+    const charOctets = encoder.encode(char).length;
+    const limit = parts.length === 0 ? maxOctets : maxOctets - 1;
+    if (currentOctets + charOctets > limit && current.length > 0) {
+      parts.push(current);
+      current = char;
+      currentOctets = charOctets;
+    } else {
+      current += char;
+      currentOctets += charOctets;
+    }
+  }
+  if (current.length > 0) {
+    parts.push(current);
+  }
+
+  return parts.join("\r\n ");
+}
+
+/**
+ * Generates an RFC 5322 compliant .eml email draft using CRLF line endings
+ * and sanitized headers.
+ */
+export function buildEmlContent(
+  packet: ExecutionPacket,
+  doc: ExtractedDoc | null
+): string {
+  const recipients = resolveRecipientEmails(packet, doc);
+  const toHeader =
+    recipients.length > 0 ? recipients.join(", ") : "undisclosed-recipients:;";
+  const subjectHeader = encodeRfc2047IfNeeded(
+    packet.emailSubject || "Formal Grievance & Billing Dispute Notice"
+  );
+
+  const normalizedBody = normalizeCrlf(packet.emailBody || "").trimEnd();
+  const guidanceNote = packet.recipientGuidance
+    ? `Recipient Guidance: ${sanitizeHeaderValue(packet.recipientGuidance)}`
+    : "";
+
+  const headers = [
+    "MIME-Version: 1.0",
+    `Date: ${formatUtcRfc5322Date(new Date())}`,
+    "From: Niptaara User <user@niptaara.local>",
+    `To: ${toHeader}`,
+    `Subject: ${subjectHeader}`,
+    "X-Unsent: 1",
+    'Content-Type: text/plain; charset="UTF-8"',
+    "Content-Transfer-Encoding: 8bit",
+  ];
+
+  const bodyLines = guidanceNote
+    ? `${normalizedBody}\r\n\r\n---\r\n${guidanceNote}\r\n`
+    : `${normalizedBody}\r\n`;
+
+  return `${headers.join("\r\n")}\r\n\r\n${bodyLines}`;
+}
+
+/**
+ * Generates an RFC 5545 compliant .ics calendar reminder with CRLF line
+ * endings and 75-octet folded lines for statutory follow-up tracking.
+ */
+export function buildIcsContent(
+  packet: ExecutionPacket,
+  doc: ExtractedDoc | null
+): string {
+  const now = new Date();
+  const positiveOffsets = packet.escalationSchedule
+    .map((item) => item.dayOffset)
+    .filter((offset) => Number.isFinite(offset) && offset > 0)
+    .sort((a, b) => a - b);
+
+  const rawFollowUpDays =
+    packet.icsMeta?.followUpDays ?? positiveOffsets[0] ?? 7;
+  const followUpDays =
+    Number.isFinite(rawFollowUpDays) && rawFollowUpDays > 0
+      ? Math.round(rawFollowUpDays)
+      : 7;
+
+  // Schedule reminder at 10:00 AM IST (04:30 UTC) on the follow-up date
+  const startDate = new Date(
+    Date.UTC(
+      now.getUTCFullYear(),
+      now.getUTCMonth(),
+      now.getUTCDate() + followUpDays,
+      4,
+      30,
+      0
+    )
+  );
+  const endDate = new Date(startDate.getTime() + 30 * 60 * 1000);
+
+  const provider = sanitizeHeaderValue(doc?.providerName || "Service Provider");
+  const refNo = sanitizeHeaderValue(doc?.invoiceOrRefNo || "DISPUTE");
+  const safeUidRef = refNo.replace(/[^A-Za-z0-9-]/g, "") || "CASE";
+  const uid = `niptaara-${safeUidRef}-${now.getTime()}@niptaara.local`;
+
+  const summary =
+    packet.icsMeta?.summary?.trim() ||
+    `Statutory Escalation Follow-up: ${provider} (${refNo})`;
+
+  const scheduleNotes = packet.escalationSchedule
+    .map((s) => `Day ${s.dayOffset} [${s.authority}]: ${s.action}`)
+    .join("\n");
+
+  const description =
+    packet.icsMeta?.description?.trim() ||
+    [
+      `Case Reference: ${refNo}`,
+      doc?.accountOrPolicyId ? `Account/Policy ID: ${doc.accountOrPolicyId}` : "",
+      packet.recipientGuidance
+        ? `Escalation Contact: ${packet.recipientGuidance}`
+        : "",
+      scheduleNotes ? `\nEscalation Timeline:\n${scheduleNotes}` : "",
+    ]
+      .filter(Boolean)
+      .join("\n");
+
+  const rawLines = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//Niptaara//Statutory Escalation Tracker//EN",
+    "CALSCALE:GREGORIAN",
+    "METHOD:PUBLISH",
+    "BEGIN:VEVENT",
+    `UID:${uid}`,
+    `DTSTAMP:${formatIcsUtcStamp(now)}`,
+    `DTSTART:${formatIcsUtcStamp(startDate)}`,
+    `DTEND:${formatIcsUtcStamp(endDate)}`,
+    `SUMMARY:${escapeIcsText(summary)}`,
+    `DESCRIPTION:${escapeIcsText(description)}`,
+    "STATUS:CONFIRMED",
+    "BEGIN:VALARM",
+    "ACTION:DISPLAY",
+    `DESCRIPTION:${escapeIcsText(`Follow up on ${provider} dispute (${refNo})`)}`,
+    "TRIGGER:-PT30M",
+    "END:VALARM",
+    "END:VEVENT",
+    "END:VCALENDAR",
+  ];
+
+  return `${rawLines.map(foldIcsLine).join("\r\n")}\r\n`;
+}
+
+/**
+ * Generates a safe RFC 6068 mailto: URI capped within cross-client length limits.
+ */
+export function buildMailtoHref(
+  packet: ExecutionPacket,
+  doc: ExtractedDoc | null
+): string {
+  const recipients = resolveRecipientEmails(packet, doc);
+  const toAddress = recipients[0] ?? "";
+
+  const cleanSubject = sanitizeHeaderValue(
+    packet.emailSubject || "Formal Grievance & Billing Dispute Notice"
+  ).slice(0, 180);
+
+  const rawBody = normalizeCrlf(packet.emailBody || "").trim();
+  const basePrefix = `mailto:${encodeURIComponent(toAddress)}?subject=${encodeURIComponent(
+    cleanSubject
+  )}&body=`;
+
+  const fullHref = `${basePrefix}${encodeURIComponent(rawBody)}`;
+  if (fullHref.length <= MAX_MAILTO_LENGTH) {
+    return fullHref;
+  }
+
+  const notice =
+    "\r\n\r\n[Truncated for mailto link. Download the .eml file for the complete draft.]";
+  const budget = Math.max(0, MAX_MAILTO_LENGTH - basePrefix.length);
+
+  let low = 0;
+  let high = rawBody.length;
+  let best = "";
+
+  while (low <= high) {
+    const mid = Math.floor((low + high) / 2);
+    const candidate = `${rawBody.slice(0, mid).trimEnd()}${notice}`;
+    const encodedLen = encodeURIComponent(candidate).length;
+    if (encodedLen <= budget) {
+      best = candidate;
+      low = mid + 1;
+    } else {
+      high = mid - 1;
+    }
+  }
+
+  if (!best) {
+    return `${basePrefix}${encodeURIComponent(notice.trim()).slice(0, budget)}`;
+  }
+
+  return `${basePrefix}${encodeURIComponent(best)}`;
+}

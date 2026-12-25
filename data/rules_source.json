@@ -1,0 +1,302 @@
+[
+  {
+    "ruleId": "TRAI-TCCRR-2012-S6-S11",
+    "authority": "TRAI",
+    "title": "Telecom Consumers Complaint Redressal Regulations, 2012 (3-Tier Escalation & 3-Day/39-Day Timelines)",
+    "clauseText": "Under Regulations 6 to 11 of the TRAI Telecom Consumers Complaint Redressal Regulations, 2012, every telecom service provider must register billing or metering complaints at its Complaint Centre with a unique docket number and resolve billing disputes within 7 days (3 days for service disruption or disconnection). Unresolved complaints escalate to the Nodal Officer, who must acknowledge within 3 days and resolve within 10 days (3 days for urgent cases). Customers dissatisfied with the Nodal Officer's response may appeal to the Appellate Authority within 30 days, which must decide the appeal within 39 days of receipt.",
+    "requiredFields": [
+      "providerName",
+      "accountOrPolicyId",
+      "invoiceOrRefNo",
+      "billedAmountInr",
+      "dueDateIso"
+    ],
+    "evidenceChecklist": [
+      "Copy of disputed postpaid or broadband invoice showing line items",
+      "Complaint Centre docket number and date of initial complaint",
+      "Nodal Officer escalation email or acknowledgement timestamp"
+    ],
+    "escalationWindowDays": 39
+  },
+  {
+    "ruleId": "TRAI-TCPR-2012-ITEMIZED",
+    "authority": "TRAI",
+    "title": "Telecom Consumers Protection Regulations, 2012 (Itemized Billing & Protection Against Disconnection)",
+    "clauseText": "Under the TRAI Telecom Consumers Protection Regulations, 2012 and TRAI Directions on Billing Transparency, postpaid telecom and broadband operators must furnish free itemized bills detailing recurring plan rentals, voice/data usage, roaming charges, taxes, and third-party services. A service provider shall not disconnect telecom services for non-payment of the disputed portion of a bill while a registered billing complaint is pending resolution, provided the subscriber pays the undisputed balance.",
+    "requiredFields": [
+      "providerName",
+      "accountOrPolicyId",
+      "invoiceOrRefNo",
+      "billedAmountInr",
+      "dueDateIso"
+    ],
+    "evidenceChecklist": [
+      "Itemized bill breakdown highlighting disputed vs undisputed charges",
+      "Proof of payment or willingness to pay the undisputed portion",
+      "Active tariff plan summary or welcome letter"
+    ],
+    "escalationWindowDays": 7
+  },
+  {
+    "ruleId": "TRAI-VAS-DOUBLE-CONSENT-2013",
+    "authority": "TRAI",
+    "title": "TRAI Direction on Value Added Services (Explicit Double Consent & 24-Hour Refund Mandate)",
+    "clauseText": "Pursuant to TRAI Directions on Activation of Value Added Services (VAS), no telecom service provider may activate or charge for any VAS, caller tune, OTT bundle, or add-on pack without obtaining explicit two-stage confirmation (second consent through an independent operator-controlled gateway). Any VAS charge levied without verifiable double-consent logs must be deactivated immediately and refunded in full within 24 hours of a customer complaint.",
+    "requiredFields": [
+      "providerName",
+      "accountOrPolicyId",
+      "invoiceOrRefNo",
+      "billedAmountInr"
+    ],
+    "evidenceChecklist": [
+      "Invoice or SMS deduction showing unconsented VAS or add-on charge",
+      "Request demanding double-consent activation audit log (date, time, mode)",
+      "Deactivation confirmation or customer care chat/call reference"
+    ],
+    "escalationWindowDays": 3
+  },
+  {
+    "ruleId": "TRAI-ROAMING-BILL-SHOCK",
+    "authority": "TRAI",
+    "title": "TRAI Telecom Tariff Order Safeguards (International Roaming Opt-In & Usage Alert Protection)",
+    "clauseText": "Under TRAI Telecom Tariff Order safeguards on international roaming and data usage alerts, operators must obtain explicit subscriber opt-in before applying pay-per-use international roaming rates and issue real-time SMS alerts at 50%, 80%, and 100% consumption thresholds. Unconsented international roaming activation or failure to send mandatory usage alerts renders disputed roaming overcharges eligible for tariff adjustment or waiver.",
+    "requiredFields": [
+      "providerName",
+      "accountOrPolicyId",
+      "invoiceOrRefNo",
+      "billedAmountInr",
+      "dueDateIso"
+    ],
+    "evidenceChecklist": [
+      "Itemized bill showing international roaming pack or data charges",
+      "Screenshots of SMS inbox showing absence of roaming opt-in or usage alerts",
+      "Travel itinerary or SIM roaming-off status if erroneously billed in India"
+    ],
+    "escalationWindowDays": 10
+  },
+  {
+    "ruleId": "RBI-IOS-2021-CH3",
+    "authority": "RBI",
+    "title": "Reserve Bank - Integrated Ombudsman Scheme, 2021 (30-Day Bank Escalation & CMS Filing)",
+    "clauseText": "Under Clause 10 of the Reserve Bank - Integrated Ombudsman Scheme (RB-IOS), 2021, a customer aggrieved by deficiency in banking, UPI, card, or NBFC service must first submit a written complaint to the Regulated Entity. If the bank or payment provider rejects the complaint wholly or partly, or fails to send a final reply within 30 days of receipt, the customer may escalate free of cost to the RBI Ombudsman via cms.rbi.org.in within 1 year.",
+    "requiredFields": [
+      "providerName",
+      "accountOrPolicyId",
+      "invoiceOrRefNo",
+      "billedAmountInr",
+      "dueDateIso"
+    ],
+    "evidenceChecklist": [
+      "Written complaint submitted to bank Nodal Officer or grievance portal",
+      "Proof of 30-day lapse or formal rejection letter from the Regulated Entity",
+      "Statement extract showing disputed transaction reference or UTR"
+    ],
+    "escalationWindowDays": 30
+  },
+  {
+    "ruleId": "RBI-UNAUTH-ELECTRONIC-2017",
+    "authority": "RBI",
+    "title": "RBI Circular on Limiting Customer Liability in Unauthorised Electronic Banking Transactions (Zero Liability & T+10 Shadow Reversal)",
+    "clauseText": "Under RBI Circular DBR.No.Leg.BC.78/09.07.005/2017-18, a customer has Zero Liability for unauthorised electronic banking, UPI, or card transactions caused by contributory fraud or bank negligence, or third-party breach where neither party is at fault and the customer notifies the bank within 3 working days of receiving transaction communication. Reporting between 4 and 7 working days caps liability (Rs. 5,000 to Rs. 25,000). The bank must credit shadow reversal within 10 working days (T+10) and resolve within 90 days; the burden of proving customer negligence lies solely on the bank.",
+    "requiredFields": [
+      "providerName",
+      "accountOrPolicyId",
+      "invoiceOrRefNo",
+      "billedAmountInr",
+      "dueDateIso"
+    ],
+    "evidenceChecklist": [
+      "Bank statement or SMS alert showing unauthorised debit and UTR/reference ID",
+      "Timestamped proof that unauthorised transaction was reported within 3 working days",
+      "Card or UPI block confirmation and National Cyber Crime (1930) / FIR acknowledgement"
+    ],
+    "escalationWindowDays": 10
+  },
+  {
+    "ruleId": "RBI-FAILED-TXN-TAT-2019",
+    "authority": "RBI",
+    "title": "RBI Harmonisation of Turnaround Time (T+5 Auto-Reversal & Rs. 100/Day Compensation Penalty)",
+    "clauseText": "Under RBI Circular DPSS.CO.PD No.629/02.01.014/2019-20, for failed ATM withdrawals (account debited without cash dispensation), IMPS, card POS, or UPI transactions where the beneficiary account is not credited, the issuing bank must auto-reverse the debited amount within T+5 calendar days (T+1 for failed P2P/P2M UPI settlements where applicable). For any delay beyond T+5 days, the bank must credit automatic compensation of Rs. 100 per day of delay without requiring a separate claim.",
+    "requiredFields": [
+      "providerName",
+      "accountOrPolicyId",
+      "invoiceOrRefNo",
+      "billedAmountInr",
+      "dueDateIso"
+    ],
+    "evidenceChecklist": [
+      "Account statement showing debit entry and non-reversal past T+5 days",
+      "Failed transaction UTR, RRN, or ATM slip with terminal ID and timestamp",
+      "Calculation of Rs. 100/day delayed-reversal compensation"
+    ],
+    "escalationWindowDays": 5
+  },
+  {
+    "ruleId": "RBI-CARD-DISPUTE-2022",
+    "authority": "RBI",
+    "title": "RBI Master Direction on Credit & Debit Cards, 2022 (Unconsented Fees & Credit Bureau Protection)",
+    "clauseText": "Under RBI Master Direction DoR.AUT.REC.No.27/24.01.041/2022-23 on Credit Card and Debit Card Issuance and Conduct, card issuers cannot levy annual fees, unsolicited insurance/add-on charges, or enforce disputed billing entries without documented customer consent or chargeback adjudication. While a billing dispute raised before the due date is under investigation, the issuer shall not charge late payment fees or penal interest on the disputed amount or report the account as overdue to Credit Information Companies.",
+    "requiredFields": [
+      "providerName",
+      "accountOrPolicyId",
+      "invoiceOrRefNo",
+      "billedAmountInr",
+      "dueDateIso"
+    ],
+    "evidenceChecklist": [
+      "Card statement highlighting disputed fee, markup, or merchant debit",
+      "Timestamped dispute email sent prior to statement due date",
+      "Demand for chargeback status and credit bureau non-reporting confirmation"
+    ],
+    "escalationWindowDays": 30
+  },
+  {
+    "ruleId": "IRDAI-PPHI-2017-REG15",
+    "authority": "IRDAI",
+    "title": "IRDAI (Protection of Policyholders' Interests) Regulations (30-Day Claim Settlement & 15-Day Query Resolution)",
+    "clauseText": "Under Regulation 15 of the IRDAI (Protection of Policyholders' Interests) Regulations, 2017 and the Master Circular on Health Insurance, an insurer or TPA must settle or repudiate a health reimbursement claim within 30 days of receiving the last necessary document (45 days maximum if investigation is warranted). All deficiency or document queries must be raised consolidated within 15 days rather than piecemeal. Delays beyond statutory timelines mandate automatic penal interest at 2% above the Bank Rate.",
+    "requiredFields": [
+      "providerName",
+      "accountOrPolicyId",
+      "invoiceOrRefNo",
+      "billedAmountInr",
+      "dueDateIso"
+    ],
+    "evidenceChecklist": [
+      "Insurance policy schedule and claim acknowledgement receipt",
+      "Query notice or deficiency letter with submission timestamps of hospital bills",
+      "Discharge summary and itemized hospital invoices"
+    ],
+    "escalationWindowDays": 30
+  },
+  {
+    "ruleId": "IRDAI-HEALTH-CONSUMABLES-2020",
+    "authority": "IRDAI",
+    "title": "IRDAI Guidelines on Standardization in Health Insurance (Itemized Consumables Deduction Justification)",
+    "clauseText": "Under the IRDAI Guidelines on Standardization in Health Insurance (Chapter V on Non-Payable Items), an insurer or TPA may deduct only specific excluded non-medical expenses listed under Annexure I (List I) or explicit policy sub-limits. Deductions for surgical consumables, nursing kits, or medical supplies must be accompanied by an itemized settlement sheet citing exact policy clauses and Annexure I item numbers; arbitrary lump-sum or unexplained disallowances are recoverable upon grievance review.",
+    "requiredFields": [
+      "providerName",
+      "accountOrPolicyId",
+      "invoiceOrRefNo",
+      "billedAmountInr",
+      "dueDateIso"
+    ],
+    "evidenceChecklist": [
+      "TPA query or claim settlement sheet showing disallowed consumables amount",
+      "Itemized hospital pharmacy and OT consumables breakup",
+      "Policy wording schedule checking whether a Consumables Cover rider applies"
+    ],
+    "escalationWindowDays": 15
+  },
+  {
+    "ruleId": "IRDAI-GRO-BIMA-BHAROSA",
+    "authority": "IRDAI",
+    "title": "IRDAI Grievance Redressal Guidelines & Bima Bharosa Portal Escalation (15-Day GRO SLA)",
+    "clauseText": "Under IRDAI Grievance Redressal Guidelines, every insurance company must appoint a Grievance Redressal Officer (GRO) who acknowledges policyholder complaints within 3 working days and delivers a reasoned written resolution within 15 days. If the insurer fails to respond within 15 days or issues an unsatisfactory reply on claim deductions or rejection, the policyholder may register the complaint on IRDAI's Bima Bharosa (IGMS) portal for regulatory tracking.",
+    "requiredFields": [
+      "providerName",
+      "accountOrPolicyId",
+      "invoiceOrRefNo",
+      "billedAmountInr"
+    ],
+    "evidenceChecklist": [
+      "Insurer claim query/rejection letter and policy number",
+      "Written representation to insurer Grievance Redressal Officer",
+      "Bima Bharosa (IGMS) token number upon 15-day GRO escalation"
+    ],
+    "escalationWindowDays": 15
+  },
+  {
+    "ruleId": "IRDAI-OMBUDSMAN-RULES-2017",
+    "authority": "IRDAI",
+    "title": "Insurance Ombudsman Rules, 2017 (Free Redressal up to Rs. 50 Lakh After 30-Day GRO Wait)",
+    "clauseText": "Under Rules 13 and 14 of the Insurance Ombudsman Rules, 2017, an individual policyholder may file a free complaint with the territorial Insurance Ombudsman against partial or total repudiation of claims, unreasonable deductions, or settlement delays for claim values up to Rs. 50 lakh. The complaint is maintainable within 1 year of the insurer's GRO rejection or after 30 days have elapsed without a response from the insurer.",
+    "requiredFields": [
+      "providerName",
+      "accountOrPolicyId",
+      "invoiceOrRefNo",
+      "billedAmountInr",
+      "dueDateIso"
+    ],
+    "evidenceChecklist": [
+      "Copy of earlier complaint made to insurer Grievance Redressal Officer",
+      "Insurer rejection letter or proof of 30-day non-response",
+      "Completed Ombudsman complaint form (Annexure VI-A) with hospital billing records"
+    ],
+    "escalationWindowDays": 30
+  },
+  {
+    "ruleId": "CPA-2019-SEC-2-11-DEFICIENCY",
+    "authority": "CPA_2019",
+    "title": "Consumer Protection Act, 2019 - Section 2(11) (Deficiency in Service)",
+    "clauseText": "Section 2(11) of the Consumer Protection Act, 2019 defines 'deficiency' as any fault, imperfection, shortcoming, or inadequacy in the quality, nature, and manner of performance required to be maintained under law or undertaken by contract in relation to any service (including electricity, water, housing society, telecom, banking, and insurance). Deliberate withholding of material billing records or failure to rectify verified overcharges constitutes actionable deficiency in service.",
+    "requiredFields": [
+      "providerName",
+      "accountOrPolicyId",
+      "invoiceOrRefNo",
+      "billedAmountInr",
+      "dueDateIso"
+    ],
+    "evidenceChecklist": [
+      "Service contract, bill, or notice demonstrating obligation and erroneous charge",
+      "Written notice of deficiency sent to provider seeking rectification within 15 days",
+      "Payment receipts and prior support correspondence logs"
+    ],
+    "escalationWindowDays": 15
+  },
+  {
+    "ruleId": "CPA-2019-SEC-2-47-UTP",
+    "authority": "CPA_2019",
+    "title": "Consumer Protection Act, 2019 - Section 2(47) (Unfair Trade Practice & Hidden Charges)",
+    "clauseText": "Section 2(47) of the Consumer Protection Act, 2019 prohibits 'unfair trade practices', including false representations regarding tariff plans or warranty coverage, imposition of undisclosed hidden fees, failure to issue transparent bills or receipts, and refusal to refund consideration for cancelled, unconsented, or deficient services within a reasonable timeframe.",
+    "requiredFields": [
+      "providerName",
+      "accountOrPolicyId",
+      "invoiceOrRefNo",
+      "billedAmountInr"
+    ],
+    "evidenceChecklist": [
+      "Promotional plan terms or advertised quote contrasting with billed hidden charges",
+      "Invoice or notice proving unconsented fee levy or refund refusal",
+      "Written refund demand citing Section 2(47) remedies"
+    ],
+    "escalationWindowDays": 15
+  },
+  {
+    "ruleId": "CPA-2019-CCPA-NCH-1915",
+    "authority": "CPA_2019",
+    "title": "Consumer Protection Act, 2019 - Sections 10 & 18 (CCPA & National Consumer Helpline 1915 Escalation)",
+    "clauseText": "Under Sections 10 and 18 of the Consumer Protection Act, 2019, consumers facing recurring billing discrepancies, deceptive dark patterns, or unfair service notices may lodge a formal pre-litigation grievance through the National Consumer Helpline (NCH 1915 / consumerhelpline.gov.in) and notify the Central Consumer Protection Authority (CCPA) for systemic unfair trade practices, generating a tracked official docket for rapid resolution.",
+    "requiredFields": [
+      "providerName",
+      "accountOrPolicyId",
+      "invoiceOrRefNo",
+      "billedAmountInr"
+    ],
+    "evidenceChecklist": [
+      "Copy of disputed invoice, notice, or refusal email from the service provider",
+      "Timeline of internal customer care and nodal officer complaints",
+      "National Consumer Helpline (NCH) docket reference upon registration"
+    ],
+    "escalationWindowDays": 15
+  },
+  {
+    "ruleId": "CPA-2019-EDAAKHIL-SEC35",
+    "authority": "CPA_2019",
+    "title": "Consumer Protection Act, 2019 - Sections 34, 35 & 69 (E-Daakhil District Consumer Commission Filing)",
+    "clauseText": "Under Sections 34, 35, and 69 of the Consumer Protection Act, 2019, an aggrieved consumer may file an electronic complaint on the E-Daakhil / Jagriti portal before the District Consumer Disputes Redressal Commission (pecuniary jurisdiction up to Rs. 50 lakh paid consideration; zero filing fee for claims up to Rs. 5 lakh) within 2 years of the cause of action, claiming refund of overcharged sums, penal interest, and compensation for harassment.",
+    "requiredFields": [
+      "providerName",
+      "accountOrPolicyId",
+      "invoiceOrRefNo",
+      "billedAmountInr",
+      "dueDateIso"
+    ],
+    "evidenceChecklist": [
+      "Complete index of disputed invoices, bank receipts, and legal/service notices",
+      "15-day formal demand notice and proof of delivery/email dispatch",
+      "Computation sheet of principal refund and compensation claimed"
+    ],
+    "escalationWindowDays": 30
+  }
+]

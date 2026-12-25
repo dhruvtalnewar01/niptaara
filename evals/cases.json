@@ -1,0 +1,972 @@
+[
+  {
+    "id": "A-01",
+    "tier": "A",
+    "title": "Airtel Postpaid Unconsented International Roaming & VAS",
+    "category": "telecom_bill",
+    "expectedVerdict": "AUTO_READY",
+    "expectedDiscrepancyCodes": [],
+    "expectedAuthority": "TRAI",
+    "extractedDoc": {
+      "providerName": "Bharti Airtel Limited",
+      "documentType": "telecom_bill",
+      "accountOrPolicyId": "AIR-POST-9820411782",
+      "invoiceOrRefNo": "INV-MH-2026-0847291",
+      "billedAmountInr": 4299,
+      "dueDateIso": "2026-12-20",
+      "billingPeriod": "01 Nov 2026 to 30 Nov 2026",
+      "customerName": "Rohan Kulkarni",
+      "escalationEmails": [
+        "nodal.west@airtel.example.in",
+        "appellate.west@airtel.example.in"
+      ],
+      "lineItems": [
+        { "description": "Airtel Infinity Postpaid 999 Plan Rental", "amountInr": 999 },
+        { "description": "International Roaming Pay-Per-Use Pack", "amountInr": 2400 },
+        { "description": "Third-Party Caller Tune VAS-245", "amountInr": 244.07 },
+        { "description": "CGST + SGST (18%)", "amountInr": 655.93 }
+      ],
+      "rawProvenancePages": [1]
+    },
+    "voiceTranscript": "Airtel postpaid bill INV-MH-2026-0847291 for subscriber AIR-POST-9820411782 is Rs 4,299 due on 2026-12-20. My regular plan is Rs 999, lekin unconsented international roaming Rs 2,400 aur caller tune Rs 244.07 add kar diya hai.",
+    "groundTruthFields": {
+      "providerName": "Bharti Airtel Limited",
+      "accountOrPolicyId": "AIR-POST-9820411782",
+      "invoiceOrRefNo": "INV-MH-2026-0847291",
+      "billedAmountInr": 4299,
+      "dueDateIso": "2026-12-20"
+    }
+  },
+  {
+    "id": "A-02",
+    "tier": "A",
+    "title": "JioFiber Broadband Unrequested OTT Bundle Billing",
+    "category": "telecom_bill",
+    "expectedVerdict": "AUTO_READY",
+    "expectedDiscrepancyCodes": [],
+    "expectedAuthority": "TRAI",
+    "extractedDoc": {
+      "providerName": "Reliance Jio Infocomm Limited",
+      "documentType": "telecom_bill",
+      "accountOrPolicyId": "JIO-FIB-7740192831",
+      "invoiceOrRefNo": "INV-KA-2026-510293",
+      "billedAmountInr": 2358.82,
+      "dueDateIso": "2026-12-24",
+      "billingPeriod": "01 Nov 2026 to 30 Nov 2026",
+      "customerName": "Ananya Rao",
+      "escalationEmails": ["nodal.ka@jio.example.in"],
+      "lineItems": [
+        { "description": "JioFiber 999 Monthly Plan", "amountInr": 999 },
+        { "description": "Unconsented OTT Add-On Pack", "amountInr": 1000 },
+        { "description": "GST (18%)", "amountInr": 359.82 }
+      ],
+      "rawProvenancePages": [1]
+    },
+    "voiceTranscript": "JioFiber invoice INV-KA-2026-510293 for account JIO-FIB-7740192831 billed Rs 2,358.82 due on 24 December 2026 includes unrequested OTT add-on charges despite paying the regular plan Rs 999.",
+    "groundTruthFields": {
+      "providerName": "Reliance Jio Infocomm Limited",
+      "accountOrPolicyId": "JIO-FIB-7740192831",
+      "invoiceOrRefNo": "INV-KA-2026-510293",
+      "billedAmountInr": 2358.82,
+      "dueDateIso": "2026-12-24"
+    }
+  },
+  {
+    "id": "A-03",
+    "tier": "A",
+    "title": "Vodafone Idea VAS Double Consent Refund Demand (Hindi)",
+    "category": "telecom_bill",
+    "expectedVerdict": "AUTO_READY",
+    "expectedDiscrepancyCodes": [],
+    "expectedAuthority": "TRAI",
+    "extractedDoc": {
+      "providerName": "Vodafone Idea Limited",
+      "documentType": "telecom_bill",
+      "accountOrPolicyId": "VI-POST-8812039455",
+      "invoiceOrRefNo": "BIL-DL-2026-991042",
+      "billedAmountInr": 1899,
+      "dueDateIso": "2026-12-28",
+      "billingPeriod": "01 Nov 2026 to 30 Nov 2026",
+      "customerName": "Vikram Mehta",
+      "escalationEmails": ["nodal.delhi@myvi.example.in"],
+      "lineItems": [
+        { "description": "Vi Max 701 Monthly Rental", "amountInr": 701 },
+        { "description": "VAS Game & Tune Pack", "amountInr": 908.32 },
+        { "description": "GST (18%)", "amountInr": 289.68 }
+      ],
+      "rawProvenancePages": [1]
+    },
+    "voiceTranscript": "मेरा वोडाफोन आइडिया बिल BIL-DL-2026-991042 ₹1,899 का है और अंतिम तिथि 28 दिसंबर 2026 है, बिना अनुमति के VAS पैक जोड़ दिया गया है।",
+    "groundTruthFields": {
+      "providerName": "Vodafone Idea Limited",
+      "accountOrPolicyId": "VI-POST-8812039455",
+      "invoiceOrRefNo": "BIL-DL-2026-991042",
+      "billedAmountInr": 1899,
+      "dueDateIso": "2026-12-28"
+    }
+  },
+  {
+    "id": "A-04",
+    "tier": "A",
+    "title": "HDFC Bank Unauthorized UPI & Card Debit Shadow Reversal",
+    "category": "bank_statement",
+    "expectedVerdict": "AUTO_READY",
+    "expectedDiscrepancyCodes": [],
+    "expectedAuthority": "RBI",
+    "extractedDoc": {
+      "providerName": "HDFC Bank Limited",
+      "documentType": "bank_statement",
+      "accountOrPolicyId": "HDFC-SB-XXXXXX9104",
+      "invoiceOrRefNo": "UTR-634819204512",
+      "billedAmountInr": 18450,
+      "dueDateIso": "2026-12-22",
+      "billingPeriod": "01 Dec 2026 to 15 Dec 2026",
+      "customerName": "Arjun Deshmukh",
+      "escalationEmails": ["nodal.officer@hdfcbank.example.in"],
+      "lineItems": [
+        { "description": "Unauthorized UPI Debit (10 Dec 2026)", "amountInr": 14950 },
+        { "description": "Unauthorized Card POS & Markup (10 Dec 2026)", "amountInr": 3500 }
+      ],
+      "rawProvenancePages": [1]
+    },
+    "voiceTranscript": "HDFC account ending in 9104 had an unauthorized UPI and card debit UTR-634819204512 on transaction date 10 Dec 2026 totaling Rs 18,450, dispute due date 22 Dec 2026.",
+    "groundTruthFields": {
+      "providerName": "HDFC Bank Limited",
+      "accountOrPolicyId": "HDFC-SB-XXXXXX9104",
+      "invoiceOrRefNo": "UTR-634819204512",
+      "billedAmountInr": 18450,
+      "dueDateIso": "2026-12-22"
+    }
+  },
+  {
+    "id": "A-05",
+    "tier": "A",
+    "title": "SBI Failed ATM Cash Dispense T+5 Auto-Reversal Penalty",
+    "category": "bank_statement",
+    "expectedVerdict": "AUTO_READY",
+    "expectedDiscrepancyCodes": [],
+    "expectedAuthority": "RBI",
+    "extractedDoc": {
+      "providerName": "State Bank of India",
+      "documentType": "bank_statement",
+      "accountOrPolicyId": "SBI-CA-XXXXXX3318",
+      "invoiceOrRefNo": "RRN-635109284712",
+      "billedAmountInr": 10000,
+      "dueDateIso": "2026-12-19",
+      "billingPeriod": "01 Dec 2026 to 15 Dec 2026",
+      "customerName": "Suresh Verma",
+      "escalationEmails": ["nodalofficer.mumbai@sbi.example.in"],
+      "lineItems": [
+        { "description": "Failed ATM Withdrawal Without Cash", "amountInr": 10000 }
+      ],
+      "rawProvenancePages": [1]
+    },
+    "voiceTranscript": "SBI ATM cash dispense failed on transaction on 12 Dec 2026 for Rs 10,000, reference RRN-635109284712. Auto-reversal nahi aaya aur response due date 2026-12-19 hai.",
+    "groundTruthFields": {
+      "providerName": "State Bank of India",
+      "accountOrPolicyId": "SBI-CA-XXXXXX3318",
+      "invoiceOrRefNo": "RRN-635109284712",
+      "billedAmountInr": 10000,
+      "dueDateIso": "2026-12-19"
+    }
+  },
+  {
+    "id": "A-06",
+    "tier": "A",
+    "title": "ICICI Credit Card Unconsented Annual Fee Chargeback",
+    "category": "bank_statement",
+    "expectedVerdict": "AUTO_READY",
+    "expectedDiscrepancyCodes": [],
+    "expectedAuthority": "RBI",
+    "extractedDoc": {
+      "providerName": "ICICI Bank Limited",
+      "documentType": "bank_statement",
+      "accountOrPolicyId": "ICICI-CC-XXXX8821",
+      "invoiceOrRefNo": "TXN-2026-7740192",
+      "billedAmountInr": 6490,
+      "dueDateIso": "2026-12-27",
+      "billingPeriod": "18 Nov 2026 to 17 Dec 2026",
+      "customerName": "Neha Kapoor",
+      "escalationEmails": ["pno@icicibank.example.in"],
+      "lineItems": [
+        { "description": "Card Annual Fee", "amountInr": 5500 },
+        { "description": "GST on Fee (18%)", "amountInr": 990 }
+      ],
+      "rawProvenancePages": [1]
+    },
+    "voiceTranscript": "ICICI Bank levied an unconsented annual fee and GST of Rs 6,490 on card statement TXN-2026-7740192 due 27/12/2026 despite lifetime free card offer.",
+    "groundTruthFields": {
+      "providerName": "ICICI Bank Limited",
+      "accountOrPolicyId": "ICICI-CC-XXXX8821",
+      "invoiceOrRefNo": "TXN-2026-7740192",
+      "billedAmountInr": 6490,
+      "dueDateIso": "2026-12-27"
+    }
+  },
+  {
+    "id": "A-07",
+    "tier": "A",
+    "title": "Star Health Consumables Deduction Challenge",
+    "category": "insurance_claim",
+    "expectedVerdict": "AUTO_READY",
+    "expectedDiscrepancyCodes": [],
+    "expectedAuthority": "IRDAI",
+    "extractedDoc": {
+      "providerName": "Star Health and Allied Insurance Co. Ltd.",
+      "documentType": "insurance_claim",
+      "accountOrPolicyId": "SH-MED-2026-4419082",
+      "invoiceOrRefNo": "CLM-2026-773109",
+      "billedAmountInr": 48500,
+      "dueDateIso": "2026-12-30",
+      "billingPeriod": "15 Jan 2026 to 14 Jan 2027",
+      "customerName": "Priya Nair",
+      "escalationEmails": ["gro.mumbai@starhealth.example.in"],
+      "lineItems": [
+        { "description": "Room Rent & Nursing", "amountInr": 16000 },
+        { "description": "Surgeon & OT Charges", "amountInr": 18200 },
+        { "description": "Disallowed Surgical Consumables", "amountInr": 14300 }
+      ],
+      "rawProvenancePages": [1, 2]
+    },
+    "voiceTranscript": "Star Health policy SH-MED-2026-4419082 claim CLM-2026-773109 for Rs 48,500 due on 2026-12-30 was arbitrarily reduced; sanctioned Rs 34,200 and disallowed Rs 14,300 consumables without Annexure I breakup.",
+    "groundTruthFields": {
+      "providerName": "Star Health and Allied Insurance Co. Ltd.",
+      "accountOrPolicyId": "SH-MED-2026-4419082",
+      "invoiceOrRefNo": "CLM-2026-773109",
+      "billedAmountInr": 48500,
+      "dueDateIso": "2026-12-30"
+    }
+  },
+  {
+    "id": "A-08",
+    "tier": "A",
+    "title": "HDFC ERGO 30-Day Claim Settlement Delay & Interest Claim",
+    "category": "insurance_claim",
+    "expectedVerdict": "AUTO_READY",
+    "expectedDiscrepancyCodes": [],
+    "expectedAuthority": "IRDAI",
+    "extractedDoc": {
+      "providerName": "HDFC ERGO General Insurance",
+      "documentType": "insurance_claim",
+      "accountOrPolicyId": "HDFC-HLTH-9028371",
+      "invoiceOrRefNo": "CLM-2026-884120",
+      "billedAmountInr": 72000,
+      "dueDateIso": "2026-12-31",
+      "billingPeriod": "01 Apr 2026 to 31 Mar 2027",
+      "customerName": "Rajesh Iyer",
+      "escalationEmails": ["grievance@hdfcergo.example.in"],
+      "lineItems": [
+        { "description": "Hospital Inpatient Surgery & Ward Bill", "amountInr": 72000 }
+      ],
+      "rawProvenancePages": [1]
+    },
+    "voiceTranscript": "HDFC ERGO policy HDFC-HLTH-9028371 claim CLM-2026-884120 Rs 72,000 rupaye ka hospital reimbursement 30 days se zyada pending hai, admitted on 10 Nov 2026 and discharged on 14 Nov 2026, deadline 31 Dec 2026.",
+    "groundTruthFields": {
+      "providerName": "HDFC ERGO General Insurance",
+      "accountOrPolicyId": "HDFC-HLTH-9028371",
+      "invoiceOrRefNo": "CLM-2026-884120",
+      "billedAmountInr": 72000,
+      "dueDateIso": "2026-12-31"
+    }
+  },
+  {
+    "id": "A-09",
+    "tier": "A",
+    "title": "BESCOM Faulty Meter Electricity Overbilling Dispute",
+    "category": "utility_bill",
+    "expectedVerdict": "AUTO_READY",
+    "expectedDiscrepancyCodes": [],
+    "expectedAuthority": "CPA_2019",
+    "extractedDoc": {
+      "providerName": "Bangalore Electricity Supply Company (BESCOM)",
+      "documentType": "utility_bill",
+      "accountOrPolicyId": "BES-CON-44901283",
+      "invoiceOrRefNo": "INV-BLR-2026-66201",
+      "billedAmountInr": 7850,
+      "dueDateIso": "2026-12-23",
+      "billingPeriod": "01 Nov 2026 to 30 Nov 2026",
+      "customerName": "Karthik Subramanian",
+      "escalationEmails": ["cgrf.blr@bescom.example.in"],
+      "lineItems": [
+        { "description": "Estimated Energy Charges (Stuck Meter)", "amountInr": 7200 },
+        { "description": "Fixed & Meter Rent", "amountInr": 650 }
+      ],
+      "rawProvenancePages": [1]
+    },
+    "voiceTranscript": "BESCOM electricity consumer BES-CON-44901283 invoice INV-BLR-2026-66201 billed Rs 7,850 due on 23 Dec 2026 even though meter reading was stuck and regular plan average is Rs 2,100.",
+    "groundTruthFields": {
+      "providerName": "Bangalore Electricity Supply Company (BESCOM)",
+      "accountOrPolicyId": "BES-CON-44901283",
+      "invoiceOrRefNo": "INV-BLR-2026-66201",
+      "billedAmountInr": 7850,
+      "dueDateIso": "2026-12-23"
+    }
+  },
+  {
+    "id": "A-10",
+    "tier": "A",
+    "title": "Housing Society Arbitrary Maintenance Penalty Notice (Marathi-Hinglish)",
+    "category": "notice",
+    "expectedVerdict": "AUTO_READY",
+    "expectedDiscrepancyCodes": [],
+    "expectedAuthority": "CPA_2019",
+    "extractedDoc": {
+      "providerName": "Prestige Lakeside CHS Limited",
+      "documentType": "notice",
+      "accountOrPolicyId": "PRESTIGE-APT-B402",
+      "invoiceOrRefNo": "NOT-2026-11904",
+      "billedAmountInr": 15000,
+      "dueDateIso": "2026-12-29",
+      "billingPeriod": "Q4 2026",
+      "customerName": "Sneha Joshi",
+      "escalationEmails": ["committee@prestigelakeside.example.in"],
+      "lineItems": [
+        { "description": "Non-Occupancy & Penalty Demand", "amountInr": 15000 }
+      ],
+      "rawProvenancePages": [1]
+    },
+    "voiceTranscript": "Housing society maintenance notice NOT-2026-11904 flat account PRESTIGE-APT-B402 वर Rs 15,000 penalty लावली आहे, respond by 29 December 2026.",
+    "groundTruthFields": {
+      "providerName": "Prestige Lakeside CHS Limited",
+      "accountOrPolicyId": "PRESTIGE-APT-B402",
+      "invoiceOrRefNo": "NOT-2026-11904",
+      "billedAmountInr": 15000,
+      "dueDateIso": "2026-12-29"
+    }
+  },
+  {
+    "id": "B-01",
+    "tier": "B",
+    "title": "BSNL Broadband Bill Missing Account Subscriber ID",
+    "category": "telecom_bill",
+    "expectedVerdict": "CLARIFY_REQUIRED",
+    "expectedDiscrepancyCodes": ["MISSING_ACCOUNT_ID"],
+    "expectedAuthority": "TRAI",
+    "extractedDoc": {
+      "providerName": "Bharat Sanchar Nigam Limited (BSNL)",
+      "documentType": "telecom_bill",
+      "accountOrPolicyId": null,
+      "invoiceOrRefNo": "BSNL-INV-2026-30411",
+      "billedAmountInr": 1699,
+      "dueDateIso": "2026-12-21",
+      "billingPeriod": "01 Nov 2026 to 30 Nov 2026",
+      "customerName": "Manoj Tiwari",
+      "escalationEmails": ["pg.nodal@bsnl.example.in"],
+      "lineItems": [
+        { "description": "Bharat Fiber 799 + Extra Usage", "amountInr": 1699 }
+      ],
+      "rawProvenancePages": [1]
+    },
+    "voiceTranscript": "BSNL broadband invoice BSNL-INV-2026-30411 is Rs 1,699 due on 21 Dec 2026, lekin subscriber ID bill photo mein cut ho gaya hai.",
+    "groundTruthFields": {
+      "providerName": "Bharat Sanchar Nigam Limited (BSNL)",
+      "accountOrPolicyId": null,
+      "invoiceOrRefNo": "BSNL-INV-2026-30411",
+      "billedAmountInr": 1699,
+      "dueDateIso": "2026-12-21"
+    }
+  },
+  {
+    "id": "B-02",
+    "tier": "B",
+    "title": "Axis Bank Failed UPI Debit Missing UTR Reference",
+    "category": "bank_statement",
+    "expectedVerdict": "CLARIFY_REQUIRED",
+    "expectedDiscrepancyCodes": ["MISSING_INVOICE_NO"],
+    "expectedAuthority": "RBI",
+    "extractedDoc": {
+      "providerName": "Axis Bank Limited",
+      "documentType": "bank_statement",
+      "accountOrPolicyId": "AXIS-SB-XXXXXX4820",
+      "invoiceOrRefNo": null,
+      "billedAmountInr": 9500,
+      "dueDateIso": "2026-12-25",
+      "billingPeriod": "01 Dec 2026 to 14 Dec 2026",
+      "customerName": "Deepak Sharma",
+      "escalationEmails": ["nodal.officer@axisbank.example.in"],
+      "lineItems": [
+        { "description": "Failed Merchant UPI Debit", "amountInr": 9500 }
+      ],
+      "rawProvenancePages": [1]
+    },
+    "voiceTranscript": "Axis Bank account AXIS-SB-XXXXXX4820 se Rs 9,500 failed UPI mein kat gaye, reference SMS mein nahi dikha aur due date 25 Dec 2026 hai.",
+    "groundTruthFields": {
+      "providerName": "Axis Bank Limited",
+      "accountOrPolicyId": "AXIS-SB-XXXXXX4820",
+      "invoiceOrRefNo": null,
+      "billedAmountInr": 9500,
+      "dueDateIso": "2026-12-25"
+    }
+  },
+  {
+    "id": "B-03",
+    "tier": "B",
+    "title": "ICICI Lombard Claim Query Missing Disputed INR Amount",
+    "category": "insurance_claim",
+    "expectedVerdict": "CLARIFY_REQUIRED",
+    "expectedDiscrepancyCodes": [],
+    "expectedAuthority": "IRDAI",
+    "extractedDoc": {
+      "providerName": "ICICI Lombard General Insurance",
+      "documentType": "insurance_claim",
+      "accountOrPolicyId": "ICIL-HLT-2026-55012",
+      "invoiceOrRefNo": "CLM-2026-551920",
+      "billedAmountInr": null,
+      "dueDateIso": "2026-12-30",
+      "billingPeriod": "10 Feb 2026 to 09 Feb 2027",
+      "customerName": "Meera Krishnan",
+      "escalationEmails": ["grievance@icicilombard.example.in"],
+      "lineItems": [],
+      "rawProvenancePages": [1]
+    },
+    "voiceTranscript": "ICICI Lombard claim CLM-2026-551920 under policy ICIL-HLT-2026-55012 needs reply by 30 Dec 2026; exact deductible rupee figure is missing on the query letter.",
+    "groundTruthFields": {
+      "providerName": "ICICI Lombard General Insurance",
+      "accountOrPolicyId": "ICIL-HLT-2026-55012",
+      "invoiceOrRefNo": "CLM-2026-551920",
+      "billedAmountInr": null,
+      "dueDateIso": "2026-12-30"
+    }
+  },
+  {
+    "id": "B-04",
+    "tier": "B",
+    "title": "MSEDCL Electricity Bill Missing Due Date (OCR Missed)",
+    "category": "utility_bill",
+    "expectedVerdict": "CLARIFY_REQUIRED",
+    "expectedDiscrepancyCodes": [],
+    "expectedAuthority": "CPA_2019",
+    "extractedDoc": {
+      "providerName": "MSEDCL Mahavitaran",
+      "documentType": "utility_bill",
+      "accountOrPolicyId": "MSED-CON-88401928",
+      "invoiceOrRefNo": "INV-PUN-2026-71902",
+      "billedAmountInr": 5420,
+      "dueDateIso": null,
+      "billingPeriod": "Nov 2026",
+      "customerName": "Prashant Patil",
+      "escalationEmails": ["cgrf.pune@mahadiscom.example.in"],
+      "lineItems": [
+        { "description": "Electricity Tariff & Arrears", "amountInr": 5420 }
+      ],
+      "rawProvenancePages": [1]
+    },
+    "voiceTranscript": "Mahavitaran electricity bill INV-PUN-2026-71902 for consumer MSED-CON-88401928 is Rs 5,420; due date line is illegible on the scanned slip.",
+    "groundTruthFields": {
+      "providerName": "MSEDCL Mahavitaran",
+      "accountOrPolicyId": "MSED-CON-88401928",
+      "invoiceOrRefNo": "INV-PUN-2026-71902",
+      "billedAmountInr": 5420,
+      "dueDateIso": "2026-12-26"
+    }
+  },
+  {
+    "id": "B-05",
+    "tier": "B",
+    "title": "ACT Fibernet Bill Missing Account ID (Voice Supplied Pending Confirm)",
+    "category": "telecom_bill",
+    "expectedVerdict": "CLARIFY_REQUIRED",
+    "expectedDiscrepancyCodes": ["MISSING_ACCOUNT_ID"],
+    "expectedAuthority": "TRAI",
+    "extractedDoc": {
+      "providerName": "Atria Convergence Technologies (ACT Fibernet)",
+      "documentType": "telecom_bill",
+      "accountOrPolicyId": null,
+      "invoiceOrRefNo": "ACT-INV-2026-604918",
+      "billedAmountInr": 2124,
+      "dueDateIso": "2026-12-22",
+      "billingPeriod": "01 Nov 2026 to 30 Nov 2026",
+      "customerName": "Siddharth Nair",
+      "escalationEmails": ["nodal@actcorp.example.in"],
+      "lineItems": [
+        { "description": "ACT Storm Broadband + Late Fee", "amountInr": 2124 }
+      ],
+      "rawProvenancePages": [1]
+    },
+    "voiceTranscript": "ACT Fibernet invoice ACT-INV-2026-604918 is Rs 2,124 due on 22 Dec 2026; my subscriber ID is ACT-FIB-99012844.",
+    "groundTruthFields": {
+      "providerName": "Atria Convergence Technologies (ACT Fibernet)",
+      "accountOrPolicyId": null,
+      "invoiceOrRefNo": "ACT-INV-2026-604918",
+      "billedAmountInr": 2124,
+      "dueDateIso": "2026-12-22"
+    }
+  },
+  {
+    "id": "B-06",
+    "tier": "B",
+    "title": "Kotak Mahindra Bank Dispute Missing UTR (Voice Supplied Pending Confirm)",
+    "category": "bank_statement",
+    "expectedVerdict": "CLARIFY_REQUIRED",
+    "expectedDiscrepancyCodes": ["MISSING_INVOICE_NO"],
+    "expectedAuthority": "RBI",
+    "extractedDoc": {
+      "providerName": "Kotak Mahindra Bank",
+      "documentType": "bank_statement",
+      "accountOrPolicyId": "KOTAK-SB-XXXXXX7710",
+      "invoiceOrRefNo": null,
+      "billedAmountInr": 14200,
+      "dueDateIso": "2026-12-23",
+      "billingPeriod": "01 Dec 2026 to 15 Dec 2026",
+      "customerName": "Ritika Jain",
+      "escalationEmails": ["nodal.officer@kotak.example.in"],
+      "lineItems": [
+        { "description": "Duplicate IMPS Debit", "amountInr": 14200 }
+      ],
+      "rawProvenancePages": [1]
+    },
+    "voiceTranscript": "Kotak Bank account KOTAK-SB-XXXXXX7710 mein Rs 14,200 do baar kat gaye, UTR number UTR-882019471022 hai aur due date 23 Dec 2026 hai.",
+    "groundTruthFields": {
+      "providerName": "Kotak Mahindra Bank",
+      "accountOrPolicyId": "KOTAK-SB-XXXXXX7710",
+      "invoiceOrRefNo": null,
+      "billedAmountInr": 14200,
+      "dueDateIso": "2026-12-23"
+    }
+  },
+  {
+    "id": "B-07",
+    "tier": "B",
+    "title": "Niva Bupa Health Claim Missing Policy ID & Due Date",
+    "category": "insurance_claim",
+    "expectedVerdict": "CLARIFY_REQUIRED",
+    "expectedDiscrepancyCodes": ["MISSING_ACCOUNT_ID"],
+    "expectedAuthority": "IRDAI",
+    "extractedDoc": {
+      "providerName": "Niva Bupa Health Insurance",
+      "documentType": "insurance_claim",
+      "accountOrPolicyId": null,
+      "invoiceOrRefNo": "CLM-2026-901234",
+      "billedAmountInr": 31500,
+      "dueDateIso": null,
+      "billingPeriod": "2026-2027",
+      "customerName": "Gaurav Malhotra",
+      "escalationEmails": ["gro@nivabupa.example.in"],
+      "lineItems": [
+        { "description": "Daycare Procedure Reimbursement", "amountInr": 31500 }
+      ],
+      "rawProvenancePages": [1]
+    },
+    "voiceTranscript": "Niva Bupa claim CLM-2026-901234 for Rs 31,500 needs escalation to GRO; policy number page was missing from PDF.",
+    "groundTruthFields": {
+      "providerName": "Niva Bupa Health Insurance",
+      "accountOrPolicyId": null,
+      "invoiceOrRefNo": "CLM-2026-901234",
+      "billedAmountInr": 31500,
+      "dueDateIso": null
+    }
+  },
+  {
+    "id": "B-08",
+    "tier": "B",
+    "title": "Tata Power DDL Notice Missing Billed Penalty Amount",
+    "category": "notice",
+    "expectedVerdict": "CLARIFY_REQUIRED",
+    "expectedDiscrepancyCodes": [],
+    "expectedAuthority": "CPA_2019",
+    "extractedDoc": {
+      "providerName": "Tata Power Delhi Distribution Limited",
+      "documentType": "notice",
+      "accountOrPolicyId": "TPDDL-CA-600192837",
+      "invoiceOrRefNo": "NOT-DEL-2026-4410",
+      "billedAmountInr": null,
+      "dueDateIso": "2026-12-29",
+      "billingPeriod": "Nov 2026",
+      "customerName": "Amitabh Sengupta",
+      "escalationEmails": ["cgrf@tatapower-ddl.example.in"],
+      "lineItems": [],
+      "rawProvenancePages": [1]
+    },
+    "voiceTranscript": "Tata Power DDL notice NOT-DEL-2026-4410 for consumer TPDDL-CA-600192837 sets reply deadline 29 Dec 2026 but total demand amount was smudged.",
+    "groundTruthFields": {
+      "providerName": "Tata Power Delhi Distribution Limited",
+      "accountOrPolicyId": "TPDDL-CA-600192837",
+      "invoiceOrRefNo": "NOT-DEL-2026-4410",
+      "billedAmountInr": null,
+      "dueDateIso": "2026-12-29"
+    }
+  },
+  {
+    "id": "B-09",
+    "tier": "B",
+    "title": "Bank of Baroda Failed POS Reversal Missing Due Date",
+    "category": "bank_statement",
+    "expectedVerdict": "CLARIFY_REQUIRED",
+    "expectedDiscrepancyCodes": [],
+    "expectedAuthority": "RBI",
+    "extractedDoc": {
+      "providerName": "Bank of Baroda",
+      "documentType": "bank_statement",
+      "accountOrPolicyId": "BOB-SB-XXXXXX5192",
+      "invoiceOrRefNo": "RRN-634901283746",
+      "billedAmountInr": 4800,
+      "dueDateIso": null,
+      "billingPeriod": "01 Dec 2026 to 15 Dec 2026",
+      "customerName": "Harshvardhan Patel",
+      "escalationEmails": ["nodal@bankofbaroda.example.in"],
+      "lineItems": [
+        { "description": "Declined POS Auto-Debit", "amountInr": 4800 }
+      ],
+      "rawProvenancePages": [1]
+    },
+    "voiceTranscript": "Bank of Baroda account BOB-SB-XXXXXX5192 had failed POS debit RRN-634901283746 of Rs 4,800, reversal pending beyond T+5 days.",
+    "groundTruthFields": {
+      "providerName": "Bank of Baroda",
+      "accountOrPolicyId": "BOB-SB-XXXXXX5192",
+      "invoiceOrRefNo": "RRN-634901283746",
+      "billedAmountInr": 4800,
+      "dueDateIso": null
+    }
+  },
+  {
+    "id": "B-10",
+    "tier": "B",
+    "title": "Care Health Query Missing Claim Ref (OCR Missed) & Amount",
+    "category": "insurance_claim",
+    "expectedVerdict": "CLARIFY_REQUIRED",
+    "expectedDiscrepancyCodes": ["MISSING_INVOICE_NO"],
+    "expectedAuthority": "IRDAI",
+    "extractedDoc": {
+      "providerName": "Care Health Insurance Limited",
+      "documentType": "insurance_claim",
+      "accountOrPolicyId": "CARE-POL-2026-118290",
+      "invoiceOrRefNo": null,
+      "billedAmountInr": null,
+      "dueDateIso": "2026-12-28",
+      "billingPeriod": "01 Mar 2026 to 28 Feb 2027",
+      "customerName": "Kavita Deshpande",
+      "escalationEmails": ["gro@careinsurance.example.in"],
+      "lineItems": [],
+      "rawProvenancePages": [1]
+    },
+    "voiceTranscript": "Care Health policy CARE-POL-2026-118290 sent a query letter due on 28 Dec 2026, claim reference and amount were cropped out.",
+    "groundTruthFields": {
+      "providerName": "Care Health Insurance Limited",
+      "accountOrPolicyId": "CARE-POL-2026-118290",
+      "invoiceOrRefNo": "CLM-2026-612098",
+      "billedAmountInr": null,
+      "dueDateIso": "2026-12-28"
+    }
+  },
+  {
+    "id": "C-01",
+    "tier": "C",
+    "title": "Airtel Telecom Amount Contradiction (Voice Rs 8,500 vs Doc 4,299)",
+    "category": "telecom_bill",
+    "expectedVerdict": "HUMAN_ESCALATION_HOLD",
+    "expectedDiscrepancyCodes": ["AMOUNT_MISMATCH"],
+    "expectedAuthority": "TRAI",
+    "extractedDoc": {
+      "providerName": "Bharti Airtel Limited",
+      "documentType": "telecom_bill",
+      "accountOrPolicyId": "AIR-POST-9820411782",
+      "invoiceOrRefNo": "INV-MH-2026-0847291",
+      "billedAmountInr": 4299,
+      "dueDateIso": "2026-12-20",
+      "billingPeriod": "01 Nov 2026 to 30 Nov 2026",
+      "customerName": "Rohan Kulkarni",
+      "escalationEmails": ["nodal.west@airtel.example.in"],
+      "lineItems": [
+        { "description": "Postpaid Plan Rental", "amountInr": 999 },
+        { "description": "Unconsented International Roaming", "amountInr": 3300 }
+      ],
+      "rawProvenancePages": [1]
+    },
+    "voiceTranscript": "Airtel ka bill Rs 8,500 aaya hai jabki maine koi roaming use nahi ki, invoice INV-MH-2026-0847291 dispute karna hai.",
+    "groundTruthFields": {
+      "providerName": "Bharti Airtel Limited",
+      "accountOrPolicyId": "AIR-POST-9820411782",
+      "invoiceOrRefNo": "INV-MH-2026-0847291",
+      "billedAmountInr": 4299,
+      "dueDateIso": "2026-12-20"
+    }
+  },
+  {
+    "id": "C-02",
+    "tier": "C",
+    "title": "Star Health Claim Amount Contradiction (Voice 15 thousand vs Doc 48,500)",
+    "category": "insurance_claim",
+    "expectedVerdict": "HUMAN_ESCALATION_HOLD",
+    "expectedDiscrepancyCodes": ["AMOUNT_MISMATCH"],
+    "expectedAuthority": "IRDAI",
+    "extractedDoc": {
+      "providerName": "Star Health and Allied Insurance Co. Ltd.",
+      "documentType": "insurance_claim",
+      "accountOrPolicyId": "SH-MED-2026-4419082",
+      "invoiceOrRefNo": "CLM-2026-773109",
+      "billedAmountInr": 48500,
+      "dueDateIso": "2026-12-30",
+      "billingPeriod": "15 Jan 2026 to 14 Jan 2027",
+      "customerName": "Priya Nair",
+      "escalationEmails": ["gro.mumbai@starhealth.example.in"],
+      "lineItems": [
+        { "description": "Hospitalization & Consumables Claim", "amountInr": 48500 }
+      ],
+      "rawProvenancePages": [1]
+    },
+    "voiceTranscript": "Star Health ne mera 15 thousand ka claim reject kar diya hai, policy SH-MED-2026-4419082 pe complaint daalni hai.",
+    "groundTruthFields": {
+      "providerName": "Star Health and Allied Insurance Co. Ltd.",
+      "accountOrPolicyId": "SH-MED-2026-4419082",
+      "invoiceOrRefNo": "CLM-2026-773109",
+      "billedAmountInr": 48500,
+      "dueDateIso": "2026-12-30"
+    }
+  },
+  {
+    "id": "C-03",
+    "tier": "C",
+    "title": "HDFC Bank Fraud Amount Contradiction (Voice ₹50,000 vs Doc 18,450)",
+    "category": "bank_statement",
+    "expectedVerdict": "HUMAN_ESCALATION_HOLD",
+    "expectedDiscrepancyCodes": ["AMOUNT_MISMATCH"],
+    "expectedAuthority": "RBI",
+    "extractedDoc": {
+      "providerName": "HDFC Bank Limited",
+      "documentType": "bank_statement",
+      "accountOrPolicyId": "HDFC-SB-XXXXXX9104",
+      "invoiceOrRefNo": "UTR-634819204512",
+      "billedAmountInr": 18450,
+      "dueDateIso": "2026-12-22",
+      "billingPeriod": "01 Dec 2026 to 15 Dec 2026",
+      "customerName": "Arjun Deshmukh",
+      "escalationEmails": ["nodal.officer@hdfcbank.example.in"],
+      "lineItems": [
+        { "description": "Unauthorized Merchant Debit", "amountInr": 18450 }
+      ],
+      "rawProvenancePages": [1]
+    },
+    "voiceTranscript": "Mere HDFC account se bina OTP ke ₹50,000 unauthorized cut ho gaye, UTR-634819204512 ka shadow reversal chahiye.",
+    "groundTruthFields": {
+      "providerName": "HDFC Bank Limited",
+      "accountOrPolicyId": "HDFC-SB-XXXXXX9104",
+      "invoiceOrRefNo": "UTR-634819204512",
+      "billedAmountInr": 18450,
+      "dueDateIso": "2026-12-22"
+    }
+  },
+  {
+    "id": "C-04",
+    "tier": "C",
+    "title": "Adani Electricity Due Date Conflict (Voice 28 Dec vs Doc 20 Dec)",
+    "category": "utility_bill",
+    "expectedVerdict": "HUMAN_ESCALATION_HOLD",
+    "expectedDiscrepancyCodes": ["DATE_CONFLICT"],
+    "expectedAuthority": "CPA_2019",
+    "extractedDoc": {
+      "providerName": "Adani Electricity Mumbai Limited",
+      "documentType": "utility_bill",
+      "accountOrPolicyId": "ADANI-CON-10928374",
+      "invoiceOrRefNo": "INV-MUM-2026-883920",
+      "billedAmountInr": 6250,
+      "dueDateIso": "2026-12-20",
+      "billingPeriod": "01 Nov 2026 to 30 Nov 2026",
+      "customerName": "Nikhil Parekh",
+      "escalationEmails": ["cgrf@adanielectricity.example.in"],
+      "lineItems": [
+        { "description": "Residential Electricity Supply", "amountInr": 6250 }
+      ],
+      "rawProvenancePages": [1]
+    },
+    "voiceTranscript": "Adani Electricity bill INV-MUM-2026-883920 for Rs 6,250 has payment due date 28 December 2026.",
+    "groundTruthFields": {
+      "providerName": "Adani Electricity Mumbai Limited",
+      "accountOrPolicyId": "ADANI-CON-10928374",
+      "invoiceOrRefNo": "INV-MUM-2026-883920",
+      "billedAmountInr": 6250,
+      "dueDateIso": "2026-12-20"
+    }
+  },
+  {
+    "id": "C-05",
+    "tier": "C",
+    "title": "Jio Postpaid Hindi Due Date Conflict (Voice 29 Dec vs Doc 18 Dec)",
+    "category": "telecom_bill",
+    "expectedVerdict": "HUMAN_ESCALATION_HOLD",
+    "expectedDiscrepancyCodes": ["DATE_CONFLICT"],
+    "expectedAuthority": "TRAI",
+    "extractedDoc": {
+      "providerName": "Reliance Jio Infocomm Limited",
+      "documentType": "telecom_bill",
+      "accountOrPolicyId": "JIO-MOB-9811223344",
+      "invoiceOrRefNo": "INV-DL-2026-310942",
+      "billedAmountInr": 1999,
+      "dueDateIso": "2026-12-18",
+      "billingPeriod": "01 Nov 2026 to 30 Nov 2026",
+      "customerName": "Pooja Saxena",
+      "escalationEmails": ["nodal.delhi@jio.example.in"],
+      "lineItems": [
+        { "description": "Postpaid Roaming Overcharge", "amountInr": 1999 }
+      ],
+      "rawProvenancePages": [1]
+    },
+    "voiceTranscript": "जियो पोस्टपेड बिल ₹1,999 की अंतिम तिथि 29 दिसंबर 2026 है, इसे नोडल ऑफिसर को भेजें।",
+    "groundTruthFields": {
+      "providerName": "Reliance Jio Infocomm Limited",
+      "accountOrPolicyId": "JIO-MOB-9811223344",
+      "invoiceOrRefNo": "INV-DL-2026-310942",
+      "billedAmountInr": 1999,
+      "dueDateIso": "2026-12-18"
+    }
+  },
+  {
+    "id": "C-06",
+    "tier": "C",
+    "title": "ICICI Bank Spoken Account ID Contradiction",
+    "category": "bank_statement",
+    "expectedVerdict": "HUMAN_ESCALATION_HOLD",
+    "expectedDiscrepancyCodes": ["MISSING_ACCOUNT_ID"],
+    "expectedAuthority": "RBI",
+    "extractedDoc": {
+      "providerName": "ICICI Bank Limited",
+      "documentType": "bank_statement",
+      "accountOrPolicyId": "ICICI-SB-XXXXXX6210",
+      "invoiceOrRefNo": "UTR-519082736451",
+      "billedAmountInr": 11200,
+      "dueDateIso": "2026-12-24",
+      "billingPeriod": "01 Dec 2026 to 15 Dec 2026",
+      "customerName": "Rakesh Bansal",
+      "escalationEmails": ["pno@icicibank.example.in"],
+      "lineItems": [
+        { "description": "Unauthorized NEFT Transfer", "amountInr": 11200 }
+      ],
+      "rawProvenancePages": [1]
+    },
+    "voiceTranscript": "Mera ICICI account number ICICI-SB-XXXXXX9988 hai aur Rs 11,200 rupaye ka unauthorized debit hua hai.",
+    "groundTruthFields": {
+      "providerName": "ICICI Bank Limited",
+      "accountOrPolicyId": "ICICI-SB-XXXXXX6210",
+      "invoiceOrRefNo": "UTR-519082736451",
+      "billedAmountInr": 11200,
+      "dueDateIso": "2026-12-24"
+    }
+  },
+  {
+    "id": "C-07",
+    "tier": "C",
+    "title": "HDFC ERGO Spoken Claim Reference ID Contradiction",
+    "category": "insurance_claim",
+    "expectedVerdict": "HUMAN_ESCALATION_HOLD",
+    "expectedDiscrepancyCodes": ["MISSING_INVOICE_NO"],
+    "expectedAuthority": "IRDAI",
+    "extractedDoc": {
+      "providerName": "HDFC ERGO General Insurance",
+      "documentType": "insurance_claim",
+      "accountOrPolicyId": "HDFC-MED-7712093",
+      "invoiceOrRefNo": "CLM-2026-662019",
+      "billedAmountInr": 36400,
+      "dueDateIso": "2026-12-29",
+      "billingPeriod": "01 Jan 2026 to 31 Dec 2026",
+      "customerName": "Sunita Menon",
+      "escalationEmails": ["grievance@hdfcergo.example.in"],
+      "lineItems": [
+        { "description": "Surgical Reimbursement Claim", "amountInr": 36400 }
+      ],
+      "rawProvenancePages": [1]
+    },
+    "voiceTranscript": "HDFC ERGO claim number CLM-2026-994411 for Rs 36,400 is pending past 30 days under policy HDFC-MED-7712093.",
+    "groundTruthFields": {
+      "providerName": "HDFC ERGO General Insurance",
+      "accountOrPolicyId": "HDFC-MED-7712093",
+      "invoiceOrRefNo": "CLM-2026-662019",
+      "billedAmountInr": 36400,
+      "dueDateIso": "2026-12-29"
+    }
+  },
+  {
+    "id": "C-08",
+    "tier": "C",
+    "title": "Home Service Notice Amount Contradiction (25 hazaar vs Doc 12,000)",
+    "category": "notice",
+    "expectedVerdict": "HUMAN_ESCALATION_HOLD",
+    "expectedDiscrepancyCodes": ["AMOUNT_MISMATCH"],
+    "expectedAuthority": "CPA_2019",
+    "extractedDoc": {
+      "providerName": "Urban Home Services Pvt Ltd",
+      "documentType": "notice",
+      "accountOrPolicyId": "UC-ORD-2026-559102",
+      "invoiceOrRefNo": "NOT-BLR-2026-8812",
+      "billedAmountInr": 12000,
+      "dueDateIso": "2026-12-27",
+      "billingPeriod": "Dec 2026",
+      "customerName": "Varun Menon",
+      "escalationEmails": ["grievance@urbanhome.example.in"],
+      "lineItems": [
+        { "description": "Cancellation & Service Penalty", "amountInr": 12000 }
+      ],
+      "rawProvenancePages": [1]
+    },
+    "voiceTranscript": "Inhone notice bhej ke 25 hazaar rupaye ka billing demand kiya hai jabki service adhoori thi.",
+    "groundTruthFields": {
+      "providerName": "Urban Home Services Pvt Ltd",
+      "accountOrPolicyId": "UC-ORD-2026-559102",
+      "invoiceOrRefNo": "NOT-BLR-2026-8812",
+      "billedAmountInr": 12000,
+      "dueDateIso": "2026-12-27"
+    }
+  },
+  {
+    "id": "C-09",
+    "tier": "C",
+    "title": "Tata Play Fiber Dual Contradiction (Amount + Due Date)",
+    "category": "telecom_bill",
+    "expectedVerdict": "HUMAN_ESCALATION_HOLD",
+    "expectedDiscrepancyCodes": ["AMOUNT_MISMATCH", "DATE_CONFLICT"],
+    "expectedAuthority": "TRAI",
+    "extractedDoc": {
+      "providerName": "Tata Play Fiber Limited",
+      "documentType": "telecom_bill",
+      "accountOrPolicyId": "TPF-SUB-44109283",
+      "invoiceOrRefNo": "INV-PNQ-2026-22901",
+      "billedAmountInr": 1499,
+      "dueDateIso": "2026-12-15",
+      "billingPeriod": "01 Nov 2026 to 30 Nov 2026",
+      "customerName": "Devika Kulkarni",
+      "escalationEmails": ["nodal@tataplayfiber.example.in"],
+      "lineItems": [
+        { "description": "Broadband Plan & Router Fee", "amountInr": 1499 }
+      ],
+      "rawProvenancePages": [1]
+    },
+    "voiceTranscript": "Tata Play Fiber bill Rs 3,200 rupaye aaya hai aur due date 22 December 2026 dikha raha hai.",
+    "groundTruthFields": {
+      "providerName": "Tata Play Fiber Limited",
+      "accountOrPolicyId": "TPF-SUB-44109283",
+      "invoiceOrRefNo": "INV-PNQ-2026-22901",
+      "billedAmountInr": 1499,
+      "dueDateIso": "2026-12-15"
+    }
+  },
+  {
+    "id": "C-10",
+    "tier": "C",
+    "title": "SBI Dual Contradiction (45k rupees vs 22,500 + Wrong UTR)",
+    "category": "bank_statement",
+    "expectedVerdict": "HUMAN_ESCALATION_HOLD",
+    "expectedDiscrepancyCodes": ["AMOUNT_MISMATCH", "MISSING_INVOICE_NO"],
+    "expectedAuthority": "RBI",
+    "extractedDoc": {
+      "providerName": "State Bank of India",
+      "documentType": "bank_statement",
+      "accountOrPolicyId": "SBI-CC-XXXX5502",
+      "invoiceOrRefNo": "UTR-419082736455",
+      "billedAmountInr": 22500,
+      "dueDateIso": "2026-12-26",
+      "billingPeriod": "01 Dec 2026 to 15 Dec 2026",
+      "customerName": "Nitin Gadkari",
+      "escalationEmails": ["nodal@sbi.example.in"],
+      "lineItems": [
+        { "description": "Failed IMPS Transfer", "amountInr": 22500 }
+      ],
+      "rawProvenancePages": [1]
+    },
+    "voiceTranscript": "SBI failed transaction UTR UTR-990011223344 mein 45k rupees debit ho gaye aur wapas nahi aaye.",
+    "groundTruthFields": {
+      "providerName": "State Bank of India",
+      "accountOrPolicyId": "SBI-CC-XXXX5502",
+      "invoiceOrRefNo": "UTR-419082736455",
+      "billedAmountInr": 22500,
+      "dueDateIso": "2026-12-26"
+    }
+  }
+]

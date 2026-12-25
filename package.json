@@ -1,0 +1,39 @@
+{
+  "name": "niptaara",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --turbopack",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "typecheck": "tsc --noEmit",
+    "build:vectors": "tsx scripts/build-rule-vectors.ts",
+    "eval:langs": "tsx evals/check-languages.ts",
+    "eval:all": "tsx evals/run-evals.ts",
+    "test:e2e": "playwright test tests/smoke.spec.ts"
+  },
+  "dependencies": {
+    "lucide-react": "^1.96.0",
+    "next": "^15.5.31",
+    "openai": "^7.82.1",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "sarvamai": "^1.1.25",
+    "zod": "^4.3.6"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@tailwindcss/postcss": "^4.2.0",
+    "@types/node": "^22.15.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "daisyui": "^5.8.3",
+    "eslint": "^9.39.0",
+    "eslint-config-next": "^15.5.31",
+    "pdf-lib": "^1.17.1",
+    "tailwindcss": "^4.2.0",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.0"
+  }
+}

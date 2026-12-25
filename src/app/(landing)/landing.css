@@ -1,0 +1,928 @@
+@font-face {
+  font-family: "Geist Pixel Circle";
+  src: url("/fonts/GeistPixel-Circle.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@keyframes niptaaraSlideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes niptaaraFadeRise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes niptaaraSubReveal {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 0.8;
+    transform: translateY(0);
+  }
+}
+
+@keyframes niptaaraRevealPulse {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.95);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(-1px) scale(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes niptaaraSheetIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.niptaara-landing {
+  --bg: #000000;
+  --text: #ffffff;
+  --muted: #8e8e8e;
+  --nav-text: #2e2e2e;
+  --pill-dark: #28282a;
+  --sign-in-text: #c8c8c8;
+  --nav-shadow: 0 4px 14px rgba(0, 0, 0, 0.16);
+  --trust-bg: #28282a;
+  --trust-border: rgba(255, 255, 255, 0.4);
+  --trust-text: #c4c2c3;
+  --font-sans: var(--font-inter), "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-display: "BubbledotICG-FinePos", "Geist Pixel Circle", monospace;
+  --trust-size: 32px;
+
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.niptaara-landing *,
+.niptaara-landing *::before,
+.niptaara-landing *::after {
+  box-sizing: border-box;
+}
+
+.niptaara-landing .bg {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  z-index: 0;
+  pointer-events: none;
+  background: #000000;
+}
+
+.niptaara-landing .bg-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.niptaara-landing .bg-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at 50% 44%,
+    rgba(0, 0, 0, 0.14) 0%,
+    rgba(0, 0, 0, 0.42) 70%,
+    rgba(0, 0, 0, 0.72) 100%
+  );
+}
+
+/* ==========================================================================
+   Scoped Liquid Glass Hover Physics (Glow Out + Spark Out + Zoom Out)
+   ========================================================================== */
+.niptaara-landing .glass-hover {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  transition:
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms ease,
+    background 220ms ease,
+    color 200ms ease;
+  will-change: transform;
+}
+
+.niptaara-landing .glass-hover::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  background: radial-gradient(
+    180px circle at var(--gx, 50%) var(--gy, 50%),
+    rgba(255, 255, 255, 0.28),
+    rgba(191, 219, 254, 0.14) 40%,
+    transparent 74%
+  );
+  transition: opacity 220ms ease;
+}
+
+.niptaara-landing .glass-hover::after {
+  content: "";
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: -55%;
+  width: 60%;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 24%,
+    rgba(255, 255, 255, 0.22) 42%,
+    rgba(255, 255, 255, 0.75) 50%,
+    rgba(191, 219, 254, 0.32) 56%,
+    transparent 74%
+  );
+  transform: translateX(-140%) skewX(-18deg);
+  transition:
+    transform 0ms linear 200ms,
+    opacity 180ms ease;
+}
+
+.niptaara-landing .glass-hover:hover::before {
+  opacity: 1;
+}
+
+.niptaara-landing .glass-hover:hover::after {
+  opacity: 1;
+  transform: translateX(330%) skewX(-18deg);
+  transition:
+    transform 620ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms ease;
+}
+
+/* ==========================================================================
+   Main Viewport Shell
+   ========================================================================== */
+.niptaara-landing .page {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(16px, 2.6vw, 28px) clamp(16px, 3vw, 32px)
+    clamp(18px, 3vw, 30px);
+}
+
+/* ==========================================================================
+   Header (max-width: 720px)
+   ========================================================================== */
+.niptaara-landing .site-header {
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  animation: niptaaraSlideDown 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.niptaara-landing .logo-btn {
+  width: clamp(40px, 4.4vw, 46px);
+  height: clamp(40px, 4.4vw, 46px);
+  flex-shrink: 0;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.96),
+    rgba(241, 245, 249, 0.86)
+  );
+  backdrop-filter: blur(18px) saturate(165%);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 1),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.08),
+    var(--nav-shadow);
+  text-decoration: none;
+}
+
+.niptaara-landing .logo-btn img {
+  position: relative;
+  z-index: 1;
+  width: 72%;
+  height: 72%;
+  object-fit: contain;
+  display: block;
+}
+
+.niptaara-landing .logo-btn:hover {
+  transform: translateY(-1px) scale(1.06);
+  box-shadow:
+    0 0 24px rgba(255, 255, 255, 0.42),
+    0 8px 22px rgba(0, 0, 0, 0.28),
+    inset 0 1.5px 0 rgba(255, 255, 255, 1);
+}
+
+.niptaara-landing .desktop-nav {
+  flex: 1;
+  max-width: 430px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 16px;
+  background: linear-gradient(
+    150deg,
+    rgba(255, 255, 255, 0.92),
+    rgba(241, 245, 249, 0.78)
+  );
+  backdrop-filter: blur(22px) saturate(175%);
+  -webkit-backdrop-filter: blur(22px) saturate(175%);
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 1),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.08),
+    var(--nav-shadow);
+}
+
+.niptaara-landing .desktop-nav:hover {
+  transform: translateY(-1px) scale(1.015);
+  box-shadow:
+    0 0 26px rgba(255, 255, 255, 0.3),
+    0 12px 26px rgba(0, 0, 0, 0.26),
+    inset 0 1.5px 0 rgba(255, 255, 255, 1);
+}
+
+.niptaara-landing .desktop-nav a {
+  position: relative;
+  z-index: 1;
+  color: var(--nav-text);
+  text-decoration: none;
+  font-size: 13.5px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  padding: 7px 10px 10px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    color 180ms ease,
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.niptaara-landing .desktop-nav a:hover {
+  color: #000000;
+  transform: scale(1.05);
+}
+
+.niptaara-landing .desktop-nav a.is-active {
+  color: #000000;
+  font-weight: 600;
+}
+
+.niptaara-landing .nav-dots {
+  position: absolute;
+  bottom: 3px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.niptaara-landing .nav-dots span {
+  width: 3px;
+  height: 3px;
+  border-radius: 999px;
+  background: #111111;
+  display: block;
+}
+
+.niptaara-landing .desktop-launch {
+  flex-shrink: 0;
+  border-radius: 999px;
+  padding: 10px 18px;
+  font-size: 13.5px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  color: var(--sign-in-text);
+  background: linear-gradient(
+    150deg,
+    rgba(48, 48, 52, 0.84),
+    rgba(32, 32, 35, 0.72)
+  );
+  backdrop-filter: blur(20px) saturate(165%);
+  -webkit-backdrop-filter: blur(20px) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.26),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.35),
+    0 8px 22px rgba(0, 0, 0, 0.34);
+}
+
+.niptaara-landing .desktop-launch span {
+  position: relative;
+  z-index: 1;
+}
+
+.niptaara-landing .desktop-launch:hover {
+  color: #ffffff;
+  background: linear-gradient(
+    150deg,
+    rgba(58, 58, 62, 0.92),
+    rgba(40, 40, 44, 0.82)
+  );
+  border-color: rgba(255, 255, 255, 0.45);
+  transform: translateY(-1.5px) scale(1.045);
+  box-shadow:
+    0 0 24px rgba(255, 255, 255, 0.22),
+    0 12px 26px rgba(0, 0, 0, 0.42),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.4);
+}
+
+.niptaara-landing .mobile-menu-btn {
+  display: none;
+}
+
+/* ==========================================================================
+   Hero Center Column (max-width: 900px)
+   ========================================================================== */
+.niptaara-landing .hero {
+  width: 100%;
+  max-width: 900px;
+  margin: 0 auto;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.niptaara-landing .trust-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: clamp(18px, 2.8vw, 28px);
+  animation: niptaaraFadeRise 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.05s both;
+}
+
+.niptaara-landing .trust-rings {
+  display: inline-flex;
+  align-items: center;
+}
+
+.niptaara-landing .trust-ring {
+  position: relative;
+  width: var(--trust-size);
+  height: var(--trust-size);
+  border-radius: 999px;
+  padding: 5px;
+  background: rgba(40, 40, 42, 0.85);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--trust-border);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.26),
+    0 4px 12px rgba(0, 0, 0, 0.32);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms ease,
+    border-color 220ms ease;
+}
+
+.niptaara-landing .trust-ring-inner {
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #111111;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+}
+
+.niptaara-landing .trust-ring--1 {
+  z-index: 1;
+}
+
+.niptaara-landing .trust-ring--2 {
+  z-index: 2;
+  margin-left: calc(-0.42 * var(--trust-size));
+}
+
+.niptaara-landing .trust-ring--3 {
+  z-index: 4;
+  margin-left: calc(-0.42 * var(--trust-size));
+}
+
+.niptaara-landing .trust-ring--1:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255, 255, 255, 0.75);
+  box-shadow: 0 0 16px rgba(255, 255, 255, 0.28);
+}
+
+.niptaara-landing .trust-ring--2:hover {
+  transform: translateY(-4px);
+  border-color: rgba(255, 255, 255, 0.8);
+  box-shadow: 0 0 18px rgba(255, 255, 255, 0.32);
+}
+
+.niptaara-landing .trust-ring--3:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255, 255, 255, 0.75);
+  box-shadow: 0 0 16px rgba(255, 255, 255, 0.28);
+}
+
+.niptaara-landing .trust-pill {
+  position: relative;
+  z-index: 3;
+  margin-left: calc(-0.42 * var(--trust-size));
+  height: var(--trust-size);
+  padding: 0 14px 0 calc(0.42 * var(--trust-size) + 12px);
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--trust-text);
+  white-space: nowrap;
+  background: linear-gradient(
+    150deg,
+    rgba(48, 48, 52, 0.8),
+    rgba(32, 32, 35, 0.68)
+  );
+  backdrop-filter: blur(18px) saturate(165%);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 6px 18px rgba(0, 0, 0, 0.32);
+}
+
+.niptaara-landing .trust-pill span {
+  position: relative;
+  z-index: 1;
+}
+
+.niptaara-landing .trust-pill:hover {
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.5);
+  transform: translateY(-1px) scale(1.025);
+  box-shadow:
+    0 0 22px rgba(255, 255, 255, 0.2),
+    0 10px 24px rgba(0, 0, 0, 0.38),
+    inset 0 1px 0 rgba(255, 255, 255, 0.36);
+}
+
+/* Headline: Solid #FFFFFF, exact 2 lines, NO gradient, NO shimmer */
+.niptaara-landing .hero-title {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: clamp(28px, 6.2vw, 80px);
+  font-weight: 500;
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+  color: #ffffff;
+}
+
+.niptaara-landing .hero-title span {
+  display: block;
+  white-space: nowrap;
+  color: #ffffff;
+}
+
+.niptaara-landing .hero-line-1 {
+  animation: niptaaraFadeRise 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+}
+
+.niptaara-landing .hero-line-2 {
+  animation: niptaaraFadeRise 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.3s both;
+}
+
+.niptaara-landing .hero-sub {
+  margin: clamp(14px, 2vw, 22px) auto 0;
+  max-width: min(500px, 92%);
+  font-size: clamp(14px, 1.45vw, 16px);
+  font-weight: 400;
+  line-height: 1.55;
+  color: #d0d0d0;
+  opacity: 0.8;
+  animation: niptaaraSubReveal 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.28s both;
+}
+
+.niptaara-landing .hero-cta-wrap {
+  margin-top: clamp(20px, 3vw, 30px);
+  animation: niptaaraRevealPulse 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.4s both;
+}
+
+.niptaara-landing .hero-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 999px;
+  padding: 13px 28px;
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  color: #0f172a;
+  background: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.96),
+    rgba(238, 244, 255, 0.85)
+  );
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.96);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 1),
+    inset 0 -1px 0 rgba(15, 23, 42, 0.08),
+    0 0 28px rgba(255, 255, 255, 0.28),
+    0 10px 28px rgba(0, 0, 0, 0.38);
+}
+
+.niptaara-landing .hero-cta::before {
+  background: radial-gradient(
+    160px circle at var(--gx, 50%) var(--gy, 50%),
+    rgba(15, 76, 129, 0.16),
+    rgba(255, 255, 255, 0.55) 40%,
+    transparent 72%
+  );
+}
+
+.niptaara-landing .hero-cta span {
+  position: relative;
+  z-index: 1;
+}
+
+.niptaara-landing .hero-cta:hover {
+  transform: translateY(-2px) scale(1.045);
+  box-shadow:
+    0 0 38px rgba(255, 255, 255, 0.52),
+    0 0 16px rgba(191, 219, 254, 0.48),
+    0 16px 34px rgba(0, 0, 0, 0.44),
+    inset 0 1.5px 0 rgba(255, 255, 255, 1);
+}
+
+.niptaara-landing .hero-cta:active {
+  transform: translateY(0) scale(0.985);
+}
+
+/* ==========================================================================
+   Stats Footer (max-width: 920px, 4 columns -> 2x2 on <= 720px)
+   ========================================================================== */
+.niptaara-landing .stats-footer {
+  width: 100%;
+  max-width: 920px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  animation: niptaaraFadeRise 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.42s both;
+}
+
+.niptaara-landing .stat-tile {
+  border-radius: 16px;
+  padding: 13px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+  background: linear-gradient(
+    155deg,
+    rgba(28, 28, 32, 0.58),
+    rgba(16, 16, 20, 0.42)
+  );
+  backdrop-filter: blur(18px) saturate(155%);
+  -webkit-backdrop-filter: blur(18px) saturate(155%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.32),
+    0 8px 24px rgba(0, 0, 0, 0.3);
+}
+
+.niptaara-landing .stat-tile:hover {
+  transform: translateY(-2.5px) scale(1.025);
+  border-color: rgba(255, 255, 255, 0.38);
+  background: linear-gradient(
+    155deg,
+    rgba(38, 38, 44, 0.68),
+    rgba(22, 22, 28, 0.52)
+  );
+  box-shadow:
+    0 0 26px rgba(255, 255, 255, 0.14),
+    0 14px 32px rgba(0, 0, 0, 0.42),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.34);
+}
+
+.niptaara-landing .stat-top {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.niptaara-landing .stat-glyph {
+  font-family: var(--font-display);
+  font-size: clamp(18px, 2vw, 22px);
+  line-height: 1;
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.niptaara-landing .stat-value {
+  font-family: var(--font-display);
+  font-size: clamp(24px, 2.8vw, 32px);
+  line-height: 1;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+.niptaara-landing .stat-label {
+  position: relative;
+  z-index: 1;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  color: var(--muted);
+  transition: color 200ms ease;
+}
+
+.niptaara-landing .stat-tile:hover .stat-label {
+  color: #e4e4e7;
+}
+
+/* ==========================================================================
+   Mobile Sheet Drawer (<= 720px)
+   ========================================================================== */
+.niptaara-landing .mobile-drawer-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(0, 0, 0, 0.62);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.niptaara-landing .mobile-drawer-sheet {
+  width: 100%;
+  max-width: 340px;
+  border-radius: 28px;
+  padding: 22px;
+  background: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.95),
+    rgba(248, 250, 252, 0.88)
+  );
+  backdrop-filter: blur(28px) saturate(185%);
+  -webkit-backdrop-filter: blur(28px) saturate(185%);
+  border: 1px solid rgba(255, 255, 255, 0.98);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 1),
+    0 24px 60px rgba(0, 0, 0, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  animation: niptaaraSheetIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.niptaara-landing .mobile-sheet-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 13px 16px;
+  border-radius: 16px;
+  font-size: 16px;
+  font-weight: 500;
+  color: #18181b;
+  text-decoration: none;
+  background: rgba(255, 255, 255, 0.56);
+  border: 1px solid rgba(226, 232, 240, 0.8);
+  transition:
+    background 160ms ease,
+    transform 160ms ease;
+}
+
+.niptaara-landing .mobile-sheet-link.is-active {
+  background: rgba(255, 255, 255, 0.95);
+  color: #000000;
+  font-weight: 600;
+  border-color: rgba(15, 23, 42, 0.16);
+}
+
+.niptaara-landing .mobile-sheet-link:active {
+  transform: scale(0.98);
+}
+
+.niptaara-landing .mobile-sheet-launch {
+  margin-top: 8px;
+  width: 100%;
+  padding: 14px 18px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  color: #ffffff;
+  background: #111111;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.24);
+}
+
+/* ==========================================================================
+   Responsive Rules (<= 720px & <= 420px)
+   ========================================================================== */
+@media (max-width: 720px) {
+  .niptaara-landing {
+    --trust-size: 28px;
+  }
+
+  .niptaara-landing .desktop-nav,
+  .niptaara-landing .desktop-launch {
+    display: none;
+  }
+
+  .niptaara-landing .logo-btn {
+    width: 48px;
+    height: 48px;
+  }
+
+  .niptaara-landing .mobile-menu-btn {
+    position: relative;
+    z-index: 70;
+    width: 48px;
+    height: 48px;
+    border-radius: 999px;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    cursor: pointer;
+    background: linear-gradient(
+      150deg,
+      rgba(48, 48, 52, 0.88),
+      rgba(32, 32, 35, 0.78)
+    );
+    backdrop-filter: blur(18px) saturate(165%);
+    -webkit-backdrop-filter: blur(18px) saturate(165%);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.26),
+      0 8px 20px rgba(0, 0, 0, 0.35);
+    padding: 0;
+  }
+
+  .niptaara-landing .mobile-menu-btn .burger-line {
+    position: relative;
+    z-index: 1;
+    width: 18px;
+    height: 1.75px;
+    border-radius: 999px;
+    background: #ffffff;
+    transition:
+      transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 160ms ease,
+      background 180ms ease;
+  }
+
+  .niptaara-landing .mobile-menu-btn.is-open {
+    background: #ffffff;
+    border-color: rgba(255, 255, 255, 0.98);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  }
+
+  .niptaara-landing .mobile-menu-btn.is-open .burger-line {
+    background: #111111;
+  }
+
+  .niptaara-landing .mobile-menu-btn.is-open .burger-line:first-child {
+    transform: translateY(3.35px) rotate(45deg);
+  }
+
+  .niptaara-landing .mobile-menu-btn.is-open .burger-line:last-child {
+    transform: translateY(-3.35px) rotate(-45deg);
+  }
+
+  .niptaara-landing .hero-title {
+    letter-spacing: -0.08em;
+  }
+
+  .niptaara-landing .trust-pill {
+    font-size: 11.5px;
+    padding-right: 12px;
+  }
+
+  .niptaara-landing .stats-footer {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .niptaara-landing .stat-tile {
+    padding: 11px 13px;
+    border-radius: 14px;
+  }
+}
+
+@media (max-width: 420px) {
+  .niptaara-landing .hero-title {
+    letter-spacing: -0.09em;
+  }
+}
+
+/* ==========================================================================
+   Reduced Motion Override
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  .niptaara-landing .site-header,
+  .niptaara-landing .trust-row,
+  .niptaara-landing .hero-line-1,
+  .niptaara-landing .hero-line-2,
+  .niptaara-landing .hero-sub,
+  .niptaara-landing .hero-cta-wrap,
+  .niptaara-landing .stats-footer,
+  .niptaara-landing .mobile-drawer-sheet {
+    animation: none !important;
+    transform: none !important;
+  }
+
+  .niptaara-landing .hero-sub {
+    opacity: 0.8;
+  }
+
+  .niptaara-landing .glass-hover,
+  .niptaara-landing .trust-ring,
+  .niptaara-landing .desktop-nav a {
+    transition: none !important;
+    will-change: auto;
+  }
+
+  .niptaara-landing .glass-hover:hover,
+  .niptaara-landing .trust-ring:hover,
+  .niptaara-landing .desktop-nav a:hover {
+    transform: none !important;
+  }
+
+  .niptaara-landing .glass-hover::before,
+  .niptaara-landing .glass-hover::after {
+    display: none !important;
+  }
+}
