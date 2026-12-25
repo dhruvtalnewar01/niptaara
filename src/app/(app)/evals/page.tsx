@@ -24,12 +24,15 @@ export default async function EvalsPage() {
   const initialSnapshot = await loadEvalSnapshot();
 
   return (
-    <div className="mx-auto max-w-[1200px] px-4 py-6 sm:px-6 space-y-6">
-      <header>
-        <h1 className="text-[clamp(1.65rem,2.4vw,2.15rem)] font-bold tracking-[-0.025em] text-[#0F172A] leading-[1.15]">
+    <div className="mx-auto max-w-[1200px] px-4 py-7 sm:px-6 space-y-6">
+      <header className="space-y-1.5">
+        <span className="glass-badge badge-iris px-2.5 py-0.5 font-mono text-[11px] font-semibold">
+          Reproducible Verification Suite
+        </span>
+        <h1 className="text-[clamp(1.75rem,2.6vw,2.3rem)] font-bold tracking-[-0.03em] text-[#0F172A] leading-[1.12]">
           Verification &amp; Language Benchmarks
         </h1>
-        <p className="mt-1 text-sm text-[#334155]">
+        <p className="text-sm text-[#475569]">
           30-case deterministic routing/diff benchmark and live 10-language
           Mayura + Bulbul v4 Flash API verification.
         </p>

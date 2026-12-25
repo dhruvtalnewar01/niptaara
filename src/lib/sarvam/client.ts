@@ -160,13 +160,26 @@ export async function withSarvamRetry<T>(
   }
 }
 
+export function sanitizeErrorMessage(raw: string): string {
+  const redacted = raw
+    .replace(/sk_[A-Za-z0-9_-]{8,}/g, "[REDACTED_KEY]")
+    .replace(/Bearer\s+[A-Za-z0-9._-]+/gi, "Bearer [REDACTED]")
+    .replace(/api-subscription-key\s*[:=]\s*[^\s,;]+/gi, "api-subscription-key=[REDACTED]")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  if (!redacted) return "Upstream service returned an error.";
+  return redacted.length > 260 ? `${redacted.slice(0, 257)}...` : redacted;
+}
+
 export function mapErrorToNextResponse(err: unknown): NextResponse<SarvamApiErrorPayload> {
   if (err instanceof SarvamGatewayError) {
     return NextResponse.json(
       {
         error: {
           code: err.code,
-          message: err.message,
+          message: sanitizeErrorMessage(err.message),
           retryable: err.retryable,
           ...(err.retryAfterSeconds ? { retryAfterSeconds: err.retryAfterSeconds } : {}),
         },
@@ -194,7 +207,9 @@ export function mapErrorToNextResponse(err: unknown): NextResponse<SarvamApiErro
     );
   }
 
-  const message = err instanceof Error ? err.message : "Unexpected server error";
+  const message = sanitizeErrorMessage(
+    err instanceof Error ? err.message : "Unexpected server error"
+  );
   return NextResponse.json(
     {
       error: {

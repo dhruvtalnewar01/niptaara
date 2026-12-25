@@ -138,11 +138,11 @@ export default function VerificationPanel({
   ];
 
   return (
-    <section className="glass-card rounded-[8px] p-5 space-y-4">
+    <section className="glass-card glass-specular glass-accent-sapphire p-6 space-y-4">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0]/80 pb-3.5">
         <div className="flex items-center gap-2.5">
-          <span className="glass-badge border border-[#0F4C81]/25 bg-[#EFF6FF] px-2 py-0.5 font-mono text-xs font-semibold text-[#0F4C81]">
+          <span className="glass-badge badge-sapphire px-2 py-0.5 font-mono text-xs font-semibold">
             01
           </span>
           <div>

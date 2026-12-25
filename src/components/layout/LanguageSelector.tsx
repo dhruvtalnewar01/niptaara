@@ -80,7 +80,7 @@ export function LanguageSelector() {
         <div
           role="listbox"
           aria-label="Indian language options"
-          className="absolute right-0 z-50 mt-1.5 w-[248px] rounded-[6px] border border-[#E2E8F0] bg-white p-1 shadow-[0_12px_28px_-8px_rgba(15,23,42,0.14)]"
+          className="absolute right-0 z-50 mt-2 w-[256px] rounded-[14px] border border-white/95 bg-white/88 p-1.5 backdrop-blur-2xl shadow-[inset_0_1px_0_rgba(255,255,255,1),0_0_0_1px_rgba(15,23,42,0.06),0_18px_40px_-12px_rgba(37,99,235,0.2)]"
         >
           <div className="max-h-[320px] overflow-y-auto space-y-0.5">
             {INDIC_LANGUAGES.map((lang) => {

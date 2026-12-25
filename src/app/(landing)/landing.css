@@ -206,36 +206,39 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: clamp(16px, 2.6vw, 28px) clamp(16px, 3vw, 32px)
-    clamp(18px, 3vw, 30px);
+  gap: clamp(22px, 3.8vh, 48px);
+  padding: clamp(22px, 3.2vh, 36px) clamp(18px, 3.4vw, 42px)
+    clamp(22px, 3.2vh, 36px);
 }
 
 /* ==========================================================================
-   Header (max-width: 720px)
+   Header (max-width: 760px)
    ========================================================================== */
 .niptaara-landing .site-header {
   width: 100%;
-  max-width: 720px;
+  max-width: 760px;
   margin: 0 auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 16px;
+  flex-shrink: 0;
   animation: niptaaraSlideDown 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .niptaara-landing .logo-btn {
-  width: clamp(40px, 4.4vw, 46px);
-  height: clamp(40px, 4.4vw, 46px);
+  width: clamp(46px, 4.6vw, 52px);
+  height: clamp(46px, 4.6vw, 52px);
   flex-shrink: 0;
   border-radius: 999px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  padding: 4px;
   background: linear-gradient(
     145deg,
     rgba(255, 255, 255, 0.96),
-    rgba(241, 245, 249, 0.86)
+    rgba(241, 245, 249, 0.88)
   );
   backdrop-filter: blur(18px) saturate(165%);
   -webkit-backdrop-filter: blur(18px) saturate(165%);
@@ -243,15 +246,15 @@
   box-shadow:
     inset 0 1.5px 0 rgba(255, 255, 255, 1),
     inset 0 -1px 0 rgba(0, 0, 0, 0.08),
-    var(--nav-shadow);
+    0 6px 20px rgba(0, 0, 0, 0.22);
   text-decoration: none;
 }
 
 .niptaara-landing .logo-btn img {
   position: relative;
   z-index: 1;
-  width: 72%;
-  height: 72%;
+  width: 100%;
+  height: 100%;
   object-fit: contain;
   display: block;
 }
@@ -259,19 +262,21 @@
 .niptaara-landing .logo-btn:hover {
   transform: translateY(-1px) scale(1.06);
   box-shadow:
-    0 0 24px rgba(255, 255, 255, 0.42),
-    0 8px 22px rgba(0, 0, 0, 0.28),
+    0 0 26px rgba(125, 211, 252, 0.45),
+    0 0 16px rgba(192, 132, 252, 0.35),
+    0 10px 24px rgba(0, 0, 0, 0.28),
     inset 0 1.5px 0 rgba(255, 255, 255, 1);
 }
 
 .niptaara-landing .desktop-nav {
   flex: 1;
-  max-width: 430px;
+  max-width: 460px;
   border-radius: 999px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 5px 16px;
+  gap: 6px;
+  padding: 6px 20px;
   background: linear-gradient(
     150deg,
     rgba(255, 255, 255, 0.92),
@@ -388,24 +393,28 @@
 }
 
 /* ==========================================================================
-   Hero Center Column (max-width: 900px)
+   Hero Center Column (max-width: 920px)
    ========================================================================== */
 .niptaara-landing .hero {
   width: 100%;
-  max-width: 900px;
+  max-width: 920px;
   margin: 0 auto;
+  flex: 1;
+  min-height: 0;
   text-align: center;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: clamp(18px, 2.8vh, 30px);
+  padding: clamp(6px, 1.2vh, 16px) 0;
 }
 
 .niptaara-landing .trust-row {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: clamp(18px, 2.8vw, 28px);
+  margin-bottom: clamp(2px, 0.5vh, 6px);
   animation: niptaaraFadeRise 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.05s both;
 }
 
@@ -522,15 +531,18 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.36);
 }
 
-/* Headline: Solid #FFFFFF, exact 2 lines, NO gradient, NO shimmer */
+/* Headline: Solid #FFFFFF, exact 2 lines, balanced leading */
 .niptaara-landing .hero-title {
   margin: 0;
   font-family: var(--font-sans);
-  font-size: clamp(28px, 6.2vw, 80px);
+  font-size: clamp(30px, 5.2vw, 76px);
   font-weight: 500;
-  line-height: 1.02;
-  letter-spacing: -0.04em;
+  line-height: 1.09;
+  letter-spacing: -0.036em;
   color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(4px, 0.6vh, 8px);
 }
 
 .niptaara-landing .hero-title span {
@@ -548,18 +560,18 @@
 }
 
 .niptaara-landing .hero-sub {
-  margin: clamp(14px, 2vw, 22px) auto 0;
-  max-width: min(500px, 92%);
-  font-size: clamp(14px, 1.45vw, 16px);
+  margin: 0 auto;
+  max-width: min(560px, 92%);
+  font-size: clamp(14px, 1.38vw, 16.5px);
   font-weight: 400;
-  line-height: 1.55;
-  color: #d0d0d0;
-  opacity: 0.8;
+  line-height: 1.62;
+  color: #d8dce4;
+  opacity: 0.86;
   animation: niptaaraSubReveal 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.28s both;
 }
 
 .niptaara-landing .hero-cta-wrap {
-  margin-top: clamp(20px, 3vw, 30px);
+  margin-top: clamp(4px, 1vh, 10px);
   animation: niptaaraRevealPulse 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.4s both;
 }
 
@@ -569,8 +581,8 @@
   justify-content: center;
   gap: 8px;
   border-radius: 999px;
-  padding: 13px 28px;
-  font-size: 14.5px;
+  padding: 14px 32px;
+  font-size: 15px;
   font-weight: 600;
   letter-spacing: -0.01em;
   text-decoration: none;
@@ -618,26 +630,27 @@
 }
 
 /* ==========================================================================
-   Stats Footer (max-width: 920px, 4 columns -> 2x2 on <= 720px)
+   Stats Footer (max-width: 960px, 4 columns -> 2x2 on <= 720px)
    ========================================================================== */
 .niptaara-landing .stats-footer {
   width: 100%;
-  max-width: 920px;
+  max-width: 960px;
   margin: 0 auto;
+  flex-shrink: 0;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
+  gap: 16px;
   animation: niptaaraFadeRise 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.42s both;
 }
 
 .niptaara-landing .stat-tile {
-  border-radius: 16px;
-  padding: 13px 16px;
+  border-radius: 18px;
+  padding: 16px 20px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 6px;
+  gap: 10px;
   background: linear-gradient(
     155deg,
     rgba(28, 28, 32, 0.58),
@@ -785,6 +798,29 @@
   color: #ffffff;
   background: #111111;
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.24);
+}
+
+/* ==========================================================================
+   Short Desktop Viewport Guard (ensures generous gap on 720px/768px laptops)
+   ========================================================================== */
+@media (max-height: 760px) and (min-width: 721px) {
+  .niptaara-landing .page {
+    gap: clamp(16px, 2.8vh, 26px);
+    padding: 18px clamp(20px, 3vw, 36px) 20px;
+  }
+
+  .niptaara-landing .hero {
+    gap: clamp(14px, 2.2vh, 22px);
+  }
+
+  .niptaara-landing .hero-title {
+    font-size: clamp(32px, 4.5vw, 62px);
+  }
+
+  .niptaara-landing .stat-tile {
+    padding: 13px 16px;
+    gap: 8px;
+  }
 }
 
 /* ==========================================================================

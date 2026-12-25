@@ -2,6 +2,8 @@ import fs from "node:fs";
 import { chromium, defineConfig, devices } from "@playwright/test";
 
 const hasBundledChromium = fs.existsSync(chromium.executablePath());
+const PORT = Number(process.env.PLAYWRIGHT_PORT || 3000);
+const BASE_URL = `http://127.0.0.1:${PORT}`;
 
 export default defineConfig({
   testDir: "./tests",
@@ -11,7 +13,7 @@ export default defineConfig({
   workers: 1,
   reporter: "list",
   use: {
-    baseURL: "http://127.0.0.1:3000",
+    baseURL: BASE_URL,
     trace: "on-first-retry",
   },
   projects: [
@@ -24,8 +26,8 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: "npx next start -p 3000",
-    url: "http://127.0.0.1:3000",
+    command: `npx next start -p ${PORT}`,
+    url: BASE_URL,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
   },

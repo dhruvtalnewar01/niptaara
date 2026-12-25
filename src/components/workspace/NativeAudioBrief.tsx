@@ -11,6 +11,7 @@ import {
   Volume2,
 } from "lucide-react";
 import { useNiptaaraLanguage } from "@/components/layout/LanguageContext";
+import { VoiceAiOrb } from "@/components/ui/VoiceAiOrb";
 import {
   INDIC_LANGUAGES,
   type IndicLangCode,
@@ -180,11 +181,11 @@ export default function NativeAudioBrief({
   ];
 
   return (
-    <section className="glass-card rounded-[8px] p-5 space-y-4">
+    <section className="glass-card glass-specular glass-accent-coral p-6 space-y-4">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0]/80 pb-3.5">
         <div className="flex items-center gap-2.5">
-          <span className="glass-badge border border-[#0F4C81]/25 bg-[#EFF6FF] px-2 py-0.5 font-mono text-xs font-semibold text-[#0F4C81]">
+          <span className="glass-badge badge-coral px-2 py-0.5 font-mono text-xs font-semibold">
             04
           </span>
           <div>
@@ -199,7 +200,7 @@ export default function NativeAudioBrief({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <span className="glass-badge border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-0.5 text-xs font-medium text-[#0F172A]">
+          <span className="glass-badge badge-coral px-2.5 py-0.5 text-xs font-medium">
             <Languages
               className="mr-1.5 h-3.5 w-3.5 text-[#0F4C81]"
               strokeWidth={1.75}
@@ -255,33 +256,40 @@ export default function NativeAudioBrief({
         </div>
       ) : null}
 
-      {/* Bulbul v4 Flash HTML5 Audio Controller */}
-      <div className="glass-panel-sub rounded-[6px] p-3.5 space-y-2.5">
-        {audioUrl && (
-          <audio
-            ref={audioRef}
-            src={audioUrl}
-            preload="metadata"
-            onLoadedMetadata={(e) => {
-              const d = e.currentTarget.duration;
-              if (Number.isFinite(d)) setDuration(d);
-            }}
-            onTimeUpdate={(e) => {
-              setCurrentTime(e.currentTarget.currentTime);
-            }}
-            onEnded={() => {
-              setIsPlaying(false);
-            }}
-            onPause={() => {
-              setIsPlaying(false);
-            }}
-            onPlay={() => {
-              setIsPlaying(true);
-            }}
-          />
-        )}
+      {/* Bulbul v4 Flash HTML5 Audio Controller with Natural Voice AI Orb */}
+      <div className="glass-panel-sub p-4 flex flex-col sm:flex-row items-center gap-4">
+        <VoiceAiOrb
+          size="md"
+          active={isPlaying || isSynthesizingAudio}
+          label="Bulbul v4 Flash Spoken Briefing Orb"
+        />
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="min-w-0 flex-1 w-full space-y-2.5">
+          {audioUrl && (
+            <audio
+              ref={audioRef}
+              src={audioUrl}
+              preload="metadata"
+              onLoadedMetadata={(e) => {
+                const d = e.currentTarget.duration;
+                if (Number.isFinite(d)) setDuration(d);
+              }}
+              onTimeUpdate={(e) => {
+                setCurrentTime(e.currentTarget.currentTime);
+              }}
+              onEnded={() => {
+                setIsPlaying(false);
+              }}
+              onPause={() => {
+                setIsPlaying(false);
+              }}
+              onPlay={() => {
+                setIsPlaying(true);
+              }}
+            />
+          )}
+
+          <div className="flex flex-wrap items-center gap-3">
           <button
             type="button"
             disabled={!audioUrl || isBusy}
@@ -346,6 +354,7 @@ export default function NativeAudioBrief({
               {formatAudioClock(currentTime)} / {formatAudioClock(duration)}
             </span>
           </div>
+        </div>
         </div>
       </div>
 

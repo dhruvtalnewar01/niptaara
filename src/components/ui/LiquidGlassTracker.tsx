@@ -2,7 +2,8 @@
 
 import { useEffect } from "react";
 
-const LANDING_TRACKER_SELECTOR = ".niptaara-landing .glass-hover";
+const TRACKER_SELECTOR =
+  ".niptaara-landing .glass-hover, .niptaara-app-bg .glass-specular";
 
 export function LiquidGlassTracker() {
   useEffect(() => {
@@ -24,7 +25,7 @@ export function LiquidGlassTracker() {
       const target = lastEvent.target;
       if (!(target instanceof Element)) return;
 
-      const glassEl = target.closest(LANDING_TRACKER_SELECTOR);
+      const glassEl = target.closest(TRACKER_SELECTOR);
       if (!(glassEl instanceof HTMLElement)) return;
 
       const rect = glassEl.getBoundingClientRect();
@@ -44,21 +45,19 @@ export function LiquidGlassTracker() {
     };
 
     const handlePointerMove = (event: PointerEvent) => {
-      if (reducedMotion) return;
+      if (reducedMotion || event.pointerType === "touch") return;
       lastEvent = event;
       if (rafId === null) {
         rafId = window.requestAnimationFrame(updateGlow);
       }
     };
 
-    motionQuery.addEventListener("change", handleMotionChange);
-    document.addEventListener("pointermove", handlePointerMove, {
-      passive: true,
-    });
+    window.addEventListener("pointermove", handlePointerMove, { passive: true });
+    motionQuery.addEventListener?.("change", handleMotionChange);
 
     return () => {
-      motionQuery.removeEventListener("change", handleMotionChange);
-      document.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("pointermove", handlePointerMove);
+      motionQuery.removeEventListener?.("change", handleMotionChange);
       if (rafId !== null) {
         window.cancelAnimationFrame(rafId);
       }

@@ -164,9 +164,9 @@ export default function CaseLedgerTable({
 
   if (cases.length === 0) {
     return (
-      <section className="glass-card rounded-[8px] p-10 text-center space-y-4">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-[6px] border border-[#E2E8F0] bg-[#F8FAFC] text-[#0F4C81]">
-          <FolderOpen className="h-6 w-6" strokeWidth={1.75} />
+      <section className="glass-card glass-specular glass-accent-emerald p-10 text-center space-y-4">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-[12px] badge-emerald shadow-sm">
+          <FolderOpen className="h-6 w-6" strokeWidth={1.85} />
         </div>
         <div className="mx-auto max-w-md space-y-1.5">
           <h2 className="text-[18px] font-semibold text-[#0F172A]">
@@ -194,7 +194,7 @@ export default function CaseLedgerTable({
   return (
     <div className="space-y-4">
       {/* Filter Bar */}
-      <section className="glass-card rounded-[8px] p-4 space-y-3">
+      <section className="glass-card glass-specular glass-accent-emerald p-5 space-y-3.5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#334155]">
             <Filter className="h-3.5 w-3.5 text-[#0F4C81]" strokeWidth={1.75} />
@@ -285,7 +285,7 @@ export default function CaseLedgerTable({
         </section>
       ) : (
         /* Dense Tabular Ledger Table */
-        <section className="glass-card rounded-[8px] overflow-hidden">
+        <section className="glass-card glass-accent-prism overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[920px] border-collapse text-left text-xs">
               <thead>

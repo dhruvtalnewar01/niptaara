@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { encodeBlobToWav16kMono } from "@/lib/audio/wav-encoder";
 import { useNiptaaraLanguage } from "@/components/layout/LanguageContext";
+import { VoiceAiOrb } from "@/components/ui/VoiceAiOrb";
 import type { ExtractedDoc } from "@/types/case";
 
 export interface SarvamErrorState {
@@ -1030,10 +1031,10 @@ export default function IntakePanel({
       )}
 
       {/* Block A: Document Upload Zone */}
-      <section className="glass-card rounded-[8px] p-4 space-y-3.5">
+      <section className="glass-card glass-specular glass-accent-sapphire p-5 space-y-4">
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <span className="glass-badge border border-[#E2E8F0] bg-[#F8FAFC] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[#0F4C81]">
+          <div className="flex items-center gap-2.5">
+            <span className="glass-badge badge-sapphire px-2 py-0.5 font-mono text-[11px] font-semibold">
               A
             </span>
             <h2 className="text-[15px] font-semibold tracking-tight text-[#0F172A]">
@@ -1041,7 +1042,7 @@ export default function IntakePanel({
             </h2>
           </div>
           {telemetryMs.docAi ? (
-            <span className="glass-badge border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-0.5 font-mono text-[11px] font-medium text-[#334155] tabular-nums">
+            <span className="glass-badge badge-sapphire px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums">
               Doc AI {telemetryMs.docAi} ms
             </span>
           ) : null}
@@ -1112,30 +1113,49 @@ export default function IntakePanel({
               PDF + complaint live run
             </span>
           </div>
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-2">
             {SCENARIO_PRESETS.map((sample) => {
               const isLoadingThis =
                 isExtractingDoc && activeSampleId === sample.id;
+              const pillStyle =
+                sample.id === "telecom"
+                  ? "badge-emerald"
+                  : sample.id === "bank"
+                    ? "border border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C]"
+                    : "badge-amber";
+              const shortTag =
+                sample.id === "telecom"
+                  ? "AUTO_READY"
+                  : sample.id === "bank"
+                    ? "HOLD"
+                    : "CLARIFY";
               return (
                 <button
                   key={sample.id}
                   type="button"
                   disabled={isExtractingDoc}
                   onClick={() => void handleLoadSample(sample)}
-                  className="glass-btn-secondary flex w-full items-center justify-start gap-2 px-2.5 py-2 text-left text-xs font-medium text-[#0F172A]"
+                  className="glass-btn-secondary flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs font-medium text-[#0F172A]"
                 >
-                  {isLoadingThis ? (
-                    <Loader2
-                      className="h-3.5 w-3.5 shrink-0 animate-spin text-[#0F4C81]"
-                      strokeWidth={1.75}
-                    />
-                  ) : (
-                    <FileText
-                      className="h-3.5 w-3.5 shrink-0 text-[#0F4C81]"
-                      strokeWidth={1.75}
-                    />
-                  )}
-                  <span className="truncate">{sample.label}</span>
+                  <span className="flex min-w-0 items-center gap-2">
+                    {isLoadingThis ? (
+                      <Loader2
+                        className="h-3.5 w-3.5 shrink-0 animate-spin text-[#2563EB]"
+                        strokeWidth={1.85}
+                      />
+                    ) : (
+                      <FileText
+                        className="h-3.5 w-3.5 shrink-0 text-[#2563EB]"
+                        strokeWidth={1.85}
+                      />
+                    )}
+                    <span className="truncate">{sample.label}</span>
+                  </span>
+                  <span
+                    className={`glass-badge shrink-0 px-1.5 py-0.5 font-mono text-[10px] font-semibold ${pillStyle}`}
+                  >
+                    {shortTag}
+                  </span>
                 </button>
               );
             })}
@@ -1256,27 +1276,38 @@ export default function IntakePanel({
       </section>
 
       {/* Block B: Voice / Text Complaint Capture */}
-      <section className="glass-card rounded-[8px] p-4 space-y-3.5">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <span className="glass-badge border border-[#E2E8F0] bg-[#F8FAFC] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[#0F4C81]">
+      <section className="glass-card glass-specular glass-accent-iris p-5 space-y-4">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <span className="glass-badge badge-iris px-2 py-0.5 font-mono text-[11px] font-semibold">
               B
             </span>
-            <h2 className="text-[15px] font-semibold tracking-tight text-[#0F172A]">
-              Voice or Text Complaint
-            </h2>
+            <div>
+              <h2 className="text-[15px] font-semibold tracking-tight text-[#0F172A]">
+                Voice or Text Complaint
+              </h2>
+              <p className="text-[11px] text-[#64748B]">
+                Saaras v4 codemix &amp; Sarvam Dictate
+              </p>
+            </div>
           </div>
-          <div className="flex items-center gap-1.5">
+
+          <div className="flex items-center gap-2">
             {detectedVoiceLanguage && (
-              <span className="glass-badge border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-0.5 font-mono text-[11px] text-[#0F4C81]">
+              <span className="glass-badge badge-iris px-2 py-0.5 font-mono text-[11px] font-semibold">
                 {detectedVoiceLanguage}
               </span>
             )}
             {telemetryMs.voice ? (
-              <span className="glass-badge border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-0.5 font-mono text-[11px] text-[#334155] tabular-nums">
+              <span className="glass-badge border border-[#E2E8F0] bg-white/85 px-2 py-0.5 font-mono text-[11px] text-[#334155] tabular-nums">
                 {telemetryMs.voice} ms
               </span>
             ) : null}
+            <VoiceAiOrb
+              size="sm"
+              active={isRecording || isProcessingVoice}
+              label="Voice AI Capture Orb"
+            />
           </div>
         </div>
 
@@ -1416,7 +1447,7 @@ export default function IntakePanel({
       </section>
 
       {/* Block C: Primary Action Trigger */}
-      <section className="glass-card rounded-[8px] p-4 space-y-2">
+      <section className="glass-card glass-specular glass-accent-prism p-5 space-y-2.5">
         <button
           type="button"
           disabled={!canRunRiskGate}

@@ -42,10 +42,15 @@ yarn-error.log*
 /blob-report/
 /playwright/.cache/
 
-# Agent / IDE local skills & temp artifacts
+# Agent / IDE local skills, raw design drafts & temp artifacts
 /.agents/
 /.agent/
 /skills-lock.json
 /tmp/
+/niptaara_project_prd.md
+/niptaara_frontend_prd.md
+/antigravity_ide_rules_phased_prompts.md
+/niptaara Logo.jpg
+/Voice AI animation.gif
 *.tsbuildinfo
 next-env.d.ts

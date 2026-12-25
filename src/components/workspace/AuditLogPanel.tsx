@@ -31,10 +31,10 @@ export default function AuditLogPanel({
   const verifiedCount = checks.filter((c) => c.verified).length;
 
   return (
-    <section className="glass-card rounded-[8px] p-5 space-y-3.5">
-      <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#E2E8F0] pb-3">
+    <section className="glass-card glass-specular glass-accent-emerald p-6 space-y-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#E2E8F0]/80 pb-3.5">
         <div className="flex items-center gap-2.5">
-          <span className="glass-badge border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-0.5 text-[#0F4C81]">
+          <span className="glass-badge badge-emerald px-2 py-1">
             <ShieldCheck className="h-3.5 w-3.5" strokeWidth={1.75} />
           </span>
           <div>

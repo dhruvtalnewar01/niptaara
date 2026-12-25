@@ -293,7 +293,7 @@ export default function BenchmarkDashboard({
   return (
     <div className="space-y-6">
       {/* Action Bar & Credit-Protected Live Controls */}
-      <section className="glass-card rounded-[8px] p-4 space-y-3">
+      <section className="glass-card glass-specular glass-accent-prism p-5 space-y-3.5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <button
@@ -439,24 +439,32 @@ export default function BenchmarkDashboard({
 
       {/* 4 KPI Tiles (-- placeholder if snapshot unavailable) */}
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {kpiCards.map((kpi) => (
-          <div
-            key={kpi.label}
-            className="glass-card rounded-[8px] p-4 space-y-1.5"
-          >
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
-              {kpi.label}
-            </div>
+        {kpiCards.map((kpi, idx) => {
+          const accentClasses = [
+            "glass-accent-sapphire",
+            "glass-accent-emerald",
+            "glass-accent-iris",
+            "glass-accent-coral",
+          ];
+          return (
             <div
-              className={`font-mono text-2xl font-bold tracking-tight tabular-nums ${kpi.tone}`}
+              key={kpi.label}
+              className={`glass-card glass-specular ${accentClasses[idx % accentClasses.length]} p-5 space-y-1.5`}
             >
-              {kpi.value}
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
+                {kpi.label}
+              </div>
+              <div
+                className={`font-mono text-2xl font-bold tracking-tight tabular-nums ${kpi.tone}`}
+              >
+                {kpi.value}
+              </div>
+              <div className="font-mono text-[11px] text-[#64748B]">
+                {kpi.sub}
+              </div>
             </div>
-            <div className="font-mono text-[11px] text-[#64748B]">
-              {kpi.sub}
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </section>
 
       {/* Unrun Benchmark Specification Explanation */}
@@ -614,10 +622,10 @@ export default function BenchmarkDashboard({
                               onClick={() => toggleExpand(row.id)}
                               className="glass-table-row cursor-pointer text-[#0F172A]"
                             >
-                              <td className="px-3.5 py-2.5 font-mono font-semibold text-[#0F4C81] tabular-nums">
+                              <td className="whitespace-nowrap px-3.5 py-2.5 font-mono font-semibold text-[#0F4C81] tabular-nums">
                                 {row.id}
                               </td>
-                              <td className="px-3.5 py-2.5 font-mono font-semibold">
+                              <td className="whitespace-nowrap px-3.5 py-2.5 font-mono font-semibold">
                                 Tier {row.tier}
                               </td>
                               <td className="px-3.5 py-2.5">

@@ -12,6 +12,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { useNiptaaraLanguage } from "@/components/layout/LanguageContext";
+import { VoiceAiOrb } from "@/components/ui/VoiceAiOrb";
 import AuditLogPanel from "@/components/workspace/AuditLogPanel";
 import ExecutionPacketPanel from "@/components/workspace/ExecutionPacketPanel";
 import IntakePanel, {
@@ -1010,14 +1011,25 @@ function WorkspaceWorkbench() {
   const showEmptyPipeline = !hasExecutedGate && !isRunningGate;
 
   return (
-    <div className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6">
+    <div className="mx-auto max-w-[1440px] px-4 py-7 sm:px-6 lg:px-8">
       {/* Workbench Header Strip */}
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-[clamp(1.65rem,2.4vw,2.15rem)] font-bold tracking-[-0.025em] text-[#0F172A] leading-[1.15]">
+      <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
+        <div className="space-y-1.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="glass-badge badge-sapphire px-2.5 py-0.5 font-mono text-[11px] font-semibold">
+              8 Sarvam Engines
+            </span>
+            <span className="glass-badge badge-iris px-2.5 py-0.5 font-mono text-[11px] font-semibold">
+              10 Indic Languages
+            </span>
+            <span className="glass-badge badge-emerald px-2.5 py-0.5 font-mono text-[11px] font-semibold">
+              TRAI · RBI · IRDAI · CPA 2019
+            </span>
+          </div>
+          <h1 className="text-[clamp(1.75rem,2.6vw,2.3rem)] font-bold tracking-[-0.03em] text-[#0F172A] leading-[1.12]">
             Resolution Workbench
           </h1>
-          <p className="mt-1 text-sm text-[#334155]">
+          <p className="text-sm text-[#475569]">
             Multimodal extraction, cross-modal verification, calibrated Prism
             risk gate, and audited grievance dispatch.
           </p>
@@ -1066,7 +1078,7 @@ function WorkspaceWorkbench() {
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[420px_1fr]">
+        <div className="grid grid-cols-1 gap-7 lg:grid-cols-[424px_1fr]">
           {/* Left Rail: Intake Controls */}
           <IntakePanel
             extractedDoc={extractedDoc}
@@ -1077,7 +1089,7 @@ function WorkspaceWorkbench() {
             detectedVoiceLanguage={detectedVoiceLanguage}
             telemetryMs={telemetryMs}
             isRunningGate={isRunningGate}
-            apiError={apiError}
+            apiError={null}
             onDocumentExtracted={handleDocumentExtracted}
             onClearDocument={handleClearDocument}
             onTranscriptChange={setVoiceTranscript}
@@ -1090,7 +1102,7 @@ function WorkspaceWorkbench() {
           />
 
           {/* Right Column: Progressive 4-Stage Pipeline Canvas */}
-          <div className="min-w-0 space-y-5">
+          <div className="min-w-0 space-y-6">
             {apiError && (
               <SarvamErrorBanner
                 error={apiError}
@@ -1103,61 +1115,90 @@ function WorkspaceWorkbench() {
               />
             )}
             {showEmptyPipeline ? (
-              <section className="glass-card rounded-[8px] p-6 sm:p-8 space-y-6">
-                <div className="flex items-start gap-3.5">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[6px] border border-[#0F4C81]/20 bg-[#EFF6FF] text-[#0F4C81]">
-                    <FileSearch className="h-5 w-5" strokeWidth={1.75} />
+              <section className="glass-card glass-specular glass-accent-prism p-6 sm:p-8 space-y-7">
+                <div className="flex flex-col-reverse items-center justify-between gap-6 sm:flex-row">
+                  <div className="flex items-start gap-3.5">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] badge-sapphire shadow-sm">
+                      <FileSearch className="h-5 w-5" strokeWidth={1.85} />
+                    </div>
+                    <div className="space-y-2">
+                      <div className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#2563EB]">
+                        <span>Live 4-Stage Verification Engine</span>
+                      </div>
+                      <h2 className="text-[20px] sm:text-[22px] font-bold tracking-[-0.025em] text-[#0F172A]">
+                        Verification &amp; Execution Pipeline
+                      </h2>
+                      <p className="max-w-[54ch] text-sm leading-relaxed text-[#475569]">
+                        Upload an Indian bill, bank statement, or insurance
+                        claim, or load a real sample scenario on the left. Add
+                        your spoken or typed complaint, then run &quot;Verify
+                        &amp; Run Risk Gate&quot; to inspect live outputs across
+                        every stage.
+                      </p>
+                    </div>
                   </div>
-                  <div className="space-y-1">
-                    <h2 className="text-[18px] font-semibold tracking-tight text-[#0F172A]">
-                      Verification &amp; Execution Pipeline
-                    </h2>
-                    <p className="max-w-[65ch] text-sm leading-relaxed text-[#334155]">
-                      Upload an Indian bill, bank statement, insurance claim, or
-                      load one of the verified sample PDFs on the left. Add your
-                      spoken or typed complaint, then run &quot;Verify &amp; Run
-                      Risk Gate&quot; to inspect live outputs across all 4
-                      verification stages.
-                    </p>
-                  </div>
+
+                  <VoiceAiOrb
+                    size="lg"
+                    active={Boolean(extractedDoc || voiceTranscript.trim())}
+                    label="Niptaara Voice AI Core"
+                  />
                 </div>
 
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   {[
                     {
                       step: "01",
+                      badge: "badge-sapphire",
+                      border: "hover:border-[#93C5FD]",
+                      dot: "bg-[#2563EB]",
                       title: "Document AI & Cross-Modal Diff",
                       desc: "Extracts structured amounts, account/policy IDs, dates, and nodal contacts; catches spoken contradictions.",
                     },
                     {
                       step: "02",
+                      badge: "badge-amber",
+                      border: "hover:border-[#FCD34D]",
+                      dot: "bg-[#D97706]",
                       title: "Sarvam Prism Execution-Risk Gate",
                       desc: "Calibrates completeness, execution risk (1-5), escalation tier, and dispatch readiness before drafting.",
                     },
                     {
                       step: "03",
+                      badge: "badge-emerald",
+                      border: "hover:border-[#6EE7B7]",
+                      dot: "bg-[#059669]",
                       title: "Grounded Packet & Cross-Model Audit",
                       desc: "Drafts formal escalation email, portal checklist, and timeline via Sarvam-105B, audited by Token Factory.",
                     },
                     {
                       step: "04",
+                      badge: "badge-coral",
+                      border: "hover:border-[#F9A8D4]",
+                      dot: "bg-[#DB2777]",
                       title: "Native Briefing & Spoken Approval",
                       desc: "Translates summary via Mayura in 10 Indian scripts and synthesizes Bulbul v4 Flash MP3 audio.",
                     },
                   ].map((stage) => (
                     <div
                       key={stage.step}
-                      className="glass-panel-sub rounded-[6px] p-4 space-y-1.5"
+                      className={`glass-panel-sub glass-specular p-4.5 space-y-2 transition-all duration-200 ${stage.border}`}
                     >
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono text-xs font-semibold text-[#0F4C81]">
-                          {stage.step}
+                      <div className="flex items-center justify-between gap-2">
+                        <span
+                          className={`glass-badge ${stage.badge} px-2 py-0.5 font-mono text-[11px] font-semibold`}
+                        >
+                          STAGE {stage.step}
                         </span>
-                        <h3 className="text-sm font-semibold text-[#0F172A]">
-                          {stage.title}
-                        </h3>
+                        <span
+                          aria-hidden="true"
+                          className={`h-2 w-2 rounded-full ${stage.dot} opacity-75`}
+                        />
                       </div>
-                      <p className="text-xs leading-relaxed text-[#64748B]">
+                      <h3 className="text-[14.5px] font-semibold tracking-tight text-[#0F172A]">
+                        {stage.title}
+                      </h3>
+                      <p className="text-xs leading-relaxed text-[#475569]">
                         {stage.desc}
                       </p>
                     </div>
@@ -1165,11 +1206,11 @@ function WorkspaceWorkbench() {
                 </div>
 
                 {extractedDoc && (
-                  <div className="glass-panel-sub rounded-[6px] border border-[#A7F3D0] bg-[#ECFDF5] px-4 py-3 text-xs font-medium text-[#065F46]">
+                  <div className="glass-panel-sub border border-[#A7F3D0] bg-[#ECFDF5]/85 px-4 py-3 text-xs font-medium text-[#065F46]">
                     <div className="flex items-center gap-2">
                       <ShieldCheck
                         className="h-4 w-4 shrink-0"
-                        strokeWidth={1.75}
+                        strokeWidth={1.85}
                       />
                       <span>
                         Document extracted ({sourceFileName}). Click &quot;Verify
