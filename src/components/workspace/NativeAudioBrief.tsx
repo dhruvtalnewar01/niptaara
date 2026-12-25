@@ -56,6 +56,7 @@ export default function NativeAudioBrief({
 }: NativeAudioBriefProps) {
   const { languageCode } = useNiptaaraLanguage();
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const activeObjectUrlRef = useRef<string | null>(null);
 
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -77,9 +78,16 @@ export default function NativeAudioBrief({
   );
 
   useEffect(() => {
+    const audioEl = audioRef.current;
+    audioEl?.pause();
     setIsPlaying(false);
     setCurrentTime(0);
     setDuration(0);
+
+    if (activeObjectUrlRef.current) {
+      URL.revokeObjectURL(activeObjectUrlRef.current);
+      activeObjectUrlRef.current = null;
+    }
 
     if (!briefing?.audioBase64) {
       setAudioUrl(null);
@@ -87,14 +95,28 @@ export default function NativeAudioBrief({
     }
 
     const url = base64ToMp3BlobUrl(briefing.audioBase64);
+    activeObjectUrlRef.current = url;
     setAudioUrl(url);
 
     return () => {
+      audioEl?.pause();
       if (url) {
         URL.revokeObjectURL(url);
       }
+      if (activeObjectUrlRef.current === url) {
+        activeObjectUrlRef.current = null;
+      }
     };
-  }, [briefing?.audioBase64]);
+  }, [briefing?.audioBase64, briefing?.languageCode]);
+
+  useEffect(() => {
+    return () => {
+      if (activeObjectUrlRef.current) {
+        URL.revokeObjectURL(activeObjectUrlRef.current);
+        activeObjectUrlRef.current = null;
+      }
+    };
+  }, []);
 
   if (!briefing && !isLocalizing && !isSynthesizingAudio) {
     return null;
@@ -158,9 +180,9 @@ export default function NativeAudioBrief({
   ];
 
   return (
-    <section className="glass-card glass-interactive rounded-[8px] p-5 space-y-4">
+    <section className="glass-card rounded-[8px] p-5 space-y-4">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] pb-3">
         <div className="flex items-center gap-2.5">
           <span className="glass-badge border border-[#0F4C81]/25 bg-[#EFF6FF] px-2 py-0.5 font-mono text-xs font-semibold text-[#0F4C81]">
             04
@@ -177,7 +199,7 @@ export default function NativeAudioBrief({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <span className="glass-badge border border-slate-200 bg-white/85 px-2.5 py-0.5 text-xs font-medium text-[#0F172A]">
+          <span className="glass-badge border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-0.5 text-xs font-medium text-[#0F172A]">
             <Languages
               className="mr-1.5 h-3.5 w-3.5 text-[#0F4C81]"
               strokeWidth={1.75}
@@ -225,7 +247,7 @@ export default function NativeAudioBrief({
       ) : briefing?.text ? (
         <div
           lang={briefing.languageCode}
-          className="glass-panel-sub glass-interactive rounded-[6px] p-4"
+          className="glass-panel-sub rounded-[6px] p-4"
         >
           <p className="text-[16px] leading-[1.65] text-[#0F172A]">
             {briefing.text}
@@ -234,7 +256,7 @@ export default function NativeAudioBrief({
       ) : null}
 
       {/* Bulbul v4 Flash HTML5 Audio Controller */}
-      <div className="glass-panel-sub glass-interactive rounded-[6px] p-3.5 space-y-2.5">
+      <div className="glass-panel-sub rounded-[6px] p-3.5 space-y-2.5">
         {audioUrl && (
           <audio
             ref={audioRef}

@@ -11,8 +11,9 @@ import { DOC_AI_EXTRACTION_SCHEMA } from "@/lib/sarvam/schemas";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
-const MAX_DOCUMENT_BYTES = 100 * 1024 * 1024; // 100 MiB
+const MAX_DOCUMENT_BYTES = 4 * 1024 * 1024; // 4.0 MiB Vercel serverless limit
 
 const ALLOWED_DOCUMENT_MIMES = new Set([
   "application/pdf",
@@ -90,7 +91,7 @@ export async function POST(req: Request) {
       throw new SarvamGatewayError(
         400,
         "BAD_REQUEST",
-        "Document file exceeds the 100 MiB maximum limit.",
+        "Document file exceeds the 4.0 MB serverless upload limit.",
         false
       );
     }

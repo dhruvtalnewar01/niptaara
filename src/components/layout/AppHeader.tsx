@@ -15,7 +15,7 @@ export function AppHeader() {
   const pathname = usePathname();
 
   return (
-    <header className="sticky top-0 z-40 w-full backdrop-blur-xl bg-white/75 border-b border-slate-200/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_6px_24px_-12px_rgba(15,23,42,0.08)]">
+    <header className="sticky top-0 z-40 w-full backdrop-blur-md bg-white/80 border-b border-[#E2E8F0] shadow-[0_4px_16px_-10px_rgba(15,23,42,0.08)]">
       <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6">
         <Link
           href="/"
@@ -89,7 +89,7 @@ export function AppHeader() {
 
       <nav
         aria-label="Mobile workspace navigation"
-        className="flex md:hidden items-center justify-between gap-1 border-t border-slate-200/70 bg-white/70 px-3 py-1 backdrop-blur-lg"
+        className="flex md:hidden items-center justify-between gap-1 border-t border-[#E2E8F0] bg-white/80 px-3 py-1 backdrop-blur-md"
       >
         {APP_NAV_ITEMS.map((item) => {
           const Icon = item.icon;

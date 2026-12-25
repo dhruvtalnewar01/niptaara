@@ -13,6 +13,7 @@ import type { DocumentCategory, ExtractedDoc } from "@/types/case";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 const jobIdSchema = z
   .string()
@@ -24,7 +25,16 @@ const jobIdSchema = z
 function asNonEmptyString(val: unknown): string | null {
   if (typeof val !== "string") return null;
   const trimmed = val.trim();
-  return trimmed.length > 0 ? trimmed : null;
+  if (!trimmed) return null;
+  if (
+    /^(?:null|none|n\/a|na|pending|not\s+(?:specified|available|allotted|applicable)|to\s+be\s+(?:notified|assigned|confirmed)|--)$/i.test(
+      trimmed
+    ) ||
+    /claim ref pending|not yet allotted/i.test(trimmed)
+  ) {
+    return null;
+  }
+  return trimmed;
 }
 
 function asNumberOrNull(val: unknown): number | null {

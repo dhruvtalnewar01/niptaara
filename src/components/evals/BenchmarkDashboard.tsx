@@ -20,16 +20,30 @@ import {
   parseSarvamHttpError,
   type SarvamErrorState,
 } from "@/components/workspace/IntakePanel";
-import type {
-  EvalCaseResult,
-  EvalSummary,
-  LanguageHealthResult,
-  RoutingVerdict,
+import {
+  INDIC_LANGUAGES,
+  type EvalCaseResult,
+  type EvalSummary,
+  type IndicLangCode,
+  type LanguageHealthResult,
+  type RoutingVerdict,
 } from "@/types/case";
 
-type EvalMode = "deterministic" | "languages" | "full";
+export interface EvalSnapshotPayload {
+  executedAtIso: string;
+  deterministicSummary: EvalSummary | null;
+  caseResults: EvalCaseResult[];
+  languageSummary: EvalSummary | null;
+  languageResults: LanguageHealthResult[];
+}
+
+type EvalMode = "deterministic" | "single_language" | "languages" | "full";
 type EvalTab = "matrix" | "languages";
 type TierFilter = "ALL" | "A" | "B" | "C";
+
+const LIVE_LANGUAGE_CHOICES = INDIC_LANGUAGES.filter(
+  (lang) => lang.code !== "en-IN"
+);
 
 function inferCaseCategory(row: EvalCaseResult): string {
   const explicit = (row as EvalCaseResult & { category?: string }).category;
@@ -61,29 +75,58 @@ function getVerdictBadgeStyle(verdict: RoutingVerdict): string {
   }
 }
 
-export default function BenchmarkDashboard() {
+interface BenchmarkDashboardProps {
+  initialSnapshot?: EvalSnapshotPayload | null;
+}
+
+export default function BenchmarkDashboard({
+  initialSnapshot = null,
+}: BenchmarkDashboardProps) {
   const [activeTab, setActiveTab] = useState<EvalTab>("matrix");
   const [tierFilter, setTierFilter] = useState<TierFilter>("ALL");
+  const [selectedLang, setSelectedLang] = useState<IndicLangCode>("hi-IN");
   const [runningMode, setRunningMode] = useState<EvalMode | null>(null);
+  const [lastRunAction, setLastRunAction] = useState<EvalMode>("deterministic");
   const [apiError, setApiError] = useState<SarvamErrorState | null>(null);
 
-  const [detSummary, setDetSummary] = useState<EvalSummary | null>(null);
-  const [langSummary, setLangSummary] = useState<EvalSummary | null>(null);
-  const [caseResults, setCaseResults] = useState<EvalCaseResult[]>([]);
+  const [detSummary, setDetSummary] = useState<EvalSummary | null>(
+    initialSnapshot?.deterministicSummary ?? null
+  );
+  const [langSummary, setLangSummary] = useState<EvalSummary | null>(
+    initialSnapshot?.languageSummary ?? null
+  );
+  const [caseResults, setCaseResults] = useState<EvalCaseResult[]>(
+    initialSnapshot?.caseResults ?? []
+  );
   const [languageResults, setLanguageResults] = useState<LanguageHealthResult[]>(
-    []
+    initialSnapshot?.languageResults ?? []
+  );
+  const [snapshotTimestampIso, setSnapshotTimestampIso] = useState<
+    string | null
+  >(initialSnapshot?.executedAtIso ?? null);
+  const [isSnapshotData, setIsSnapshotData] = useState<boolean>(
+    Boolean(initialSnapshot)
   );
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
 
-  const runEvalSuite = async (mode: EvalMode) => {
+  const runEvalSuite = async (
+    mode: EvalMode,
+    languageCodeOverride?: IndicLangCode
+  ) => {
     setApiError(null);
     setRunningMode(mode);
+    setLastRunAction(mode);
 
     try {
       const res = await fetch("/api/sarvam/evals", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mode }),
+        body: JSON.stringify({
+          mode,
+          ...(mode === "single_language"
+            ? { languageCode: languageCodeOverride ?? selectedLang }
+            : {}),
+        }),
       });
 
       if (!res.ok) {
@@ -99,10 +142,43 @@ export default function BenchmarkDashboard() {
         languageResults?: LanguageHealthResult[];
       };
 
+      setIsSnapshotData(false);
+      setSnapshotTimestampIso(data.summary.executedAtIso);
+
       if (mode === "deterministic") {
         setDetSummary(data.summary);
         setCaseResults(data.results ?? []);
         setActiveTab("matrix");
+      } else if (mode === "single_language") {
+        const single = data.languageResults?.[0];
+        if (single) {
+          setLanguageResults((prev) => {
+            const exists = prev.some((item) => item.code === single.code);
+            const nextList = exists
+              ? prev.map((item) => (item.code === single.code ? single : item))
+              : [...prev, single];
+            const passing = nextList.filter(
+              (item) =>
+                item.translateOk &&
+                item.nativeScriptValid &&
+                item.ttsOk &&
+                item.mp3HeaderValid
+            ).length;
+            setLangSummary({
+              executedAtIso: data.summary.executedAtIso,
+              mode: "languages",
+              totalCases: 0,
+              fieldFidelityF1: 0,
+              verdictAccuracy: 0,
+              falseAutoSendRate: 0,
+              contradictionCatchRate: 0,
+              languagesPassing: passing,
+              totalLanguages: nextList.length,
+            });
+            return nextList;
+          });
+        }
+        setActiveTab("languages");
       } else if (mode === "languages") {
         setLangSummary(data.summary);
         setLanguageResults(data.languageResults ?? []);
@@ -216,77 +292,122 @@ export default function BenchmarkDashboard() {
 
   return (
     <div className="space-y-6">
-      {/* Action Bar */}
-      <section className="glass-card glass-interactive rounded-[8px] p-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            disabled={runningMode !== null}
-            onClick={() => void runEvalSuite("deterministic")}
-            className="glass-btn-primary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold"
-          >
-            {runningMode === "deterministic" ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.75} />
-            ) : (
-              <Play className="h-3.5 w-3.5" strokeWidth={1.75} />
-            )}
-            <span>Run 30-Case Deterministic Eval</span>
-          </button>
+      {/* Action Bar & Credit-Protected Live Controls */}
+      <section className="glass-card rounded-[8px] p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={runningMode !== null}
+              onClick={() => void runEvalSuite("deterministic")}
+              className="glass-btn-primary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold"
+            >
+              {runningMode === "deterministic" ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.75} />
+              ) : (
+                <Play className="h-3.5 w-3.5" strokeWidth={1.75} />
+              )}
+              <span>Run 30-Case Deterministic Eval</span>
+            </button>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              <select
+                aria-label="Select single Indic language for live smoke check"
+                value={selectedLang}
+                disabled={runningMode !== null}
+                onChange={(e) => setSelectedLang(e.target.value as IndicLangCode)}
+                className="glass-input h-[34px] px-2.5 text-xs font-medium text-[#0F172A]"
+              >
+                {LIVE_LANGUAGE_CHOICES.map((lang) => (
+                  <option key={lang.code} value={lang.code}>
+                    {lang.nativeName} ({lang.englishName})
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                disabled={runningMode !== null}
+                onClick={() => void runEvalSuite("single_language", selectedLang)}
+                className="glass-btn-secondary inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-[#0F172A]"
+              >
+                {runningMode === "single_language" ? (
+                  <Loader2
+                    className="h-3.5 w-3.5 animate-spin text-[#0F4C81]"
+                    strokeWidth={1.75}
+                  />
+                ) : (
+                  <Globe className="h-3.5 w-3.5 text-[#0F4C81]" strokeWidth={1.75} />
+                )}
+                <span>Verify Single Language Live</span>
+              </button>
+            </div>
+
+            <button
+              type="button"
+              disabled={runningMode !== null}
+              onClick={() => void runEvalSuite("languages")}
+              className="glass-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-[#0F172A]"
+            >
+              {runningMode === "languages" ? (
+                <Loader2
+                  className="h-3.5 w-3.5 animate-spin text-[#0F4C81]"
+                  strokeWidth={1.75}
+                />
+              ) : (
+                <Globe className="h-3.5 w-3.5 text-[#0F4C81]" strokeWidth={1.75} />
+              )}
+              <span>Run 10-Language Smoke (5m cooldown)</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={runningMode !== null}
+              onClick={() => void runEvalSuite("full")}
+              className="glass-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-[#0F172A]"
+            >
+              {runningMode === "full" ? (
+                <Loader2
+                  className="h-3.5 w-3.5 animate-spin text-[#0F4C81]"
+                  strokeWidth={1.75}
+                />
+              ) : (
+                <Activity
+                  className="h-3.5 w-3.5 text-[#0F4C81]"
+                  strokeWidth={1.75}
+                />
+              )}
+              <span>Run Full Suite</span>
+            </button>
+          </div>
 
           <button
             type="button"
-            disabled={runningMode !== null}
-            onClick={() => void runEvalSuite("languages")}
-            className="glass-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-[#0F172A]"
+            disabled={!hasAnyResults || runningMode !== null}
+            onClick={handleExportReport}
+            className="glass-btn-secondary inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-[#0F172A]"
           >
-            {runningMode === "languages" ? (
-              <Loader2
-                className="h-3.5 w-3.5 animate-spin text-[#0F4C81]"
-                strokeWidth={1.75}
-              />
-            ) : (
-              <Globe className="h-3.5 w-3.5 text-[#0F4C81]" strokeWidth={1.75} />
-            )}
-            <span>Run 10-Language Live Smoke Test</span>
-          </button>
-
-          <button
-            type="button"
-            disabled={runningMode !== null}
-            onClick={() => void runEvalSuite("full")}
-            className="glass-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-[#0F172A]"
-          >
-            {runningMode === "full" ? (
-              <Loader2
-                className="h-3.5 w-3.5 animate-spin text-[#0F4C81]"
-                strokeWidth={1.75}
-              />
-            ) : (
-              <Activity
-                className="h-3.5 w-3.5 text-[#0F4C81]"
-                strokeWidth={1.75}
-              />
-            )}
-            <span>Run Full Suite</span>
+            <Download className="h-3.5 w-3.5 text-[#0F4C81]" strokeWidth={1.75} />
+            <span>Export JSON Report</span>
           </button>
         </div>
 
-        <button
-          type="button"
-          disabled={!hasAnyResults || runningMode !== null}
-          onClick={handleExportReport}
-          className="glass-btn-secondary inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-[#0F172A]"
-        >
-          <Download className="h-3.5 w-3.5 text-[#0F4C81]" strokeWidth={1.75} />
-          <span>Export JSON Report</span>
-        </button>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E2E8F0] pt-2.5 text-xs text-[#64748B]">
+          <span>
+            {snapshotTimestampIso
+              ? `${isSnapshotData ? "Verified Eval Snapshot" : "Latest Session Execution"} recorded ${snapshotTimestampIso}`
+              : "Awaiting execution."}
+          </span>
+          <span className="font-mono text-[11px] text-[#334155]">
+            10-language upstream checks limited to 1 run per 5 min per IP
+          </span>
+        </div>
       </section>
 
       {apiError && (
         <SarvamErrorBanner
           error={apiError}
           onDismiss={() => setApiError(null)}
-          onRetry={() => void runEvalSuite("deterministic")}
+          onRetry={() => void runEvalSuite(lastRunAction)}
         />
       )}
 
@@ -299,9 +420,11 @@ export default function BenchmarkDashboard() {
               <span>
                 {runningMode === "deterministic"
                   ? "Executing 30-case stratified verification harness..."
-                  : runningMode === "languages"
-                    ? "Running live 10-language Mayura + Bulbul v4 Flash verification..."
-                    : "Running full 30-case deterministic + 10-language live verification..."}
+                  : runningMode === "single_language"
+                    ? `Running single-language Mayura + Bulbul v4 Flash verification (${selectedLang})...`
+                    : runningMode === "languages"
+                      ? "Running live 10-language Mayura + Bulbul v4 Flash verification..."
+                      : "Running full 30-case deterministic + 10-language live verification..."}
               </span>
             </span>
             <span className="font-mono text-[11px] text-[#64748B]">
@@ -314,12 +437,12 @@ export default function BenchmarkDashboard() {
         </section>
       )}
 
-      {/* 4 KPI Tiles (-- placeholder until executed) */}
+      {/* 4 KPI Tiles (-- placeholder if snapshot unavailable) */}
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {kpiCards.map((kpi) => (
           <div
             key={kpi.label}
-            className="glass-card glass-interactive rounded-[8px] p-4 space-y-1.5"
+            className="glass-card rounded-[8px] p-4 space-y-1.5"
           >
             <div className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
               {kpi.label}
@@ -338,7 +461,7 @@ export default function BenchmarkDashboard() {
 
       {/* Unrun Benchmark Specification Explanation */}
       {!hasAnyResults && !runningMode && (
-        <section className="glass-card glass-interactive rounded-[8px] p-6 space-y-4">
+        <section className="glass-card rounded-[8px] p-6 space-y-4">
           <div className="flex items-start gap-3">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[6px] border border-[#0F4C81]/20 bg-[#EFF6FF] text-[#0F4C81]">
               <ShieldCheck className="h-5 w-5" strokeWidth={1.75} />
@@ -356,7 +479,7 @@ export default function BenchmarkDashboard() {
           </div>
 
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-            <div className="glass-panel-sub glass-interactive rounded-[6px] p-4 space-y-2">
+            <div className="glass-panel-sub rounded-[6px] p-4 space-y-2">
               <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#0F4C81]">
                 <Layers className="h-3.5 w-3.5" strokeWidth={1.75} />
                 <span>30-Case Stratified Matrix (evals/cases.json)</span>
@@ -386,7 +509,7 @@ export default function BenchmarkDashboard() {
               </ul>
             </div>
 
-            <div className="glass-panel-sub glass-interactive rounded-[6px] p-4 space-y-2">
+            <div className="glass-panel-sub rounded-[6px] p-4 space-y-2">
               <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#0F4C81]">
                 <Globe className="h-3.5 w-3.5" strokeWidth={1.75} />
                 <span>10-Language Live Smoke Test</span>
@@ -414,7 +537,7 @@ export default function BenchmarkDashboard() {
                 aria-selected={activeTab === "matrix"}
                 data-active={activeTab === "matrix" ? "true" : "false"}
                 onClick={() => setActiveTab("matrix")}
-                className={`glass-tab glass-interactive px-3.5 py-1.5 text-xs font-semibold ${
+                className={`glass-tab px-3.5 py-1.5 text-xs font-semibold ${
                   activeTab === "matrix"
                     ? "border-b-2 border-b-[#0F4C81] text-[#0F4C81]"
                     : ""
@@ -428,7 +551,7 @@ export default function BenchmarkDashboard() {
                 aria-selected={activeTab === "languages"}
                 data-active={activeTab === "languages" ? "true" : "false"}
                 onClick={() => setActiveTab("languages")}
-                className={`glass-tab glass-interactive px-3.5 py-1.5 text-xs font-semibold ${
+                className={`glass-tab px-3.5 py-1.5 text-xs font-semibold ${
                   activeTab === "languages"
                     ? "border-b-2 border-b-[#0F4C81] text-[#0F4C81]"
                     : ""
@@ -469,7 +592,7 @@ export default function BenchmarkDashboard() {
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[960px] border-collapse text-left text-xs">
                     <thead>
-                      <tr className="border-b border-slate-200 bg-[#F8FAFC]/90 text-[11px] font-semibold uppercase tracking-[0.04em] text-[#64748B]">
+                      <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-semibold uppercase tracking-[0.04em] text-[#64748B]">
                         <th className="px-3.5 py-3">ID</th>
                         <th className="px-3.5 py-3">Tier</th>
                         <th className="px-3.5 py-3">Category</th>
@@ -667,7 +790,7 @@ export default function BenchmarkDashboard() {
                     return (
                       <article
                         key={item.code}
-                        className="glass-panel-sub glass-interactive rounded-[6px] p-3.5 space-y-2.5"
+                        className="glass-panel-sub rounded-[6px] p-3.5 space-y-2.5"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex items-center gap-2">
@@ -696,7 +819,7 @@ export default function BenchmarkDashboard() {
                         {item.translatedSample && (
                           <p
                             lang={item.code}
-                            className="rounded-[6px] border border-slate-200/80 bg-white/80 p-2.5 text-sm leading-relaxed text-[#0F172A]"
+                            className="rounded-[6px] border border-[#E2E8F0] bg-white p-2.5 text-sm leading-relaxed text-[#0F172A]"
                           >
                             {item.translatedSample}
                           </p>

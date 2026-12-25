@@ -98,7 +98,7 @@ for (const vp of VIEWPORTS) {
             page.getByRole("button", { name: /Verify & Run Risk Gate/i })
           ).toBeVisible();
           await expect(
-            page.getByRole("button", { name: /Telecom Bill|Load Test/i }).first()
+            page.getByRole("button", { name: /Telecom Overcharge|AUTO_READY/i }).first()
           ).toBeVisible();
         }
 

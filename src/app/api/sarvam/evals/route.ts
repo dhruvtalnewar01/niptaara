@@ -10,11 +10,15 @@ import type {
   EvalSummary,
   LanguageHealthResult,
 } from "@/types/case";
-import { runLanguageSmokeChecks } from "../../../../../evals/check-languages";
+import {
+  runLanguageSmokeChecks,
+  runSingleLanguageSmokeCheck,
+} from "../../../../../evals/check-languages";
 import { runDeterministicEvals } from "../../../../../evals/run-evals";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 function countPassingLanguages(languageResults: LanguageHealthResult[]): number {
   return languageResults.filter(
@@ -24,7 +28,7 @@ function countPassingLanguages(languageResults: LanguageHealthResult[]): number 
 
 export async function POST(req: Request) {
   try {
-    const rl = checkRateLimit(getRateLimitKey(req, "evals"), 10, 60_000);
+    const rl = checkRateLimit(getRateLimitKey(req, "evals"), 15, 60_000);
     if (!rl.allowed) {
       throw new SarvamGatewayError(
         429,
@@ -57,7 +61,41 @@ export async function POST(req: Request) {
       );
     }
 
-    const { mode } = parsed.data;
+    const { mode, languageCode } = parsed.data;
+
+    // Gate 10-language / full live upstream verification behind a strict 5-minute cooldown per IP
+    if (mode === "languages" || mode === "full") {
+      const liveCooldown = checkRateLimit(
+        getRateLimitKey(req, "evals-live-10lang"),
+        1,
+        300_000
+      );
+      if (!liveCooldown.allowed) {
+        throw new SarvamGatewayError(
+          429,
+          "RATE_LIMITED",
+          "Live 10-language evaluation cooldown active (1 run per 5 minutes to protect API credits). Use single-language live verification or wait for the timer.",
+          true,
+          liveCooldown.retryAfterSeconds
+        );
+      }
+    } else if (mode === "single_language") {
+      const singleLimit = checkRateLimit(
+        getRateLimitKey(req, "evals-single-lang"),
+        5,
+        60_000
+      );
+      if (!singleLimit.allowed) {
+        throw new SarvamGatewayError(
+          429,
+          "RATE_LIMITED",
+          "Single-language live verification rate limit reached. Wait briefly and retry.",
+          true,
+          singleLimit.retryAfterSeconds
+        );
+      }
+    }
+
     let results: EvalCaseResult[] = [];
     let languageResults: LanguageHealthResult[] = [];
     let summary: EvalSummary;
@@ -68,6 +106,22 @@ export async function POST(req: Request) {
       summary = {
         ...det.summary,
         mode: "deterministic",
+      };
+    } else if (mode === "single_language") {
+      const targetLang =
+        languageCode && languageCode !== "en-IN" ? languageCode : "hi-IN";
+      const singleResult = await runSingleLanguageSmokeCheck(targetLang);
+      languageResults = [singleResult];
+      summary = {
+        executedAtIso: new Date().toISOString(),
+        mode: "languages",
+        totalCases: 0,
+        fieldFidelityF1: 0,
+        verdictAccuracy: 0,
+        falseAutoSendRate: 0,
+        contradictionCatchRate: 0,
+        languagesPassing: countPassingLanguages(languageResults),
+        totalLanguages: languageResults.length,
       };
     } else if (mode === "languages") {
       languageResults = await runLanguageSmokeChecks();

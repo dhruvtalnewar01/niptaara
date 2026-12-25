@@ -7,10 +7,15 @@ import {
   withSarvamRetry,
 } from "@/lib/sarvam/client";
 import { checkRateLimit, getRateLimitKey } from "@/lib/sarvam/rate-limit";
-import { getDefaultSpeakerForLang, ttsRequestSchema } from "@/lib/sarvam/schemas";
+import {
+  getDefaultSpeakerForLang,
+  truncateAtSentenceBoundary,
+  ttsRequestSchema,
+} from "@/lib/sarvam/schemas";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 const FALLBACK_TTS_SPEAKER = "shubh_enhi_ads" as const;
 
@@ -53,7 +58,7 @@ export async function POST(req: Request) {
 
     const { nativeText, languageCode, speaker } = parsed.data;
     const chosenSpeaker = speaker?.trim() || getDefaultSpeakerForLang(languageCode);
-    const trimmedText = nativeText.slice(0, 2490);
+    const trimmedText = truncateAtSentenceBoundary(nativeText, 1800);
     const client = createSarvamClient();
 
     const synthesize = (speakerId: string) =>

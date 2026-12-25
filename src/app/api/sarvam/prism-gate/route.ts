@@ -12,6 +12,7 @@ import type { PrismDecision } from "@/types/case";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 function clampProb(value: number): number {
   if (!Number.isFinite(value)) return 0;

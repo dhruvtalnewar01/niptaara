@@ -2,74 +2,63 @@
 
 import { useEffect } from "react";
 
-const GLASS_SURFACE_SELECTOR = [
-  ".glass-interactive",
-  ".glass-interactive-visible",
-  ".glass-card",
-  ".glass-btn-primary",
-  ".glass-btn-secondary",
-  ".glass-nav-pill",
-  ".niptaara-landing .glass-hover",
-].join(", ");
+const LANDING_TRACKER_SELECTOR = ".niptaara-landing .glass-hover";
 
 export function LiquidGlassTracker() {
   useEffect(() => {
-    const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let reducedMotion = mediaQuery.matches;
+    const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (motionQuery.matches) return;
+
     let rafId: number | null = null;
-    let pendingTarget: HTMLElement | null = null;
-    let pendingX = 0;
-    let pendingY = 0;
+    let lastEvent: PointerEvent | null = null;
+    let reducedMotion = false;
 
-    const flushCoordinates = () => {
+    const handleMotionChange = (e: MediaQueryListEvent) => {
+      reducedMotion = e.matches;
+    };
+
+    const updateGlow = () => {
       rafId = null;
-      if (!pendingTarget || reducedMotion || !pendingTarget.isConnected) {
-        pendingTarget = null;
-        return;
-      }
+      if (reducedMotion || !lastEvent) return;
 
-      const rect = pendingTarget.getBoundingClientRect();
-      if (rect.width > 0 && rect.height > 0) {
-        const gx = Math.max(0, Math.min(100, ((pendingX - rect.left) / rect.width) * 100));
-        const gy = Math.max(0, Math.min(100, ((pendingY - rect.top) / rect.height) * 100));
-        pendingTarget.style.setProperty("--gx", `${gx.toFixed(2)}%`);
-        pendingTarget.style.setProperty("--gy", `${gy.toFixed(2)}%`);
-      }
+      const target = lastEvent.target;
+      if (!(target instanceof Element)) return;
 
-      pendingTarget = null;
+      const glassEl = target.closest(LANDING_TRACKER_SELECTOR);
+      if (!(glassEl instanceof HTMLElement)) return;
+
+      const rect = glassEl.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+
+      const xPct = Math.max(
+        0,
+        Math.min(100, ((lastEvent.clientX - rect.left) / rect.width) * 100)
+      );
+      const yPct = Math.max(
+        0,
+        Math.min(100, ((lastEvent.clientY - rect.top) / rect.height) * 100)
+      );
+
+      glassEl.style.setProperty("--gx", `${xPct.toFixed(1)}%`);
+      glassEl.style.setProperty("--gy", `${yPct.toFixed(1)}%`);
     };
 
     const handlePointerMove = (event: PointerEvent) => {
       if (reducedMotion) return;
-      if (!(event.target instanceof Element)) return;
-
-      const surface = event.target.closest<HTMLElement>(GLASS_SURFACE_SELECTOR);
-      if (!surface) return;
-
-      pendingTarget = surface;
-      pendingX = event.clientX;
-      pendingY = event.clientY;
-
+      lastEvent = event;
       if (rafId === null) {
-        rafId = window.requestAnimationFrame(flushCoordinates);
+        rafId = window.requestAnimationFrame(updateGlow);
       }
     };
 
-    const handleMotionChange = (event: MediaQueryListEvent) => {
-      reducedMotion = event.matches;
-      if (reducedMotion && rafId !== null) {
-        window.cancelAnimationFrame(rafId);
-        rafId = null;
-        pendingTarget = null;
-      }
-    };
-
-    document.addEventListener("pointermove", handlePointerMove, { passive: true });
-    mediaQuery.addEventListener("change", handleMotionChange);
+    motionQuery.addEventListener("change", handleMotionChange);
+    document.addEventListener("pointermove", handlePointerMove, {
+      passive: true,
+    });
 
     return () => {
+      motionQuery.removeEventListener("change", handleMotionChange);
       document.removeEventListener("pointermove", handlePointerMove);
-      mediaQuery.removeEventListener("change", handleMotionChange);
       if (rafId !== null) {
         window.cancelAnimationFrame(rafId);
       }

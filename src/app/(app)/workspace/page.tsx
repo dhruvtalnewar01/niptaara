@@ -15,6 +15,7 @@ import { useNiptaaraLanguage } from "@/components/layout/LanguageContext";
 import AuditLogPanel from "@/components/workspace/AuditLogPanel";
 import ExecutionPacketPanel from "@/components/workspace/ExecutionPacketPanel";
 import IntakePanel, {
+  SarvamErrorBanner,
   parseSarvamHttpError,
   type SarvamErrorState,
 } from "@/components/workspace/IntakePanel";
@@ -24,16 +25,18 @@ import VerificationPanel, {
   formatInrAmount,
 } from "@/components/workspace/VerificationPanel";
 import { verifyCrossModalDiscrepancies } from "@/lib/domain/diff-verifier";
+import { truncateAtSentenceBoundary } from "@/lib/sarvam/schemas";
 import { getCaseById, saveCase } from "@/lib/storage/case-store";
-import type {
-  AuditResult,
-  DiscrepancyFlag,
-  ExecutionPacket,
-  ExtractedDoc,
-  IndicLangCode,
-  NativeBriefing,
-  NiptaaraCaseRecord,
-  StatutoryRuleMatch,
+import {
+  INDIC_LANGUAGES,
+  type AuditResult,
+  type DiscrepancyFlag,
+  type ExecutionPacket,
+  type ExtractedDoc,
+  type IndicLangCode,
+  type NativeBriefing,
+  type NiptaaraCaseRecord,
+  type StatutoryRuleMatch,
 } from "@/types/case";
 
 function generateCaseUuid(): string {
@@ -452,24 +455,124 @@ function WorkspaceWorkbench() {
         latencyMs: number;
       };
 
+      const translatedText = (locJson.translatedText ?? "").trim();
+      const targetLangMeta = INDIC_LANGUAGES.find((l) => l.code === targetLang);
+      if (
+        !translatedText ||
+        (targetLang !== "en-IN" &&
+          targetLangMeta &&
+          !targetLangMeta.scriptRegex.test(translatedText))
+      ) {
+        setApiError({
+          status: 502,
+          code: "LOCALIZATION_INVALID_SCRIPT",
+          message: `Mayura returned empty or non-native output for ${targetLangMeta?.englishName ?? targetLang}. Retry this step before synthesizing audio.`,
+          retryable: true,
+        });
+        setIsLocalizing(false);
+        return;
+      }
+
       const nextTelemetry1: Record<string, number> = {
         ...baseTelemetry,
         localize: locJson.latencyMs ?? 0,
       };
-      setTelemetryMs(nextTelemetry1);
-      setNativeBriefing({
+      const partialBriefing: NativeBriefing = {
         languageCode: targetLang,
-        text: locJson.translatedText,
+        text: translatedText,
         audioBase64: null,
-      });
+      };
+      setTelemetryMs(nextTelemetry1);
+      setNativeBriefing(partialBriefing);
       setIsLocalizing(false);
-      setIsSynthesizingAudio(true);
+
+      await persistRecord({
+        id: activeCaseId,
+        createdAtIso: activeCreatedIso,
+        languageCode: targetLang,
+        status: "packet_ready",
+        extractedDoc: doc,
+        matchedRules: rules,
+        executionPacket: packet,
+        auditResult: audit,
+        nativeBriefing: partialBriefing,
+        telemetryMs: nextTelemetry1,
+      });
+
+      const ttsInputText = truncateAtSentenceBoundary(translatedText, 1800);
+      lastActionRef.current = () =>
+        void synthesizeAudioOnly(
+          doc,
+          packet,
+          rules,
+          audit,
+          targetLang,
+          translatedText,
+          nextTelemetry1,
+          activeCaseId,
+          activeCreatedIso
+        );
+
+      await synthesizeAudioOnly(
+        doc,
+        packet,
+        rules,
+        audit,
+        targetLang,
+        ttsInputText,
+        nextTelemetry1,
+        activeCaseId,
+        activeCreatedIso,
+        translatedText
+      );
+    } catch (err) {
+      setIsLocalizing(false);
+      setIsSynthesizingAudio(false);
+      setApiError({
+        status: 502,
+        code: "BRIEFING_ERROR",
+        message:
+          err instanceof Error
+            ? err.message
+            : "Failed to generate localized spoken briefing.",
+        retryable: true,
+      });
+    }
+  };
+
+  const synthesizeAudioOnly = async (
+    doc: ExtractedDoc,
+    packet: ExecutionPacket,
+    rules: NiptaaraCaseRecord["matchedRules"],
+    audit: AuditResult | null,
+    targetLang: IndicLangCode,
+    ttsInputText: string,
+    telemetryBeforeTts: Record<string, number>,
+    activeCaseId: string,
+    activeCreatedIso: string,
+    fullLocalizedText?: string
+  ) => {
+    setApiError(null);
+    setIsSynthesizingAudio(true);
+
+    try {
+      const cappedText = truncateAtSentenceBoundary(ttsInputText, 1800);
+      if (!cappedText) {
+        setApiError({
+          status: 400,
+          code: "EMPTY_NATIVE_SCRIPT",
+          message: "Localized briefing text is empty; skipping audio synthesis.",
+          retryable: false,
+        });
+        setIsSynthesizingAudio(false);
+        return;
+      }
 
       const ttsRes = await fetch("/api/sarvam/tts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          nativeText: locJson.translatedText,
+          nativeText: cappedText,
           languageCode: targetLang,
         }),
       });
@@ -487,13 +590,14 @@ function WorkspaceWorkbench() {
         latencyMs: number;
       };
 
+      const displayText = fullLocalizedText ?? cappedText;
       const finalBriefing: NativeBriefing = {
         languageCode: targetLang,
-        text: locJson.translatedText,
+        text: displayText,
         audioBase64: ttsJson.audioBase64,
       };
       const finalTelemetry: Record<string, number> = {
-        ...nextTelemetry1,
+        ...telemetryBeforeTts,
         tts: ttsJson.latencyMs ?? 0,
       };
 
@@ -514,15 +618,14 @@ function WorkspaceWorkbench() {
         telemetryMs: finalTelemetry,
       });
     } catch (err) {
-      setIsLocalizing(false);
       setIsSynthesizingAudio(false);
       setApiError({
         status: 502,
-        code: "BRIEFING_ERROR",
+        code: "TTS_SYNTHESIS_ERROR",
         message:
           err instanceof Error
             ? err.message
-            : "Failed to generate localized spoken briefing.",
+            : "Failed to synthesize Bulbul v4 Flash spoken briefing.",
         retryable: true,
       });
     }
@@ -600,74 +703,103 @@ function WorkspaceWorkbench() {
       };
       setTelemetryMs(telemetryAfterRetrieve);
 
-      // 3. Sarvam Prism Execution-Risk Gate
-      const prismRes = await fetch("/api/sarvam/prism-gate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          extractedDoc: workingDoc,
-          voiceIntent:
-            voiceTranscript.trim() ||
-            `Formal grievance review for ${workingDoc.providerName || "uploaded document"}`,
-          discrepancyFlags: flags,
-          matchedRules: retrievedRules,
-        }),
-      });
-
-      if (!prismRes.ok) {
-        const errState = await parseSarvamHttpError(prismRes);
-        setApiError(errState);
-        setIsRunningGate(false);
-        return;
-      }
-
-      const prismJson = (await prismRes.json()) as {
-        verdict: NonNullable<NiptaaraCaseRecord["prismResult"]>["verdict"];
-        decisions: NonNullable<NiptaaraCaseRecord["prismResult"]>["decisions"];
-        missingFields: string[];
-        evidenceCompleteProb: number;
-        executionRiskScore: number;
-        escalationTier: string;
-        readyForDispatchProb: number;
-        latencyMs: number;
-      };
-
-      const nextPrism: NiptaaraCaseRecord["prismResult"] = {
-        verdict: prismJson.verdict,
-        evidenceCompleteProb: prismJson.evidenceCompleteProb,
-        executionRiskScore: prismJson.executionRiskScore,
-        escalationTier: prismJson.escalationTier,
-        readyForDispatchProb: prismJson.readyForDispatchProb,
-        decisions: prismJson.decisions,
-        missingFields: prismJson.missingFields,
-      };
-
-      const nextTelemetry: Record<string, number> = {
-        ...telemetryAfterRetrieve,
-        prism: prismJson.latencyMs ?? 0,
-      };
-
-      setPrismResult(nextPrism);
-      setCaseStatus("gated");
-      setTelemetryMs(nextTelemetry);
-      setExecutionPacket(null);
-      setAuditResult(null);
-      setNativeBriefing(null);
-      setIsRunningGate(false);
-
       await persistRecord({
         id: activeCaseId,
         createdAtIso: activeCreatedIso,
-        status: "gated",
-        extractedDoc: extractedDoc,
+        status: "intake",
+        extractedDoc: workingDoc,
         discrepancyFlags: flags,
         matchedRules: retrievedRules,
-        prismResult: nextPrism,
-        executionPacket: null,
-        auditResult: null,
-        nativeBriefing: null,
-        telemetryMs: nextTelemetry,
+        telemetryMs: telemetryAfterRetrieve,
       });
+
+      const runPrismOnly = async () => {
+        setApiError(null);
+        setIsRunningGate(true);
+        try {
+          const prismRes = await fetch("/api/sarvam/prism-gate", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              extractedDoc: workingDoc,
+              voiceIntent:
+                voiceTranscript.trim() ||
+                `Formal grievance review for ${workingDoc.providerName || "uploaded document"}`,
+              discrepancyFlags: flags,
+              matchedRules: retrievedRules,
+            }),
+          });
+
+          if (!prismRes.ok) {
+            const errState = await parseSarvamHttpError(prismRes);
+            setApiError(errState);
+            setIsRunningGate(false);
+            return;
+          }
+
+          const prismJson = (await prismRes.json()) as {
+            verdict: NonNullable<NiptaaraCaseRecord["prismResult"]>["verdict"];
+            decisions: NonNullable<NiptaaraCaseRecord["prismResult"]>["decisions"];
+            missingFields: string[];
+            evidenceCompleteProb: number;
+            executionRiskScore: number;
+            escalationTier: string;
+            readyForDispatchProb: number;
+            latencyMs: number;
+          };
+
+          const nextPrism: NiptaaraCaseRecord["prismResult"] = {
+            verdict: prismJson.verdict,
+            evidenceCompleteProb: prismJson.evidenceCompleteProb,
+            executionRiskScore: prismJson.executionRiskScore,
+            escalationTier: prismJson.escalationTier,
+            readyForDispatchProb: prismJson.readyForDispatchProb,
+            decisions: prismJson.decisions,
+            missingFields: prismJson.missingFields,
+          };
+
+          const nextTelemetry: Record<string, number> = {
+            ...telemetryAfterRetrieve,
+            prism: prismJson.latencyMs ?? 0,
+          };
+
+          setPrismResult(nextPrism);
+          setCaseStatus("gated");
+          setTelemetryMs(nextTelemetry);
+          setExecutionPacket(null);
+          setAuditResult(null);
+          setNativeBriefing(null);
+          setIsRunningGate(false);
+
+          await persistRecord({
+            id: activeCaseId,
+            createdAtIso: activeCreatedIso,
+            status: "gated",
+            extractedDoc: workingDoc,
+            discrepancyFlags: flags,
+            matchedRules: retrievedRules,
+            prismResult: nextPrism,
+            executionPacket: null,
+            auditResult: null,
+            nativeBriefing: null,
+            telemetryMs: nextTelemetry,
+          });
+        } catch (err) {
+          setIsRunningGate(false);
+          setApiError({
+            status: 502,
+            code: "PRISM_GATE_ERROR",
+            message:
+              err instanceof Error
+                ? err.message
+                : "Failed to run Sarvam Prism execution-risk gate.",
+            retryable: true,
+          });
+        }
+      };
+
+      lastActionRef.current = () => void runPrismOnly();
+      await runPrismOnly();
     } catch (err) {
       setIsRunningGate(false);
       setApiError({
@@ -677,6 +809,80 @@ function WorkspaceWorkbench() {
           err instanceof Error
             ? err.message
             : "Failed to complete statutory retrieval and Prism gating.",
+        retryable: true,
+      });
+    }
+  };
+
+  const runAuditAndStage4 = async (
+    effectiveDoc: ExtractedDoc,
+    packet: ExecutionPacket,
+    rules: NiptaaraCaseRecord["matchedRules"],
+    clarifications: Record<string, string> | undefined,
+    telemetryAfterExec: Record<string, number>,
+    activeCaseId: string,
+    activeCreatedIso: string
+  ) => {
+    setApiError(null);
+    setIsAuditing(true);
+
+    try {
+      const auditRes = await fetch("/api/sarvam/audit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          extractedDoc: effectiveDoc,
+          matchedRules: rules,
+          clarifications,
+          packet,
+        }),
+      });
+
+      if (!auditRes.ok) {
+        const errState = await parseSarvamHttpError(auditRes);
+        setApiError(errState);
+        setIsAuditing(false);
+        return;
+      }
+
+      const auditJson = (await auditRes.json()) as AuditResult;
+      const telemetryAfterAudit: Record<string, number> = {
+        ...telemetryAfterExec,
+        audit: auditJson.latencyMs ?? 0,
+      };
+      setAuditResult(auditJson);
+      setTelemetryMs(telemetryAfterAudit);
+      setIsAuditing(false);
+
+      await persistRecord({
+        id: activeCaseId,
+        createdAtIso: activeCreatedIso,
+        status: "packet_ready",
+        extractedDoc: effectiveDoc,
+        executionPacket: packet,
+        auditResult: auditJson,
+        telemetryMs: telemetryAfterAudit,
+      });
+
+      await runStage4LocalizationAndTts(
+        effectiveDoc,
+        packet,
+        rules,
+        auditJson,
+        languageCode,
+        telemetryAfterAudit,
+        activeCaseId,
+        activeCreatedIso
+      );
+    } catch (err) {
+      setIsAuditing(false);
+      setApiError({
+        status: 502,
+        code: "AUDIT_ERROR",
+        message:
+          err instanceof Error
+            ? err.message
+            : "Failed to run Token Factory cross-model audit.",
         retryable: true,
       });
     }
@@ -733,56 +939,34 @@ function WorkspaceWorkbench() {
       setCaseStatus("packet_ready");
       setIsGeneratingPacket(false);
 
-      // 2. Cross-model factual audit on Token Factory (deepseekv4.1-flash-1017 / glm5.3-flash)
-      setIsAuditing(true);
-      const auditRes = await fetch("/api/sarvam/audit", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          extractedDoc: effectiveDoc,
-          matchedRules,
-          clarifications,
-          packet,
-        }),
-      });
-
-      let finalAudit: AuditResult | null = null;
-      let telemetryAfterAudit: Record<string, number> = telemetryAfterExec;
-
-      if (!auditRes.ok) {
-        const errState = await parseSarvamHttpError(auditRes);
-        setApiError(errState);
-        setIsAuditing(false);
-      } else {
-        const auditJson = (await auditRes.json()) as AuditResult;
-        finalAudit = auditJson;
-        telemetryAfterAudit = {
-          ...telemetryAfterExec,
-          audit: auditJson.latencyMs ?? 0,
-        };
-        setAuditResult(auditJson);
-        setTelemetryMs(telemetryAfterAudit);
-        setIsAuditing(false);
-      }
-
       await persistRecord({
         id: activeCaseId,
         createdAtIso: activeCreatedIso,
         status: "packet_ready",
         extractedDoc: effectiveDoc,
         executionPacket: packet,
-        auditResult: finalAudit,
-        telemetryMs: telemetryAfterAudit,
+        auditResult: null,
+        telemetryMs: telemetryAfterExec,
       });
 
-      // 3. Native-script localization (Mayura) + spoken audio (Bulbul v4 Flash)
-      await runStage4LocalizationAndTts(
+      // 2. Cross-model factual audit on Token Factory + Stage 4 native briefing
+      lastActionRef.current = () =>
+        void runAuditAndStage4(
+          effectiveDoc,
+          packet,
+          matchedRules,
+          clarifications,
+          telemetryAfterExec,
+          activeCaseId,
+          activeCreatedIso
+        );
+
+      await runAuditAndStage4(
         effectiveDoc,
         packet,
         matchedRules,
-        finalAudit,
-        languageCode,
-        telemetryAfterAudit,
+        clarifications,
+        telemetryAfterExec,
         activeCaseId,
         activeCreatedIso
       );
@@ -841,7 +1025,7 @@ function WorkspaceWorkbench() {
 
         <div className="flex flex-wrap items-center gap-2">
           {caseId && (
-            <span className="glass-badge border border-slate-200 bg-white/85 px-2.5 py-1 font-mono text-xs text-[#334155] tabular-nums">
+            <span className="glass-badge border border-[#E2E8F0] bg-[#FFFFFF] px-2.5 py-1 font-mono text-xs text-[#334155] tabular-nums">
               Case {caseId.slice(0, 8)}
             </span>
           )}
@@ -907,8 +1091,19 @@ function WorkspaceWorkbench() {
 
           {/* Right Column: Progressive 4-Stage Pipeline Canvas */}
           <div className="min-w-0 space-y-5">
+            {apiError && (
+              <SarvamErrorBanner
+                error={apiError}
+                onDismiss={() => setApiError(null)}
+                onRetry={
+                  lastActionRef.current
+                    ? () => lastActionRef.current?.()
+                    : undefined
+                }
+              />
+            )}
             {showEmptyPipeline ? (
-              <section className="glass-card glass-interactive rounded-[8px] p-6 sm:p-8 space-y-6">
+              <section className="glass-card rounded-[8px] p-6 sm:p-8 space-y-6">
                 <div className="flex items-start gap-3.5">
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[6px] border border-[#0F4C81]/20 bg-[#EFF6FF] text-[#0F4C81]">
                     <FileSearch className="h-5 w-5" strokeWidth={1.75} />
@@ -952,7 +1147,7 @@ function WorkspaceWorkbench() {
                   ].map((stage) => (
                     <div
                       key={stage.step}
-                      className="glass-panel-sub glass-interactive rounded-[6px] p-4 space-y-1.5"
+                      className="glass-panel-sub rounded-[6px] p-4 space-y-1.5"
                     >
                       <div className="flex items-center gap-2">
                         <span className="font-mono text-xs font-semibold text-[#0F4C81]">
@@ -970,7 +1165,7 @@ function WorkspaceWorkbench() {
                 </div>
 
                 {extractedDoc && (
-                  <div className="glass-panel-sub glass-interactive rounded-[6px] border border-[#A7F3D0] bg-[#ECFDF5] px-4 py-3 text-xs font-medium text-[#065F46]">
+                  <div className="glass-panel-sub rounded-[6px] border border-[#A7F3D0] bg-[#ECFDF5] px-4 py-3 text-xs font-medium text-[#065F46]">
                     <div className="flex items-center gap-2">
                       <ShieldCheck
                         className="h-4 w-4 shrink-0"

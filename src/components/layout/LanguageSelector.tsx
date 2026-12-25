@@ -80,7 +80,7 @@ export function LanguageSelector() {
         <div
           role="listbox"
           aria-label="Indian language options"
-          className="absolute right-0 z-50 mt-1.5 w-[248px] rounded-[6px] border border-slate-200/90 bg-white/90 p-1 backdrop-blur-2xl shadow-[inset_0_1px_0_rgba(255,255,255,1),0_18px_40px_-10px_rgba(15,23,42,0.16),0_0_0_1px_rgba(15,76,129,0.08)]"
+          className="absolute right-0 z-50 mt-1.5 w-[248px] rounded-[6px] border border-[#E2E8F0] bg-white p-1 shadow-[0_12px_28px_-8px_rgba(15,23,42,0.14)]"
         >
           <div className="max-h-[320px] overflow-y-auto space-y-0.5">
             {INDIC_LANGUAGES.map((lang) => {
@@ -94,7 +94,7 @@ export function LanguageSelector() {
                   onClick={() => handleSelect(lang.code)}
                   className={`glass-nav-pill flex w-full items-center justify-between gap-2 rounded-[6px] px-2.5 py-2 text-left text-[13px] ${
                     isSelected
-                      ? "bg-[#EFF6FF]/90 font-semibold text-[#0F4C81]"
+                      ? "bg-[#EFF6FF] font-semibold text-[#0F4C81]"
                       : "font-medium text-[#334155]"
                   }`}
                 >

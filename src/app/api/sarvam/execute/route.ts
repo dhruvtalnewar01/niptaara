@@ -14,6 +14,7 @@ import type { ExecutionPacket } from "@/types/case";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 const executionPacketOutputSchema = z.object({
   emailSubject: z.string().trim().min(3),

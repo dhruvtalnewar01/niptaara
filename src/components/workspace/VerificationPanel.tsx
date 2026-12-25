@@ -138,9 +138,9 @@ export default function VerificationPanel({
   ];
 
   return (
-    <section className="glass-card glass-interactive rounded-[8px] p-5 space-y-4">
+    <section className="glass-card rounded-[8px] p-5 space-y-4">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] pb-3">
         <div className="flex items-center gap-2.5">
           <span className="glass-badge border border-[#0F4C81]/25 bg-[#EFF6FF] px-2 py-0.5 font-mono text-xs font-semibold text-[#0F4C81]">
             01
@@ -158,7 +158,7 @@ export default function VerificationPanel({
 
         <div className="flex flex-wrap items-center gap-1.5">
           {extractedDoc && (
-            <span className="glass-badge border border-slate-200 bg-white/85 px-2 py-0.5 text-xs font-medium text-[#334155]">
+            <span className="glass-badge border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-0.5 text-xs font-medium text-[#334155]">
               <FileSearch
                 className="mr-1 h-3.5 w-3.5 text-[#0F4C81]"
                 strokeWidth={1.75}
@@ -167,12 +167,12 @@ export default function VerificationPanel({
             </span>
           )}
           {docLatencyMs ? (
-            <span className="glass-badge border border-slate-200 bg-white/85 px-2 py-0.5 font-mono text-[11px] text-[#334155] tabular-nums">
+            <span className="glass-badge border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-0.5 font-mono text-[11px] text-[#334155] tabular-nums">
               Doc AI {docLatencyMs} ms
             </span>
           ) : null}
           {retrieveLatencyMs ? (
-            <span className="glass-badge border border-slate-200 bg-white/85 px-2 py-0.5 font-mono text-[11px] text-[#334155] tabular-nums">
+            <span className="glass-badge border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-0.5 font-mono text-[11px] text-[#334155] tabular-nums">
               Retrieve {retrieveLatencyMs} ms
             </span>
           ) : null}
@@ -181,7 +181,7 @@ export default function VerificationPanel({
 
       {/* Document Fields 2-Column Grid */}
       {!hasDocFields && (
-        <div className="glass-panel-sub glass-interactive rounded-[6px] border border-slate-200 px-3.5 py-2.5 text-xs text-[#334155]">
+        <div className="glass-panel-sub rounded-[6px] border border-[#E2E8F0] px-3.5 py-2.5 text-xs text-[#334155]">
           No uploaded document fields detected yet. Missing mandatory fields will
           require inline clarification in Stage 2 before packet dispatch.
         </div>
@@ -191,7 +191,7 @@ export default function VerificationPanel({
         {kvEntries.map((item) => (
           <div
             key={item.label}
-            className="glass-panel-sub glass-interactive rounded-[6px] px-3 py-2.5"
+            className="glass-panel-sub rounded-[6px] px-3 py-2.5"
           >
             <div className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
               {item.label}
@@ -270,7 +270,7 @@ export default function VerificationPanel({
                 <div
                   key={`${flag.code}-${flag.field}-${idx}`}
                   role="alert"
-                  className={`glass-panel-sub glass-interactive rounded-[6px] border p-3 ${
+                  className={`glass-panel-sub rounded-[6px] border p-3 ${
                     isBlocking
                       ? "border-[#FECACA] bg-[#FEF2F2] text-[#991B1B]"
                       : "border-[#FDE68A] bg-[#FFFBEB] text-[#92400E]"
@@ -290,7 +290,7 @@ export default function VerificationPanel({
                     )}
                     <div className="min-w-0 flex-1 space-y-1.5">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="glass-badge border border-current/25 bg-white/80 px-2 py-0.5 font-mono text-[11px] font-semibold">
+                        <span className="glass-badge border border-current/25 bg-white px-2 py-0.5 font-mono text-[11px] font-semibold">
                           {flag.code}
                         </span>
                         <span className="font-mono text-[11px] font-semibold uppercase">
@@ -304,7 +304,7 @@ export default function VerificationPanel({
                         {flag.explanation}
                       </p>
                       <div className="grid grid-cols-1 gap-2 pt-0.5 font-mono text-xs tabular-nums sm:grid-cols-2">
-                        <div className="rounded-[6px] border border-current/15 bg-white/75 px-2.5 py-1.5">
+                        <div className="rounded-[6px] border border-current/15 bg-white px-2.5 py-1.5">
                           <span className="block text-[10px] uppercase tracking-wider opacity-75">
                             Voice / Complaint Value
                           </span>
@@ -312,7 +312,7 @@ export default function VerificationPanel({
                             {flag.voiceValue ?? "--"}
                           </span>
                         </div>
-                        <div className="rounded-[6px] border border-current/15 bg-white/75 px-2.5 py-1.5">
+                        <div className="rounded-[6px] border border-current/15 bg-white px-2.5 py-1.5">
                           <span className="block text-[10px] uppercase tracking-wider opacity-75">
                             Document Value
                           </span>
@@ -331,7 +331,7 @@ export default function VerificationPanel({
       ) : (
         hasDocFields &&
         voiceTranscript.trim().length > 0 && (
-          <div className="glass-panel-sub glass-interactive rounded-[6px] border border-[#A7F3D0] bg-[#ECFDF5] px-3.5 py-2.5 text-xs font-medium text-[#065F46]">
+          <div className="glass-panel-sub rounded-[6px] border border-[#A7F3D0] bg-[#ECFDF5] px-3.5 py-2.5 text-xs font-medium text-[#065F46]">
             <div className="flex items-center gap-2">
               <CheckCircle2 className="h-4 w-4 shrink-0" strokeWidth={1.75} />
               <span>
@@ -380,7 +380,7 @@ export default function VerificationPanel({
               matchedRules.map((rule) => (
                 <article
                   key={rule.ruleId}
-                  className="glass-panel-sub glass-interactive rounded-[6px] p-3.5 space-y-2"
+                  className="glass-panel-sub rounded-[6px] p-3.5 space-y-2"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
@@ -391,7 +391,7 @@ export default function VerificationPanel({
                         {rule.ruleId}
                       </span>
                     </div>
-                    <span className="glass-badge border border-slate-200 bg-white/85 px-2 py-0.5 font-mono text-[11px] font-medium text-[#0F172A] tabular-nums">
+                    <span className="glass-badge border border-[#E2E8F0] bg-white px-2 py-0.5 font-mono text-[11px] font-medium text-[#0F172A] tabular-nums">
                       sim {rule.similarityScore.toFixed(3)}
                     </span>
                   </div>

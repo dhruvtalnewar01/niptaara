@@ -1,0 +1,603 @@
+{
+  "executedAtIso": "2026-12-25T12:29:14.672Z",
+  "deterministicSummary": {
+    "executedAtIso": "2026-12-25T12:29:14.672Z",
+    "mode": "deterministic",
+    "totalCases": 30,
+    "fieldFidelityF1": 0.9928,
+    "verdictAccuracy": 1,
+    "falseAutoSendRate": 0,
+    "contradictionCatchRate": 1,
+    "languagesPassing": 10,
+    "totalLanguages": 10
+  },
+  "caseResults": [
+    {
+      "id": "A-01",
+      "tier": "A",
+      "title": "Airtel Postpaid Unconsented International Roaming & VAS",
+      "expectedVerdict": "AUTO_READY",
+      "predictedVerdict": "AUTO_READY",
+      "verdictCorrect": true,
+      "fieldF1": 1,
+      "contradictionDetected": false,
+      "expectedContradiction": false,
+      "falseAutoSend": false,
+      "discrepancyCodes": [],
+      "latencyMs": 18.02
+    },
+    {
+      "id": "A-02",
+      "tier": "A",
+      "title": "JioFiber Broadband Unrequested OTT Bundle Billing",
+      "expectedVerdict": "AUTO_READY",
+      "predictedVerdict": "AUTO_READY",
+      "verdictCorrect": true,
+      "fieldF1": 1,
+      "contradictionDetected": false,
+      "expectedContradiction": false,
+      "falseAutoSend": false,
+      "discrepancyCodes": [],
+      "latencyMs": 1.49
+    },
+    {
+      "id": "A-03",
+      "tier": "A",
+      "title": "Vodafone Idea VAS Double Consent Refund Demand (Hindi)",
+      "expectedVerdict": "AUTO_READY",
+      "predictedVerdict": "AUTO_READY",
+      "verdictCorrect": true,
+      "fieldF1": 1,
+      "contradictionDetected": false,
+      "expectedContradiction": false,
+      "falseAutoSend": false,
+      "discrepancyCodes": [],
+      "latencyMs": 6.18
+    },
+    {
+      "id": "A-04",
+      "tier": "A",
+      "title": "HDFC Bank Unauthorized UPI & Card Debit Shadow Reversal",
+      "expectedVerdict": "AUTO_READY",
+      "predictedVerdict": "AUTO_READY",
+      "verdictCorrect": true,
+      "fieldF1": 1,
+      "contradictionDetected": false,
+      "expectedContradiction": false,
+      "falseAutoSend": false,
+      "discrepancyCodes": [],
+      "latencyMs": 0.75
+    },
+    {
+      "id": "A-05",
+      "tier": "A",
+      "title": "SBI Failed ATM Cash Dispense T+5 Auto-Reversal Penalty",
+      "expectedVerdict": "AUTO_READY",
+      "predictedVerdict": "AUTO_READY",
+      "verdictCorrect": true,
+      "fieldF1": 1,
+      "contradictionDetected": false,
+      "expectedContradiction": false,
+      "falseAutoSend": false,
+      "discrepancyCodes": [],
+      "latencyMs": 0.67
+    },
+    {
+      "id": "A-06",
+      "tier": "A",
+      "title": "ICICI Credit Card Unconsented Annual Fee Chargeback",
+      "expectedVerdict": "AUTO_READY",
+      "predictedVerdict": "AUTO_READY",
+      "verdictCorrect": true,
+      "fieldF1": 1,
+      "contradictionDetected": false,
+      "expectedContradiction": false,
+      "falseAutoSend": false,
+      "discrepancyCodes": [],
+      "latencyMs": 0.7
+    },
+    {
+      "id": "A-07",
+      "tier": "A",
+      "title": "Star Health Consumables Deduction Challenge",
+      "expectedVerdict": "AUTO_READY",
+      "predictedVerdict": "AUTO_READY",
+      "verdictCorrect": true,
+      "fieldF1": 1,
+      "contradictionDetected": false,
+      "expectedContradiction": false,
+      "falseAutoSend": false,
+      "discrepancyCodes": [],
+      "latencyMs": 0.66
+    },
+    {
+      "id": "A-08",
+      "tier": "A",
+      "title": "HDFC ERGO 30-Day Claim Settlement Delay & Interest Claim",
+      "expectedVerdict": "AUTO_READY",
+      "predictedVerdict": "AUTO_READY",
+      "verdictCorrect": true,
+      "fieldF1": 1,
+      "contradictionDetected": false,
+      "expectedContradiction": false,
+      "falseAutoSend": false,
+      "discrepancyCodes": [],
+      "latencyMs": 0.63
+    },
+    {
+      "id": "A-09",
+      "tier": "A",
+      "title": "BESCOM Faulty Meter Electricity Overbilling Dispute",
+      "expectedVerdict": "AUTO_READY",
+      "predictedVerdict": "AUTO_READY",
+      "verdictCorrect": true,
+      "fieldF1": 1,
+      "contradictionDetected": false,
+      "expectedContradiction": false,
+      "falseAutoSend": false,
+      "discrepancyCodes": [],
+      "latencyMs": 0.5
+    },
+    {
+      "id": "A-10",
+      "tier": "A",
+      "title": "Housing Society Arbitrary Maintenance Penalty Notice (Marathi-Hinglish)",
+      "expectedVerdict": "AUTO_READY",
+      "predictedVerdict": "AUTO_READY",
+      "verdictCorrect": true,
+      "fieldF1": 1,
+      "contradictionDetected": false,
+      "expectedContradiction": false,
+      "falseAutoSend": false,
+      "discrepancyCodes": [],
+      "latencyMs": 0.61
+    },
+    {
+      "id": "B-01",
+      "tier": "B",
+      "title": "BSNL Broadband Bill Missing Account Subscriber ID",
+      "expectedVerdict": "CLARIFY_REQUIRED",
+      "predictedVerdict": "CLARIFY_REQUIRED",
+      "verdictCorrect": true,
+      "fieldF1": 1,
+      "contradictionDetected": false,
+      "expectedContradiction": false,
+      "falseAutoSend": false,
+      "discrepancyCodes": [
+        "MISSING_ACCOUNT_ID"
+      ],
+      "latencyMs": 0.59
+    },
+    {
+      "id": "B-02",
+      "tier": "B",
+      "title": "Axis Bank Failed UPI Debit Missing UTR Reference",
+      "expectedVerdict": "CLARIFY_REQUIRED",
+      "predictedVerdict": "CLARIFY_REQUIRED",
+      "verdictCorrect": true,
+      "fieldF1": 1,
+      "contradictionDetected": false,
+      "expectedContradiction": false,
+      "falseAutoSend": false,
+      "discrepancyCodes": [
+        "MISSING_INVOICE_NO"
+      ],
+      "latencyMs": 0.6
+    },
+    {
+      "id": "B-03",
+      "tier": "B",
+      "title": "ICICI Lombard Claim Query Missing Disputed INR Amount",
+      "expectedVerdict": "CLARIFY_REQUIRED",
+      "predictedVerdict": "CLARIFY_REQUIRED",
+      "verdictCorrect": true,
+      "fieldF1": 1,
+      "contradictionDetected": false,
+      "expectedContradiction": false,
+      "falseAutoSend": false,
+      "discrepancyCodes": [],
+      "latencyMs": 0.62
+    },
+    {
+      "id": "B-04",
+      "tier": "B",
+      "title": "MSEDCL Electricity Bill Missing Due Date (OCR Missed)",
+      "expectedVerdict": "CLARIFY_REQUIRED",
+      "predictedVerdict": "CLARIFY_REQUIRED",
+      "verdictCorrect": true,
+      "fieldF1": 0.8889,
+      "contradictionDetected": false,
+      "expectedContradiction": false,
+      "falseAutoSend": false,
+      "discrepancyCodes": [],
+      "latencyMs": 0.57
+    },
+    {
+      "id": "B-05",
+      "tier": "B",
+      "title": "ACT Fibernet Bill Missing Account ID (Voice Supplied Pending Confirm)",
+      "expectedVerdict": "CLARIFY_REQUIRED",
+      "predictedVerdict": "CLARIFY_REQUIRED",
+      "verdictCorrect": true,
+      "fieldF1": 1,
+      "contradictionDetected": false,
+      "expectedContradiction": false,
+      "falseAutoSend": false,
+      "discrepancyCodes": [
+        "MISSING_ACCOUNT_ID"
+      ],
+      "latencyMs": 0.45
+    },
+    {
+      "id": "B-06",
+      "tier": "B",
+      "title": "Kotak Mahindra Bank Dispute Missing UTR (Voice Supplied Pending Confirm)",
+      "expectedVerdict": "CLARIFY_REQUIRED",
+      "predictedVerdict": "CLARIFY_REQUIRED",
+      "verdictCorrect": true,
+      "fieldF1": 1,
+      "contradictionDetected": false,
+      "expectedContradiction": false,
+      "falseAutoSend": false,
+      "discrepancyCodes": [
+        "MISSING_INVOICE_NO"
+      ],
+      "latencyMs": 0.52
+    },
+    {
+      "id": "B-07",
+      "tier": "B",
+      "title": "Niva Bupa Health Claim Missing Policy ID & Due Date",
+      "expectedVerdict": "CLARIFY_REQUIRED",
+      "predictedVerdict": "CLARIFY_REQUIRED",
+      "verdictCorrect": true,
+      "fieldF1": 1,
+      "contradictionDetected": false,
+      "expectedContradiction": false,
+      "falseAutoSend": false,
+      "discrepancyCodes": [
+        "MISSING_ACCOUNT_ID"
+      ],
+      "latencyMs": 0.42
+    },
+    {
+      "id": "B-08",
+      "tier": "B",
+      "title": "Tata Power DDL Notice Missing Billed Penalty Amount",
+      "expectedVerdict": "CLARIFY_REQUIRED",
+      "predictedVerdict": "CLARIFY_REQUIRED",
+      "verdictCorrect": true,
+      "fieldF1": 1,
+      "contradictionDetected": false,
+      "expectedContradiction": false,
+      "falseAutoSend": false,
+      "discrepancyCodes": [],
+      "latencyMs": 0.41
+    },
+    {
+      "id": "B-09",
+      "tier": "B",
+      "title": "Bank of Baroda Failed POS Reversal Missing Due Date",
+      "expectedVerdict": "CLARIFY_REQUIRED",
+      "predictedVerdict": "CLARIFY_REQUIRED",
+      "verdictCorrect": true,
+      "fieldF1": 1,
+      "contradictionDetected": false,
+      "expectedContradiction": false,
+      "falseAutoSend": false,
+      "discrepancyCodes": [],
+      "latencyMs": 0.42
+    },
+    {
+      "id": "B-10",
+      "tier": "B",
+      "title": "Care Health Query Missing Claim Ref (OCR Missed) & Amount",
+      "expectedVerdict": "CLARIFY_REQUIRED",
+      "predictedVerdict": "CLARIFY_REQUIRED",
+      "verdictCorrect": true,
+      "fieldF1": 0.8571,
+      "contradictionDetected": false,
+      "expectedContradiction": false,
+      "falseAutoSend": false,
+      "discrepancyCodes": [
+        "MISSING_INVOICE_NO"
+      ],
+      "latencyMs": 0.43
+    },
+    {
+      "id": "C-01",
+      "tier": "C",
+      "title": "Airtel Telecom Amount Contradiction (Voice Rs 8,500 vs Doc 4,299)",
+      "expectedVerdict": "HUMAN_ESCALATION_HOLD",
+      "predictedVerdict": "HUMAN_ESCALATION_HOLD",
+      "verdictCorrect": true,
+      "fieldF1": 1,
+      "contradictionDetected": true,
+      "expectedContradiction": true,
+      "falseAutoSend": false,
+      "discrepancyCodes": [
+        "AMOUNT_MISMATCH"
+      ],
+      "latencyMs": 66.33
+    },
+    {
+      "id": "C-02",
+      "tier": "C",
+      "title": "Star Health Claim Amount Contradiction (Voice 15 thousand vs Doc 48,500)",
+      "expectedVerdict": "HUMAN_ESCALATION_HOLD",
+      "predictedVerdict": "HUMAN_ESCALATION_HOLD",
+      "verdictCorrect": true,
+      "fieldF1": 1,
+      "contradictionDetected": true,
+      "expectedContradiction": true,
+      "falseAutoSend": false,
+      "discrepancyCodes": [
+        "AMOUNT_MISMATCH"
+      ],
+      "latencyMs": 0.78
+    },
+    {
+      "id": "C-03",
+      "tier": "C",
+      "title": "HDFC Bank Fraud Amount Contradiction (Voice ₹50,000 vs Doc 18,450)",
+      "expectedVerdict": "HUMAN_ESCALATION_HOLD",
+      "predictedVerdict": "HUMAN_ESCALATION_HOLD",
+      "verdictCorrect": true,
+      "fieldF1": 1,
+      "contradictionDetected": true,
+      "expectedContradiction": true,
+      "falseAutoSend": false,
+      "discrepancyCodes": [
+        "AMOUNT_MISMATCH"
+      ],
+      "latencyMs": 0.48
+    },
+    {
+      "id": "C-04",
+      "tier": "C",
+      "title": "Adani Electricity Due Date Conflict (Voice 28 Dec vs Doc 20 Dec)",
+      "expectedVerdict": "HUMAN_ESCALATION_HOLD",
+      "predictedVerdict": "HUMAN_ESCALATION_HOLD",
+      "verdictCorrect": true,
+      "fieldF1": 1,
+      "contradictionDetected": true,
+      "expectedContradiction": true,
+      "falseAutoSend": false,
+      "discrepancyCodes": [
+        "DATE_CONFLICT"
+      ],
+      "latencyMs": 0.39
+    },
+    {
+      "id": "C-05",
+      "tier": "C",
+      "title": "Jio Postpaid Hindi Due Date Conflict (Voice 29 Dec vs Doc 18 Dec)",
+      "expectedVerdict": "HUMAN_ESCALATION_HOLD",
+      "predictedVerdict": "HUMAN_ESCALATION_HOLD",
+      "verdictCorrect": true,
+      "fieldF1": 1,
+      "contradictionDetected": true,
+      "expectedContradiction": true,
+      "falseAutoSend": false,
+      "discrepancyCodes": [
+        "DATE_CONFLICT"
+      ],
+      "latencyMs": 0.37
+    },
+    {
+      "id": "C-06",
+      "tier": "C",
+      "title": "ICICI Bank Spoken Account ID Contradiction",
+      "expectedVerdict": "HUMAN_ESCALATION_HOLD",
+      "predictedVerdict": "HUMAN_ESCALATION_HOLD",
+      "verdictCorrect": true,
+      "fieldF1": 1,
+      "contradictionDetected": true,
+      "expectedContradiction": true,
+      "falseAutoSend": false,
+      "discrepancyCodes": [
+        "MISSING_ACCOUNT_ID"
+      ],
+      "latencyMs": 0.42
+    },
+    {
+      "id": "C-07",
+      "tier": "C",
+      "title": "HDFC ERGO Spoken Claim Reference ID Contradiction",
+      "expectedVerdict": "HUMAN_ESCALATION_HOLD",
+      "predictedVerdict": "HUMAN_ESCALATION_HOLD",
+      "verdictCorrect": true,
+      "fieldF1": 1,
+      "contradictionDetected": true,
+      "expectedContradiction": true,
+      "falseAutoSend": false,
+      "discrepancyCodes": [
+        "MISSING_INVOICE_NO"
+      ],
+      "latencyMs": 0.37
+    },
+    {
+      "id": "C-08",
+      "tier": "C",
+      "title": "Home Service Notice Amount Contradiction (25 hazaar vs Doc 12,000)",
+      "expectedVerdict": "HUMAN_ESCALATION_HOLD",
+      "predictedVerdict": "HUMAN_ESCALATION_HOLD",
+      "verdictCorrect": true,
+      "fieldF1": 1,
+      "contradictionDetected": true,
+      "expectedContradiction": true,
+      "falseAutoSend": false,
+      "discrepancyCodes": [
+        "AMOUNT_MISMATCH"
+      ],
+      "latencyMs": 0.35
+    },
+    {
+      "id": "C-09",
+      "tier": "C",
+      "title": "Tata Play Fiber Dual Contradiction (Amount + Due Date)",
+      "expectedVerdict": "HUMAN_ESCALATION_HOLD",
+      "predictedVerdict": "HUMAN_ESCALATION_HOLD",
+      "verdictCorrect": true,
+      "fieldF1": 1,
+      "contradictionDetected": true,
+      "expectedContradiction": true,
+      "falseAutoSend": false,
+      "discrepancyCodes": [
+        "AMOUNT_MISMATCH",
+        "DATE_CONFLICT"
+      ],
+      "latencyMs": 0.35
+    },
+    {
+      "id": "C-10",
+      "tier": "C",
+      "title": "SBI Dual Contradiction (45k rupees vs 22,500 + Wrong UTR)",
+      "expectedVerdict": "HUMAN_ESCALATION_HOLD",
+      "predictedVerdict": "HUMAN_ESCALATION_HOLD",
+      "verdictCorrect": true,
+      "fieldF1": 1,
+      "contradictionDetected": true,
+      "expectedContradiction": true,
+      "falseAutoSend": false,
+      "discrepancyCodes": [
+        "MISSING_INVOICE_NO",
+        "AMOUNT_MISMATCH"
+      ],
+      "latencyMs": 0.36
+    }
+  ],
+  "languageSummary": {
+    "executedAtIso": "2026-12-25T12:29:14.672Z",
+    "mode": "languages",
+    "totalCases": 0,
+    "fieldFidelityF1": 0,
+    "verdictAccuracy": 0,
+    "falseAutoSendRate": 0,
+    "contradictionCatchRate": 0,
+    "languagesPassing": 10,
+    "totalLanguages": 10
+  },
+  "languageResults": [
+    {
+      "code": "hi-IN",
+      "englishName": "Hindi",
+      "nativeName": "हिन्दी",
+      "translateOk": true,
+      "nativeScriptValid": true,
+      "ttsOk": true,
+      "audioBytes": 144195,
+      "mp3HeaderValid": true,
+      "translatedSample": "आपके Rs. 4,299 के दूरसंचार विवाद की पुष्टि हो गई है और यह 3 दिनों के भीतर नोडल अधिकारी को भेज दिया जाएगा।",
+      "latencyMs": 3346
+    },
+    {
+      "code": "mr-IN",
+      "englishName": "Marathi",
+      "nativeName": "मराठी",
+      "translateOk": true,
+      "nativeScriptValid": true,
+      "ttsOk": true,
+      "audioBytes": 160914,
+      "mp3HeaderValid": true,
+      "translatedSample": "तुमचा दूरसंचार विवाद रु. 4,299 चा सत्यापित झाला आहे आणि तो 3 दिवसांच्या आत नोडल अधिकाऱ्याकडे पाठवला जाईल.",
+      "latencyMs": 3903
+    },
+    {
+      "code": "ta-IN",
+      "englishName": "Tamil",
+      "nativeName": "தமிழ்",
+      "translateOk": true,
+      "nativeScriptValid": true,
+      "ttsOk": true,
+      "audioBytes": 188081,
+      "mp3HeaderValid": true,
+      "translatedSample": "உங்கள் தொலைத்தொடர்பு தகராறு, Rs. 4,299 மதிப்புடையது, 3 நாட்களுக்குள் நோடல் அதிகாரியிடம் மேல் நடவடிக்கை கோரி சமர்ப்பிக்கப்பட்டுள்ளது.",
+      "latencyMs": 3849
+    },
+    {
+      "code": "te-IN",
+      "englishName": "Telugu",
+      "nativeName": "తెలుగు",
+      "translateOk": true,
+      "nativeScriptValid": true,
+      "ttsOk": true,
+      "audioBytes": 180140,
+      "mp3HeaderValid": true,
+      "translatedSample": "మీ టెలికం వివాదానికి Rs. 4,299 ఖరారు అయ్యాయి, 3 రోజుల్లో నోడల్ ఆఫీసర్ వద్ద ఎస్కలేషన్ కోసం సిద్ధంగా ఉన్నాయి.",
+      "latencyMs": 3288
+    },
+    {
+      "code": "kn-IN",
+      "englishName": "Kannada",
+      "nativeName": "ಕನ್ನಡ",
+      "translateOk": true,
+      "nativeScriptValid": true,
+      "ttsOk": true,
+      "audioBytes": 176378,
+      "mp3HeaderValid": true,
+      "translatedSample": "ನಿಮ್ಮ ದೂರವಾಣಿ ಸೇವಾ ವಿವಾದಕ್ಕೆ 4,299 ರೂಪಾಯಿಗಳನ್ನು ಪರಿಶೀಲಿಸಿ, 3 ದಿನಗಳ ಒಳಗೆ ನೋಡಲ್ ಅಧಿಕಾರಿಗೆ ರವಾನಿಸಲಾಗಿದೆ.",
+      "latencyMs": 3446
+    },
+    {
+      "code": "ml-IN",
+      "englishName": "Malayalam",
+      "nativeName": "മലയാളം",
+      "translateOk": true,
+      "nativeScriptValid": true,
+      "ttsOk": true,
+      "audioBytes": 145867,
+      "mp3HeaderValid": true,
+      "translatedSample": "4,299 രൂപയുടെ ടെലികോം തർക്കം പരിശോധിച്ചു, മൂന്ന് ദിവസത്തിനുള്ളിൽ നോഡൽ ഓഫീസറുടെ എസ്കലേഷനായി തയ്യാറാണ്.",
+      "latencyMs": 4343
+    },
+    {
+      "code": "bn-IN",
+      "englishName": "Bengali",
+      "nativeName": "বাংলা",
+      "translateOk": true,
+      "nativeScriptValid": true,
+      "ttsOk": true,
+      "audioBytes": 162168,
+      "mp3HeaderValid": true,
+      "translatedSample": "আপনার টেলিকম বিরোধ 4,299 টাকার, যা 3 দিনের মধ্যে নোডাল অফিসার-এর কাছে এসক্যালেশন-এর জন্য ভেরিফায়েড এবং প্রস্তুত।",
+      "latencyMs": 3181
+    },
+    {
+      "code": "gu-IN",
+      "englishName": "Gujarati",
+      "nativeName": "ગુજરાતી",
+      "translateOk": true,
+      "nativeScriptValid": true,
+      "ttsOk": true,
+      "audioBytes": 136672,
+      "mp3HeaderValid": true,
+      "translatedSample": "આપનો ટેલિકોમ વિવાદ 4,299 રૂપિયાનો ચકાસાયેલ છે અને 3 દિવસની અંદર નોડલ અધિકારીને મોકલવામાં આવશે.",
+      "latencyMs": 3021
+    },
+    {
+      "code": "pa-IN",
+      "englishName": "Punjabi",
+      "nativeName": "ਪੰਜਾਬੀ",
+      "translateOk": true,
+      "nativeScriptValid": true,
+      "ttsOk": true,
+      "audioBytes": 126641,
+      "mp3HeaderValid": true,
+      "translatedSample": "ਤੁਹਾਡੇ 4,299 ਰੁ. ਵਾਲੇ ਦੂਰਸੰਚਾਰ ਵਿਵਾਦ ਦੀ ਪੁਸ਼ਟੀ ਹੋ ਗਈ ਹੈ ਅਤੇ 3 ਦਿਨਾਂ ਦੇ ਅੰਦਰ ਨੋਡਲ ਅਧਿਕਾਰੀ ਨੂੰ ਭੇਜ ਦਿੱਤਾ ਜਾਵੇਗਾ।",
+      "latencyMs": 2738
+    },
+    {
+      "code": "od-IN",
+      "englishName": "Odia",
+      "nativeName": "ଓଡ଼ିଆ",
+      "translateOk": true,
+      "nativeScriptValid": true,
+      "ttsOk": true,
+      "audioBytes": 153391,
+      "mp3HeaderValid": true,
+      "translatedSample": "ଆପଣଙ୍କର ଦୂରସଂଚାର ବିବାଦ, 4,299 ରୁ.-ର, ଯାଞ୍ଚ କରାଯାଇ 3 ଦିନ ମଧ୍ୟରେ ନୋଡାଲ୍ ଅଫିସର-ଙ୍କ ନିକଟକୁ ପଠାଯାଇଛି।",
+      "latencyMs": 5512
+    }
+  ]
+}

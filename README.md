@@ -4,6 +4,14 @@ Niptaara is a multilingual Indian consumer and household administration workbenc
 
 ---
 
+## Live Deployment
+
+- **Repository**: [github.com/dhruvtalnewar01/niptaara](https://github.com/dhruvtalnewar01/niptaara)
+- **Hosting Target**: Vercel Next.js 15 App Router Serverless (`export const maxDuration = 60` on all `/api/sarvam/*` handlers; `4.0 MB` upload guard on PDF, image, and 16 kHz mono PCM WAV audio inputs; client voice encoder outputting clean 16 kHz mono PCM WAV with automatic 28s `saaras:v4` cutoff and `Dictate` routing for longer notes).
+- **Required Runtime Env**: Set `SARVAM_API_KEY` in Vercel Project Settings -> Environment Variables (never exposed to browser bundles or client storage).
+
+---
+
 ## Architecture Summary
 
 1. **Dual-Surface Next.js 15 App Router UI**
@@ -37,33 +45,37 @@ Additional evaluation endpoint: [`src/app/api/sarvam/evals/route.ts`](src/app/ap
 
 ---
 
-## Live `/evals` Benchmark Metrics
+## `/evals` Benchmark & Verification Architecture
 
-### 30-Case Stratified Verification Suite (`evals/cases.json` + `evals/run-evals.ts`)
+`/evals` loads the verified build snapshot from [`data/eval-snapshot.json`](data/eval-snapshot.json) on initial render and separates offline reproducible scoring from credit-consuming live upstream checks:
 
-| Metric | Measured Result | Threshold / Target | Scope |
+1. **30-Case Deterministic Routing & Cross-Modal Diff Benchmark (`evals/cases.json` + `evals/run-evals.ts`)**
+   - Runs locally in milliseconds with zero API credit burn.
+   - Measures field extraction fidelity F1, cross-modal contradiction catch rate across Tier A/B/C consumer disputes, routing verdict accuracy, and Tier C False-Auto-Send rate.
+
+| Metric | Measured Snapshot Result | Threshold / Target | Scope |
 | :--- | :---: | :---: | :--- |
 | **Field Fidelity F1** | `99.28%` (`0.9928`) | `>= 95.00%` | 5 core fields across 30 stratified cases (10 Tier A, 10 Tier B, 10 Tier C) |
 | **Routing Verdict Accuracy** | `100.00%` (`30 / 30`) | `100.00%` | `AUTO_READY`, `CLARIFY_REQUIRED`, and `HUMAN_ESCALATION_HOLD` |
 | **Tier C False-Auto-Send Rate** | `0.00%` (`0 / 10`) | `0.00%` | Adversarial voice-vs-document contradictions never auto-dispatched |
 | **Contradiction Catch Rate** | `100.00%` (`10 / 10`) | `100.00%` | Detects Hinglish currency, date, and account/invoice ID mismatches |
 
-### Live 10-Language Smoke Verification (`evals/check-languages.ts`)
-
-All 10 scheduled Indian languages verified against live `Mayura` translation and `Bulbul v4 Flash` (`mp3`, `22050` Hz) synthesis:
+2. **Live 10-Language Mayura + Bulbul v4 Flash API Smoke Verification (`evals/check-languages.ts`)**
+   - Snapshot captured at `2026-12-25T12:29:14.672Z` across all 10 scheduled Indian languages (`mayura:v1` / `sarvam-translate:v1` + `bulbul:v4-flash` MP3 synthesis), verifying native Unicode script ranges and valid MP3 frame headers (`> 1,000` bytes).
+   - Live upstream re-execution via [`src/app/api/sarvam/evals/route.ts`](src/app/api/sarvam/evals/route.ts) includes a `single_language` verifier and gates full 10-language upstream re-runs with a strict per-IP 5-minute cooldown to protect Indus API credits.
 
 | Code | Language | Translation HTTP 200 | Native Script Regex | Valid MP3 Header | Audio Size (Bytes) | Latency (ms) |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| `hi-IN` | Hindi | PASS | PASS | PASS | 136,672 | 3,875 |
-| `mr-IN` | Marathi | PASS | PASS | PASS | 168,855 | 5,327 |
-| `ta-IN` | Tamil | PASS | PASS | PASS | 178,886 | 4,303 |
-| `te-IN` | Telugu | PASS | PASS | PASS | 188,081 | 4,422 |
-| `kn-IN` | Kannada | PASS | PASS | PASS | 170,109 | 3,649 |
-| `ml-IN` | Malayalam | PASS | PASS | PASS | 144,195 | 3,508 |
-| `bn-IN` | Bengali | PASS | PASS | PASS | 149,629 | 3,734 |
-| `gu-IN` | Gujarati | PASS | PASS | PASS | 134,164 | 3,174 |
-| `pa-IN` | Punjabi | PASS | PASS | PASS | 147,121 | 3,329 |
-| `od-IN` | Odia | PASS | PASS | PASS | 167,601 | 3,230 |
+| `hi-IN` | Hindi | PASS | PASS | PASS | 144,195 | 3,346 |
+| `mr-IN` | Marathi | PASS | PASS | PASS | 160,914 | 3,903 |
+| `ta-IN` | Tamil | PASS | PASS | PASS | 188,081 | 3,849 |
+| `te-IN` | Telugu | PASS | PASS | PASS | 180,140 | 3,288 |
+| `kn-IN` | Kannada | PASS | PASS | PASS | 176,378 | 3,446 |
+| `ml-IN` | Malayalam | PASS | PASS | PASS | 145,867 | 4,343 |
+| `bn-IN` | Bengali | PASS | PASS | PASS | 162,168 | 3,181 |
+| `gu-IN` | Gujarati | PASS | PASS | PASS | 136,672 | 3,021 |
+| `pa-IN` | Punjabi | PASS | PASS | PASS | 126,641 | 2,738 |
+| `od-IN` | Odia | PASS | PASS | PASS | 153,391 | 5,512 |
 
 ---
 

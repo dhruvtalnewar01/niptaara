@@ -124,9 +124,9 @@ export default function ExecutionPacketPanel({
   ];
 
   return (
-    <section className="glass-card glass-interactive rounded-[8px] p-5 space-y-4">
+    <section className="glass-card rounded-[8px] p-5 space-y-4">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] pb-3">
         <div className="flex items-center gap-2.5">
           <span className="glass-badge border border-[#0F4C81]/25 bg-[#EFF6FF] px-2 py-0.5 font-mono text-xs font-semibold text-[#0F4C81]">
             03
@@ -143,7 +143,7 @@ export default function ExecutionPacketPanel({
         </div>
 
         {executeLatencyMs ? (
-          <span className="glass-badge border border-slate-200 bg-white/85 px-2 py-0.5 font-mono text-[11px] text-[#334155] tabular-nums">
+          <span className="glass-badge border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-0.5 font-mono text-[11px] text-[#334155] tabular-nums">
             105B {executeLatencyMs} ms
           </span>
         ) : null}
@@ -166,7 +166,7 @@ export default function ExecutionPacketPanel({
               aria-selected={isActive}
               data-active={isActive ? "true" : "false"}
               onClick={() => setActiveTab(tab.id)}
-              className={`glass-tab glass-interactive flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold ${
+              className={`glass-tab flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold ${
                 isActive ? "border-b-2 border-b-[#0F4C81] text-[#0F4C81]" : ""
               }`}
             >
@@ -180,7 +180,7 @@ export default function ExecutionPacketPanel({
       {/* Tab Content */}
       {activeTab === "email" && (
         <div className="space-y-3">
-          <div className="glass-panel-sub glass-interactive rounded-[6px] p-3 space-y-2">
+          <div className="glass-panel-sub rounded-[6px] p-3 space-y-2">
             <div>
               <span className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
                 Recipient Guidance
@@ -199,7 +199,7 @@ export default function ExecutionPacketPanel({
             </div>
           </div>
 
-          <div className="glass-panel-sub glass-interactive rounded-[6px] p-4">
+          <div className="glass-panel-sub rounded-[6px] p-4">
             <pre className="whitespace-pre-wrap break-words font-sans text-[14px] leading-relaxed text-[#0F172A]">
               {packet.emailBody}
             </pre>
@@ -217,7 +217,7 @@ export default function ExecutionPacketPanel({
             packet.portalFields.map((field, idx) => (
               <div
                 key={`${field.label}-${idx}`}
-                className="glass-panel-sub glass-interactive flex flex-wrap items-center justify-between gap-3 rounded-[6px] px-3.5 py-2.5"
+                className="glass-panel-sub flex flex-wrap items-center justify-between gap-3 rounded-[6px] px-3.5 py-2.5"
               >
                 <div className="min-w-0 flex-1">
                   <div className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
@@ -264,7 +264,7 @@ export default function ExecutionPacketPanel({
             packet.escalationSchedule.map((step, idx) => (
               <div
                 key={`${step.dayOffset}-${idx}`}
-                className="glass-panel-sub glass-interactive flex items-start gap-3 rounded-[6px] p-3"
+                className="glass-panel-sub flex items-start gap-3 rounded-[6px] p-3"
               >
                 <span className="glass-badge shrink-0 border border-[#0F4C81]/25 bg-[#EFF6FF] px-2 py-0.5 font-mono text-xs font-semibold text-[#0F4C81] tabular-nums">
                   Day {step.dayOffset}

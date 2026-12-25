@@ -16,6 +16,7 @@ import {
   Upload,
   Volume2,
 } from "lucide-react";
+import { encodeBlobToWav16kMono } from "@/lib/audio/wav-encoder";
 import { useNiptaaraLanguage } from "@/components/layout/LanguageContext";
 import type { ExtractedDoc } from "@/types/case";
 
@@ -118,7 +119,7 @@ export function SarvamErrorBanner({
   return (
     <div
       role="alert"
-      className={`glass-panel-sub glass-interactive rounded-[6px] border p-3.5 text-sm ${surfaceClass}`}
+      className={`glass-panel-sub rounded-[6px] border p-3.5 text-sm ${surfaceClass}`}
     >
       <div className="flex items-start gap-2.5">
         {isCredits ? (
@@ -130,7 +131,7 @@ export function SarvamErrorBanner({
         )}
         <div className="min-w-0 flex-1 space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="glass-badge border border-current/25 bg-white/80 px-2 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-wider">
+            <span className="glass-badge border border-current/25 bg-white px-2 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-wider">
               HTTP {error.status} {error.code}
             </span>
             {isCredits && (
@@ -158,7 +159,7 @@ export function SarvamErrorBanner({
                 <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.75} />
                 {isRateLimit && countdown > 0
                   ? `Wait ${countdown}s`
-                  : "Retry Request"}
+                  : "Retry This Step"}
               </button>
             )}
             {onDismiss && (
@@ -177,27 +178,33 @@ export function SarvamErrorBanner({
   );
 }
 
-const MAX_DOCUMENT_BYTES = 100 * 1024 * 1024;
+const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
 const MAX_SHORT_VOICE_SECONDS = 28;
 
-const TEST_DOCUMENTS = [
+const SCENARIO_PRESETS = [
   {
     id: "telecom",
-    label: "Telecom Bill",
+    label: "Telecom Overcharge (AUTO_READY)",
     fileName: "sample-telecom-bill.pdf",
     url: "/samples/sample-telecom-bill.pdf",
-  },
-  {
-    id: "insurance",
-    label: "Insurance Query",
-    fileName: "sample-insurance-query.pdf",
-    url: "/samples/sample-insurance-query.pdf",
+    presetComplaint:
+      "Mera Airtel postpaid bill INV-MH-2026-0847291 Rs. 4,299 ka aaya hai, ismein bina double consent ke international roaming aur VAS-245 pack laga diya hai.",
   },
   {
     id: "bank",
-    label: "Bank Dispute",
+    label: "Bank Fee Mismatch (CONTRADICTION HOLD)",
     fileName: "sample-bank-dispute.pdf",
     url: "/samples/sample-bank-dispute.pdf",
+    presetComplaint:
+      "Mera HDFC Bank statement UTR-634819204512 mein unauthorized UPI debit Rs. 29,500 ka dikha raha hai, kripya RBI Zero Liability ke tahat turant reversal karein.",
+  },
+  {
+    id: "insurance",
+    label: "Insurance Delay (CLARIFY_REQUIRED)",
+    fileName: "sample-insurance-query.pdf",
+    url: "/samples/sample-insurance-query.pdf",
+    presetComplaint:
+      "Star Health reimbursement claim delay ho raha hai, Rs. 14,300 consumables disallow kiye hain par claim reference aur deadline clear nahi hai.",
   },
 ] as const;
 
@@ -261,14 +268,6 @@ function pickSupportedAudioMime(): string {
     if (MediaRecorder.isTypeSupported(mime)) return mime;
   }
   return "";
-}
-
-function extensionForMime(mime: string): string {
-  const lower = mime.toLowerCase();
-  if (lower.includes("mp4") || lower.includes("m4a")) return "m4a";
-  if (lower.includes("ogg")) return "ogg";
-  if (lower.includes("wav")) return "wav";
-  return "webm";
 }
 
 export default function IntakePanel({
@@ -399,11 +398,12 @@ export default function IntakePanel({
       return;
     }
 
-    if (file.size <= 0 || file.size > MAX_DOCUMENT_BYTES) {
+    if (file.size <= 0 || file.size > MAX_UPLOAD_BYTES) {
       setLocalError({
         status: 400,
-        code: "BAD_REQUEST",
-        message: "File must be non-empty and under 100 MiB.",
+        code: "FILE_TOO_LARGE",
+        message:
+          "Document exceeds the 4.0 MB serverless upload limit. Upload a PDF or image under 4.0 MB.",
         retryable: false,
       });
       return;
@@ -563,9 +563,10 @@ export default function IntakePanel({
     }
   };
 
-  const handleLoadSample = async (sample: (typeof TEST_DOCUMENTS)[number]) => {
+  const handleLoadSample = async (sample: (typeof SCENARIO_PRESETS)[number]) => {
     setLocalError(null);
     onError(null);
+    onTranscriptChange(sample.presetComplaint);
     setActiveSampleId(sample.id);
     setDocStep("uploading");
     setPendingFileName(sample.fileName);
@@ -615,27 +616,48 @@ export default function IntakePanel({
 
   const submitVoiceRecording = async (
     audioBlob: Blob,
-    mimeType: string,
+    _mimeType: string,
     elapsedSeconds: number,
-    engine: VoiceEngine
+    engine: VoiceEngine,
+    reachedCutoff = false
   ) => {
     abortVoiceRef.current?.abort();
     const controller = new AbortController();
     abortVoiceRef.current = controller;
 
     setIsProcessingVoice(true);
-    setDegradedWarning(null);
+    setDegradedWarning(
+      reachedCutoff
+        ? "Saaras v4 reached the 28-second clip cutoff automatically. Use Long Voice Note (Dictate) for longer statements."
+        : null
+    );
     setLocalError(null);
     onError(null);
 
-    const ext = extensionForMime(mimeType);
-    const audioFile = new File([audioBlob], `complaint.${ext}`, {
-      type: mimeType || "audio/webm",
-    });
-
     try {
+      setVoiceStatusNote("Encoding 16 kHz mono PCM WAV audio...");
+      const { file: audioFile, durationSeconds } =
+        await encodeBlobToWav16kMono(audioBlob);
+
+      if (audioFile.size <= 0 || audioFile.size > MAX_UPLOAD_BYTES) {
+        const sizeErr: SarvamErrorState = {
+          status: 400,
+          code: "AUDIO_TOO_LARGE",
+          message:
+            "Recorded audio exceeds the 4.0 MB serverless upload limit. Record a shorter segment under 4.0 MB.",
+          retryable: false,
+        };
+        setLocalError(sizeErr);
+        onError(sizeErr);
+        setIsProcessingVoice(false);
+        setVoiceStatusNote("");
+        return;
+      }
+
+      const effectiveSeconds = Math.max(elapsedSeconds, Math.round(durationSeconds));
+
       if (engine === "stt") {
-        setVoiceStatusNote("Transcribing via Saaras v4 (codemix)...");
+        setVoiceStatusNote("Transcribing 16 kHz WAV via Saaras v4...");
         const formData = new FormData();
         formData.append("audio", audioFile);
         formData.append("languageCode", "unknown");
@@ -672,11 +694,11 @@ export default function IntakePanel({
         return;
       }
 
-      // Dictate mode (clip <= 30s or async job > 30s)
+      // Dictate mode (clip <= 28s or async job > 28s)
       setVoiceStatusNote(
-        elapsedSeconds > 29
-          ? "Uploading long note to Sarvam Dictate async job..."
-          : "Cleaning voice note via Sarvam Dictate..."
+        effectiveSeconds > 28
+          ? "Uploading long WAV note to Sarvam Dictate async job..."
+          : "Cleaning 16 kHz WAV voice note via Sarvam Dictate..."
       );
       const formData = new FormData();
       formData.append("audio", audioFile);
@@ -684,7 +706,7 @@ export default function IntakePanel({
         "languageCode",
         languageCode === "en-IN" ? "en-IN" : "unknown"
       );
-      formData.append("mode", elapsedSeconds > 29 ? "job" : "clip");
+      formData.append("mode", effectiveSeconds > 28 ? "job" : "clip");
 
       const res = await fetch("/api/sarvam/dictate", {
         method: "POST",
@@ -925,11 +947,15 @@ export default function IntakePanel({
         setIsRecording(false);
 
         if (recordedBlob.size > 0) {
+          const hitCutoff =
+            activeRecordingModeRef.current === "stt" &&
+            elapsedSec >= MAX_SHORT_VOICE_SECONDS;
           void submitVoiceRecording(
             recordedBlob,
             actualMime,
             elapsedSec,
-            activeRecordingModeRef.current
+            activeRecordingModeRef.current,
+            hitCutoff
           );
         }
       };
@@ -1004,10 +1030,10 @@ export default function IntakePanel({
       )}
 
       {/* Block A: Document Upload Zone */}
-      <section className="glass-card glass-interactive rounded-[8px] p-4 space-y-3.5">
+      <section className="glass-card rounded-[8px] p-4 space-y-3.5">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <span className="glass-badge border border-slate-200 bg-white/80 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[#0F4C81]">
+            <span className="glass-badge border border-[#E2E8F0] bg-[#F8FAFC] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[#0F4C81]">
               A
             </span>
             <h2 className="text-[15px] font-semibold tracking-tight text-[#0F172A]">
@@ -1015,7 +1041,7 @@ export default function IntakePanel({
             </h2>
           </div>
           {telemetryMs.docAi ? (
-            <span className="glass-badge border border-slate-200 bg-white/80 px-2 py-0.5 font-mono text-[11px] font-medium text-[#334155] tabular-nums">
+            <span className="glass-badge border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-0.5 font-mono text-[11px] font-medium text-[#334155] tabular-nums">
               Doc AI {telemetryMs.docAi} ms
             </span>
           ) : null}
@@ -1053,13 +1079,13 @@ export default function IntakePanel({
             setIsDragging(false);
           }}
           onDrop={handleDrop}
-          className={`glass-panel-sub glass-interactive rounded-[6px] border border-dashed p-4 text-center transition-colors cursor-pointer ${
+          className={`glass-panel-sub rounded-[6px] border border-dashed p-4 text-center transition-colors cursor-pointer ${
             isDragging
-              ? "border-[#0F4C81] bg-[#EFF6FF]/75"
-              : "border-slate-300 hover:border-[#0F4C81]/60"
+              ? "border-[#0F4C81] bg-[#EFF6FF]"
+              : "border-[#CBD5E1] hover:border-[#0F4C81]"
           }`}
         >
-          <div className="mx-auto mb-2 flex h-9 w-9 items-center justify-center rounded-[6px] border border-slate-200 bg-white/90 text-[#0F4C81]">
+          <div className="mx-auto mb-2 flex h-9 w-9 items-center justify-center rounded-[6px] border border-[#E2E8F0] bg-white text-[#0F4C81]">
             {isExtractingDoc ? (
               <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} />
             ) : (
@@ -1072,22 +1098,22 @@ export default function IntakePanel({
               : "Drop PDF, PNG, or JPEG here"}
           </p>
           <p className="mt-0.5 text-xs text-[#64748B]">
-            Click to browse local file (max 100 MiB)
+            Click to browse local file (max 4.0 MB serverless limit)
           </p>
         </div>
 
-        {/* Load Test Document Compact Row */}
+        {/* Load Real Test Scenario Presets */}
         <div className="space-y-1.5">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
-              Load Test Document
+              Load Real Test Scenario
             </span>
             <span className="font-mono text-[11px] text-[#64748B]">
-              /public/samples
+              PDF + complaint live run
             </span>
           </div>
-          <div className="flex flex-wrap gap-1.5">
-            {TEST_DOCUMENTS.map((sample) => {
+          <div className="flex flex-col gap-1.5">
+            {SCENARIO_PRESETS.map((sample) => {
               const isLoadingThis =
                 isExtractingDoc && activeSampleId === sample.id;
               return (
@@ -1096,7 +1122,7 @@ export default function IntakePanel({
                   type="button"
                   disabled={isExtractingDoc}
                   onClick={() => void handleLoadSample(sample)}
-                  className="glass-btn-secondary flex-1 min-w-fit inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-[11px] font-medium text-[#0F172A] whitespace-nowrap"
+                  className="glass-btn-secondary flex w-full items-center justify-start gap-2 px-2.5 py-2 text-left text-xs font-medium text-[#0F172A]"
                 >
                   {isLoadingThis ? (
                     <Loader2
@@ -1109,7 +1135,7 @@ export default function IntakePanel({
                       strokeWidth={1.75}
                     />
                   )}
-                  <span>{sample.label}</span>
+                  <span className="truncate">{sample.label}</span>
                 </button>
               );
             })}
@@ -1118,7 +1144,7 @@ export default function IntakePanel({
 
         {/* Document Extraction Progress & Metadata */}
         {isExtractingDoc && (
-          <div className="glass-panel-sub glass-interactive rounded-[6px] p-3 space-y-2.5">
+          <div className="glass-panel-sub rounded-[6px] p-3 space-y-2.5">
             <div className="flex items-center justify-between gap-2 text-xs">
               <span className="truncate font-medium text-[#0F172A]">
                 {pendingFileName}
@@ -1192,7 +1218,7 @@ export default function IntakePanel({
         )}
 
         {!isExtractingDoc && extractedDoc && sourceFileName && (
-          <div className="glass-panel-sub glass-interactive rounded-[6px] p-3">
+          <div className="glass-panel-sub rounded-[6px] p-3">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0 space-y-1">
                 <div className="flex items-center gap-1.5">
@@ -1230,10 +1256,10 @@ export default function IntakePanel({
       </section>
 
       {/* Block B: Voice / Text Complaint Capture */}
-      <section className="glass-card glass-interactive rounded-[8px] p-4 space-y-3.5">
+      <section className="glass-card rounded-[8px] p-4 space-y-3.5">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <span className="glass-badge border border-slate-200 bg-white/80 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[#0F4C81]">
+            <span className="glass-badge border border-[#E2E8F0] bg-[#F8FAFC] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[#0F4C81]">
               B
             </span>
             <h2 className="text-[15px] font-semibold tracking-tight text-[#0F172A]">
@@ -1242,12 +1268,12 @@ export default function IntakePanel({
           </div>
           <div className="flex items-center gap-1.5">
             {detectedVoiceLanguage && (
-              <span className="glass-badge border border-slate-200 bg-white/80 px-2 py-0.5 font-mono text-[11px] text-[#0F4C81]">
+              <span className="glass-badge border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-0.5 font-mono text-[11px] text-[#0F4C81]">
                 {detectedVoiceLanguage}
               </span>
             )}
             {telemetryMs.voice ? (
-              <span className="glass-badge border border-slate-200 bg-white/80 px-2 py-0.5 font-mono text-[11px] text-[#334155] tabular-nums">
+              <span className="glass-badge border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-0.5 font-mono text-[11px] text-[#334155] tabular-nums">
                 {telemetryMs.voice} ms
               </span>
             ) : null}
@@ -1306,9 +1332,14 @@ export default function IntakePanel({
           )}
         </div>
 
+        <p className="text-[11px] text-[#64748B]">
+          Saaras v4 captures up to 28s as 16 kHz mono WAV; use Long Voice Note
+          (Dictate) for recordings longer than 28s (max 4.0 MB).
+        </p>
+
         {/* Flat Horizontal Audio Level Meter + Countdown / Elapsed */}
         {(isRecording || isProcessingVoice) && (
-          <div className="glass-panel-sub glass-interactive rounded-[6px] p-3 space-y-2">
+          <div className="glass-panel-sub rounded-[6px] p-3 space-y-2">
             <div className="flex items-center justify-between text-xs">
               <span className="flex items-center gap-1.5 font-medium text-[#0F172A]">
                 {isProcessingVoice ? (
@@ -1385,7 +1416,7 @@ export default function IntakePanel({
       </section>
 
       {/* Block C: Primary Action Trigger */}
-      <section className="glass-card glass-interactive rounded-[8px] p-4 space-y-2">
+      <section className="glass-card rounded-[8px] p-4 space-y-2">
         <button
           type="button"
           disabled={!canRunRiskGate}

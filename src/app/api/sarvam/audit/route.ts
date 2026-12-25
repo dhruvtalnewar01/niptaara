@@ -13,6 +13,7 @@ import type { AuditCheck } from "@/types/case";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 const PRIMARY_AUDIT_MODEL = "deepseekv4.1-flash-1017" as const;
 const FALLBACK_AUDIT_MODEL = "glm5.3-flash" as const;

@@ -164,8 +164,8 @@ export default function CaseLedgerTable({
 
   if (cases.length === 0) {
     return (
-      <section className="glass-card glass-interactive rounded-[8px] p-10 text-center space-y-4">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-[6px] border border-slate-200 bg-white/90 text-[#0F4C81]">
+      <section className="glass-card rounded-[8px] p-10 text-center space-y-4">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-[6px] border border-[#E2E8F0] bg-[#F8FAFC] text-[#0F4C81]">
           <FolderOpen className="h-6 w-6" strokeWidth={1.75} />
         </div>
         <div className="mx-auto max-w-md space-y-1.5">
@@ -194,12 +194,12 @@ export default function CaseLedgerTable({
   return (
     <div className="space-y-4">
       {/* Filter Bar */}
-      <section className="glass-card glass-interactive rounded-[8px] p-4 space-y-3">
+      <section className="glass-card rounded-[8px] p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#334155]">
             <Filter className="h-3.5 w-3.5 text-[#0F4C81]" strokeWidth={1.75} />
             <span>Filter Saved Cases</span>
-            <span className="glass-badge border border-slate-200 bg-white/85 px-2 py-0.5 font-mono text-[11px] text-[#0F172A] tabular-nums">
+            <span className="glass-badge border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-0.5 font-mono text-[11px] text-[#0F172A] tabular-nums">
               {filteredCases.length} / {cases.length}
             </span>
           </div>
@@ -267,7 +267,7 @@ export default function CaseLedgerTable({
 
       {/* Filtered Empty State */}
       {filteredCases.length === 0 ? (
-        <section className="glass-card glass-interactive rounded-[8px] p-8 text-center space-y-3">
+        <section className="glass-card rounded-[8px] p-8 text-center space-y-3">
           <p className="text-sm font-medium text-[#334155]">
             No saved cases match your active filter criteria.
           </p>
@@ -289,7 +289,7 @@ export default function CaseLedgerTable({
           <div className="overflow-x-auto">
             <table className="w-full min-w-[920px] border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-slate-200 bg-[#F8FAFC]/90 text-[11px] font-semibold uppercase tracking-[0.04em] text-[#64748B]">
+                <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-semibold uppercase tracking-[0.04em] text-[#64748B]">
                   <th className="px-4 py-3">Case ID</th>
                   <th className="px-4 py-3">Provider</th>
                   <th className="px-4 py-3 text-right">Amount INR</th>
@@ -427,7 +427,7 @@ export default function CaseLedgerTable({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="flex h-full w-full max-w-2xl flex-col border-l border-slate-200 bg-white/90 backdrop-blur-xl shadow-2xl"
+            className="flex h-full w-full max-w-2xl flex-col border-l border-[#E2E8F0] bg-white/80 backdrop-blur-md shadow-2xl"
           >
             {/* Drawer Header */}
             <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
@@ -468,7 +468,7 @@ export default function CaseLedgerTable({
             {/* Drawer Scroll Body */}
             <div className="flex-1 space-y-5 overflow-y-auto p-5">
               {/* Primary Action Strip */}
-              <div className="glass-panel-sub glass-interactive rounded-[6px] p-3 flex flex-wrap items-center gap-2">
+              <div className="glass-panel-sub rounded-[6px] p-3 flex flex-wrap items-center gap-2">
                 <Link
                   href={`/workspace?caseId=${encodeURIComponent(selectedCase.id)}`}
                   className="glass-btn-primary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold"
@@ -581,7 +581,7 @@ export default function CaseLedgerTable({
                   ].map((cell) => (
                     <div
                       key={cell.label}
-                      className="glass-panel-sub glass-interactive rounded-[6px] px-3 py-2"
+                      className="glass-panel-sub rounded-[6px] px-3 py-2"
                     >
                       <div className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
                         {cell.label}
@@ -637,7 +637,7 @@ export default function CaseLedgerTable({
                     {selectedCase.matchedRules.map((rule) => (
                       <div
                         key={rule.ruleId}
-                        className="glass-panel-sub glass-interactive rounded-[6px] p-3 space-y-1"
+                        className="glass-panel-sub rounded-[6px] p-3 space-y-1"
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className="glass-badge border border-[#0F4C81]/25 bg-[#EFF6FF] px-2 py-0.5 font-mono text-[11px] font-semibold text-[#0F4C81]">
@@ -697,7 +697,7 @@ export default function CaseLedgerTable({
                       </span>
                     )}
                   </div>
-                  <div className="glass-panel-sub glass-interactive rounded-[6px] p-3 space-y-2">
+                  <div className="glass-panel-sub rounded-[6px] p-3 space-y-2">
                     <div className="font-mono text-xs font-semibold text-[#0F172A]">
                       Subject: {selectedCase.executionPacket.emailSubject}
                     </div>
@@ -722,7 +722,7 @@ export default function CaseLedgerTable({
                   </h3>
                   <div
                     lang={selectedCase.nativeBriefing.languageCode}
-                    className="glass-panel-sub glass-interactive rounded-[6px] p-3 space-y-2.5 text-sm leading-relaxed text-[#0F172A]"
+                    className="glass-panel-sub rounded-[6px] p-3 space-y-2.5 text-sm leading-relaxed text-[#0F172A]"
                   >
                     <p>{selectedCase.nativeBriefing.text}</p>
                     {selectedCase.nativeBriefing.audioBase64 && (

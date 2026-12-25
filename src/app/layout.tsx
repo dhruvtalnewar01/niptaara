@@ -1,22 +1,9 @@
 import type { Metadata } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import "@fontsource-variable/inter";
+import "@fontsource-variable/jetbrains-mono";
 import { LanguageProvider } from "@/components/layout/LanguageContext";
 import { LiquidGlassTracker } from "@/components/ui/LiquidGlassTracker";
 import "./globals.css";
-
-const inter = Inter({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-inter",
-  display: "swap",
-});
-
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-mono",
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   title: "Niptaara | Admin Tasks Cleared In Minutes",
@@ -36,11 +23,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="en"
-      data-theme="niptaara-light"
-      className={`${inter.variable} ${jetbrainsMono.variable}`}
-    >
+    <html lang="en" data-theme="niptaara-light">
       <head>
         <link
           rel="stylesheet"

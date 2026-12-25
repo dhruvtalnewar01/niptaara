@@ -31,10 +31,10 @@ export default function AuditLogPanel({
   const verifiedCount = checks.filter((c) => c.verified).length;
 
   return (
-    <section className="glass-card glass-interactive rounded-[8px] p-5 space-y-3.5">
-      <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-200/80 pb-3">
+    <section className="glass-card rounded-[8px] p-5 space-y-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#E2E8F0] pb-3">
         <div className="flex items-center gap-2.5">
-          <span className="glass-badge border border-slate-200 bg-white/85 px-2 py-0.5 text-[#0F4C81]">
+          <span className="glass-badge border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-0.5 text-[#0F4C81]">
             <ShieldCheck className="h-3.5 w-3.5" strokeWidth={1.75} />
           </span>
           <div>
@@ -50,7 +50,7 @@ export default function AuditLogPanel({
 
         <div className="flex flex-wrap items-center gap-2">
           {auditResult?.modelUsed && (
-            <span className="glass-badge border border-slate-200 bg-white/85 px-2 py-0.5 font-mono text-[11px] font-medium text-[#334155]">
+            <span className="glass-badge border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-0.5 font-mono text-[11px] font-medium text-[#334155]">
               <Cpu
                 className="mr-1 h-3.5 w-3.5 text-[#0F4C81]"
                 strokeWidth={1.75}
@@ -60,13 +60,13 @@ export default function AuditLogPanel({
           )}
 
           {auditLatencyMs || auditResult?.latencyMs ? (
-            <span className="glass-badge border border-slate-200 bg-white/85 px-2 py-0.5 font-mono text-[11px] text-[#334155] tabular-nums">
+            <span className="glass-badge border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-0.5 font-mono text-[11px] text-[#334155] tabular-nums">
               Audit {auditLatencyMs ?? auditResult?.latencyMs} ms
             </span>
           ) : null}
 
           {isAuditing ? (
-            <span className="glass-badge border border-slate-200 bg-white/85 px-2.5 py-0.5 font-mono text-xs font-medium text-[#0F4C81]">
+            <span className="glass-badge border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-0.5 font-mono text-xs font-medium text-[#0F4C81]">
               <Loader2
                 className="mr-1.5 h-3.5 w-3.5 animate-spin"
                 strokeWidth={1.75}
@@ -130,9 +130,9 @@ export default function AuditLogPanel({
               {checks.map((item, idx) => (
                 <div
                   key={`${item.claim}-${idx}`}
-                  className={`glass-panel-sub glass-interactive rounded-[6px] border px-3 py-2 text-xs ${
+                  className={`glass-panel-sub rounded-[6px] border px-3 py-2 text-xs ${
                     item.verified
-                      ? "border-slate-200/90 text-[#0F172A]"
+                      ? "border-[#E2E8F0] text-[#0F172A]"
                       : "border-[#FECACA] bg-[#FEF2F2] text-[#991B1B]"
                   }`}
                 >
@@ -157,12 +157,12 @@ export default function AuditLogPanel({
                         className={`glass-badge border px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase ${
                           item.verified
                             ? "border-[#A7F3D0] bg-[#ECFDF5] text-[#065F46]"
-                            : "border-[#FECACA] bg-white/85 text-[#991B1B]"
+                            : "border-[#FECACA] bg-white text-[#991B1B]"
                         }`}
                       >
                         {item.verified ? "VERIFIED" : "UNVERIFIED"}
                       </span>
-                      <span className="glass-badge border border-slate-200 bg-white/85 px-1.5 py-0.5 font-mono text-[10px] text-[#334155]">
+                      <span className="glass-badge border border-[#E2E8F0] bg-white px-1.5 py-0.5 font-mono text-[10px] text-[#334155]">
                         {item.sourceRef}
                       </span>
                     </div>

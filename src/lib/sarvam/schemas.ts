@@ -114,13 +114,44 @@ export const localizeRequestSchema = z.object({
 });
 
 export const ttsRequestSchema = z.object({
-  nativeText: z.string().min(1).max(2500),
+  nativeText: z.string().min(1).max(1800),
   languageCode: indicLangEnum,
   speaker: z.string().optional(),
 });
 
+export function truncateAtSentenceBoundary(text: string, maxChars = 1800): string {
+  const trimmed = text.trim();
+  if (trimmed.length <= maxChars) return trimmed;
+
+  const sliced = trimmed.slice(0, maxChars);
+  const minCutIndex = Math.floor(maxChars * 0.6);
+  let lastBoundary = -1;
+
+  for (let i = sliced.length - 1; i >= minCutIndex; i -= 1) {
+    const ch = sliced[i];
+    if (ch === "।" || ch === "." || ch === "!" || ch === "?") {
+      lastBoundary = i + 1;
+      break;
+    }
+  }
+
+  if (lastBoundary > minCutIndex) {
+    return sliced.slice(0, lastBoundary).trim();
+  }
+
+  const lastSpace = sliced.lastIndexOf(" ");
+  if (lastSpace > minCutIndex) {
+    return sliced.slice(0, lastSpace).trim();
+  }
+
+  return sliced.trim();
+}
+
 export const evalsRequestSchema = z.object({
-  mode: z.enum(["deterministic", "languages", "full"]).default("deterministic"),
+  mode: z
+    .enum(["deterministic", "languages", "single_language", "full"])
+    .default("deterministic"),
+  languageCode: indicLangEnum.optional(),
 });
 
 export const DOC_AI_EXTRACTION_SCHEMA = {

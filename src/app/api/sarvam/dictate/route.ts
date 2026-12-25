@@ -12,9 +12,10 @@ import { indicLangEnum, mapLangForDictate } from "@/lib/sarvam/schemas";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
-const MAX_DICTATE_CLIP_BYTES = 10_000_000;
-const MAX_DICTATE_JOB_BYTES = 100 * 1024 * 1024;
+const MAX_DICTATE_CLIP_BYTES = 4 * 1024 * 1024; // 4.0 MiB Vercel serverless limit
+const MAX_DICTATE_JOB_BYTES = 4 * 1024 * 1024; // 4.0 MiB Vercel serverless limit
 
 const dictateLangSchema = z.union([indicLangEnum, z.literal("unknown")]);
 const dictateModeSchema = z.enum(["clip", "job"]);
@@ -100,7 +101,7 @@ export async function POST(req: Request) {
       throw new SarvamGatewayError(
         400,
         "BAD_REQUEST",
-        "Audio file exceeds the 100 MiB maximum limit for Dictate.",
+        "Audio file exceeds the 4.0 MB serverless upload limit for Dictate.",
         false
       );
     }
@@ -141,9 +142,55 @@ export async function POST(req: Request) {
     }
 
     const filename =
-      typeof audio.name === "string" && audio.name.trim() ? audio.name.trim() : "recording.webm";
-    const contentType = audio.type.split(";")[0]?.trim() || "audio/webm";
+      typeof audio.name === "string" && audio.name.trim() ? audio.name.trim() : "recording.wav";
+    const contentType = audio.type.split(";")[0]?.trim().toLowerCase() || "audio/wav";
+    const allowedAudioMimes = new Set([
+      "audio/wav",
+      "audio/x-wav",
+      "audio/wave",
+      "audio/mpeg",
+      "audio/mp3",
+      "audio/webm",
+      "video/webm",
+      "audio/ogg",
+      "audio/mp4",
+      "audio/m4a",
+      "audio/x-m4a",
+      "audio/aac",
+      "audio/flac",
+      "audio/opus",
+      "application/octet-stream",
+    ]);
+    if (!allowedAudioMimes.has(contentType)) {
+      throw new SarvamGatewayError(
+        400,
+        "BAD_REQUEST",
+        "Unsupported audio MIME type. Expected WAV, MP3, WebM, M4A, or OGG audio.",
+        false
+      );
+    }
+
     const buffer = Buffer.from(await audio.arrayBuffer());
+    if (buffer.byteLength < 64) {
+      throw new SarvamGatewayError(
+        400,
+        "BAD_REQUEST",
+        "Audio recording is too short or corrupted for Dictate.",
+        false
+      );
+    }
+    if (
+      (contentType === "audio/wav" || filename.toLowerCase().endsWith(".wav")) &&
+      (buffer.toString("ascii", 0, 4) !== "RIFF" ||
+        buffer.toString("ascii", 8, 12) !== "WAVE")
+    ) {
+      throw new SarvamGatewayError(
+        400,
+        "BAD_REQUEST",
+        "Invalid WAV header in uploaded audio recording.",
+        false
+      );
+    }
     const languageCode = mapLangForDictate(rawLangCode) as SarvamAI.DictateLanguageCode;
     const client = createSarvamClient();
 

@@ -9,6 +9,7 @@ import {
 } from "@/lib/sarvam/client";
 import {
   INDIC_LANGUAGES,
+  type IndicLangCode,
   type LanguageHealthResult,
   type LanguageOption,
 } from "@/types/case";
@@ -222,6 +223,19 @@ async function checkSingleLanguage(
       error: message,
     };
   }
+}
+
+export async function runSingleLanguageSmokeCheck(
+  languageCode: IndicLangCode
+): Promise<LanguageHealthResult> {
+  loadEnvFallback();
+  getSarvamApiKey();
+
+  const client = createSarvamClient();
+  const targetLang =
+    INDIC_LANGUAGES.find((l) => l.code === languageCode && l.code !== "en-IN") ??
+    INDIC_LANGUAGES[0];
+  return checkSingleLanguage(targetLang, client);
 }
 
 export async function runLanguageSmokeChecks(): Promise<LanguageHealthResult[]> {

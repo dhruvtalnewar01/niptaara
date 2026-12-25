@@ -469,17 +469,17 @@ const SAMPLE_SPECS: SamplePdfSpec[] = [
   },
   {
     fileName: "sample-insurance-query.pdf",
-    bannerTitle: "HEALTH INSURANCE REIMBURSEMENT CLAIM QUERY & DEDUCTION NOTICE",
-    bannerSubtitle: "Redacted Sample Indian Health Insurance Dispute Document (For Pipeline Verification)",
+    bannerTitle: "HEALTH INSURANCE INTERIM REIMBURSEMENT QUERY LETTER",
+    bannerSubtitle: "Redacted Sample Indian Health Insurance Query (Missing Claim ID & Response Deadline)",
     providerName: "Star Health and Allied Insurance Co. Ltd.",
     providerAddress: "No. 1, New Tank Street, Valluvar Kottam High Road, Chennai - 600034 | IRDAI Reg. 129",
     badgeText: "TEST DOCUMENT",
     metadata: [
       { label: "Policyholder / Patient", value: "Priya Nair" },
       { label: "Policy Number", value: "SH-MED-2026-4419082" },
-      { label: "Claim Reference No", value: "CLM-2026-773109" },
+      { label: "Claim Registration Status", value: "Interim Scrutiny (Claim Ref Pending)" },
       { label: "Policy Coverage Period", value: "15 Jan 2026 to 14 Jan 2027" },
-      { label: "Query Response Due Date", value: "2026-12-30" },
+      { label: "Response Deadline", value: "To be notified upon allotment" },
       { label: "Hospitalization Dates", value: "12 Nov 2026 to 16 Nov 2026" },
     ],
     headlineAmountLabel: "Total Claimed Hospitalization Amount (INR)",
@@ -499,8 +499,8 @@ const SAMPLE_SPECS: SamplePdfSpec[] = [
       },
     ],
     summaryNotes: [
-      "TPA Query Notice: Out of Total Claimed Amount of Rs. 48,500.00, the TPA proposes approving Rs. 34,200.00 and disallowing Rs. 14,300.00 as alleged non-medical consumables without citing Annexure I item codes.",
-      "Action Required: Submit itemized hospital pharmacy breakup and treating surgeon certificate citing policy schedule coverage prior to 2026-12-30.",
+      "TPA Interim Query: Out of Total Claimed Amount of Rs. 48,500.00, the TPA proposes approving Rs. 34,200.00 and disallowing Rs. 14,300.00 as alleged non-medical consumables without citing Annexure I item codes or assigning a final claim reference number.",
+      "Action Required: Submit itemized hospital pharmacy breakup, treating surgeon certificate, and confirm missing claim reference details.",
     ],
     escalationHeading: "GRIEVANCE REDRESSAL OFFICER & OMBUDSMAN CONTACTS (IRDAI PPHI 2017)",
     escalationLines: [

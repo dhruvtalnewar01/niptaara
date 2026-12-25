@@ -214,9 +214,9 @@ export default function PrismGateCard({
     hasBlockingFlag;
 
   return (
-    <section className="glass-card glass-interactive rounded-[8px] p-5 space-y-4">
+    <section className="glass-card rounded-[8px] p-5 space-y-4">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] pb-3">
         <div className="flex items-center gap-2.5">
           <span className="glass-badge border border-[#0F4C81]/25 bg-[#EFF6FF] px-2 py-0.5 font-mono text-xs font-semibold text-[#0F4C81]">
             02
@@ -232,7 +232,7 @@ export default function PrismGateCard({
         </div>
 
         {prismLatencyMs ? (
-          <span className="glass-badge border border-slate-200 bg-white/85 px-2 py-0.5 font-mono text-[11px] text-[#334155] tabular-nums">
+          <span className="glass-badge border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-0.5 font-mono text-[11px] text-[#334155] tabular-nums">
             Prism {prismLatencyMs} ms
           </span>
         ) : null}
@@ -240,13 +240,13 @@ export default function PrismGateCard({
 
       {/* Top Semantic Verdict Banner */}
       <div
-        className={`glass-panel-sub glass-interactive rounded-[6px] border p-3.5 ${verdictBannerStyle}`}
+        className={`glass-panel-sub rounded-[6px] border p-3.5 ${verdictBannerStyle}`}
       >
         <div className="flex items-start gap-2.5">
           <VerdictIcon className="mt-0.5 h-5 w-5 shrink-0" strokeWidth={1.75} />
           <div className="min-w-0 flex-1 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="glass-badge border border-current/25 bg-white/85 px-2 py-0.5 font-mono text-xs font-semibold tracking-wide">
+              <span className="glass-badge border border-current/25 bg-white px-2 py-0.5 font-mono text-xs font-semibold tracking-wide">
                 {verdict}
               </span>
               <span className="font-mono text-xs font-medium">
@@ -263,7 +263,7 @@ export default function PrismGateCard({
       {/* 4 Horizontal 6px Calibrated Probability / Score Bars */}
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
         {/* 1. Evidence Complete */}
-        <div className="glass-panel-sub glass-interactive rounded-[6px] p-3 space-y-2">
+        <div className="glass-panel-sub rounded-[6px] p-3 space-y-2">
           <div className="flex items-center justify-between text-xs">
             <span className="font-medium text-[#334155]">Evidence Complete</span>
             <span className="font-mono font-semibold text-[#0F172A] tabular-nums">
@@ -285,7 +285,7 @@ export default function PrismGateCard({
         </div>
 
         {/* 2. Execution Risk (1-5) */}
-        <div className="glass-panel-sub glass-interactive rounded-[6px] p-3 space-y-2">
+        <div className="glass-panel-sub rounded-[6px] p-3 space-y-2">
           <div className="flex items-center justify-between text-xs">
             <span className="font-medium text-[#334155]">
               Execution Risk (1-5)
@@ -303,7 +303,7 @@ export default function PrismGateCard({
         </div>
 
         {/* 3. Escalation Tier */}
-        <div className="glass-panel-sub glass-interactive rounded-[6px] p-3 space-y-2">
+        <div className="glass-panel-sub rounded-[6px] p-3 space-y-2">
           <div className="flex items-center justify-between gap-2 text-xs">
             <span className="font-medium text-[#334155]">Escalation Tier</span>
             <span className="truncate font-mono font-semibold text-[#0F4C81] tabular-nums">
@@ -320,7 +320,7 @@ export default function PrismGateCard({
         </div>
 
         {/* 4. Dispatch Readiness */}
-        <div className="glass-panel-sub glass-interactive rounded-[6px] p-3 space-y-2">
+        <div className="glass-panel-sub rounded-[6px] p-3 space-y-2">
           <div className="flex items-center justify-between text-xs">
             <span className="font-medium text-[#334155]">
               Dispatch Readiness
@@ -348,7 +348,7 @@ export default function PrismGateCard({
       {needsClarification ? (
         <form
           onSubmit={handleConfirmAndGenerate}
-          className="glass-panel-sub glass-interactive rounded-[6px] p-4 space-y-3.5"
+          className="glass-panel-sub rounded-[6px] p-4 space-y-3.5"
         >
           {hasClarificationInputs && (
             <div className="flex items-center justify-between gap-2">
@@ -367,7 +367,7 @@ export default function PrismGateCard({
               {discrepancyFlags.map((flag, idx) => (
                 <div
                   key={`${flag.code}-${idx}`}
-                  className="rounded-[6px] border border-slate-200 bg-white/85 p-2.5 text-xs space-y-1.5"
+                  className="rounded-[6px] border border-[#E2E8F0] bg-white p-2.5 text-xs space-y-1.5"
                 >
                   <div className="font-semibold text-[#0F172A]">
                     Resolve {flag.code} ({flag.field})

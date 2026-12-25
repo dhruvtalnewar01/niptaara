@@ -9,8 +9,21 @@ const config: Config = {
   theme: {
     extend: {
       fontFamily: {
-        sans: ["var(--font-inter)", "Inter", "Segoe UI", "system-ui", "sans-serif"],
-        mono: ["var(--font-mono)", "JetBrains Mono", "ui-monospace", "monospace"],
+        sans: [
+          "var(--font-inter)",
+          "Inter Variable",
+          "Inter",
+          "Segoe UI",
+          "system-ui",
+          "sans-serif",
+        ],
+        mono: [
+          "var(--font-mono)",
+          "JetBrains Mono Variable",
+          "JetBrains Mono",
+          "ui-monospace",
+          "monospace",
+        ],
       },
       colors: {
         cobalt: {
