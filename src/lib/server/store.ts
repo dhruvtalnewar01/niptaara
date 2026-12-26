@@ -1218,7 +1218,7 @@ export async function removeSpaceMember(
         const sharedTask = store.tasks[asg.taskId];
         if (sharedTask) {
           sharedTask.ownerLabel = asg.requesterName;
-          sharedTask.nextActionLabel = `Member removed — reassign or complete directly`;
+          sharedTask.nextActionLabel = `Member removed. Reassign or complete directly`;
           sharedTask.updatedAtIso = nowIso;
 
           appendRedactedEvent(store, {
@@ -2000,7 +2000,7 @@ export async function runServerTaskSkill(
         taskId: task.id,
         revision: task.revision,
         kind: "bill_letter",
-        title: input.billEmailSubject?.trim() || `${task.title} — Complaint Draft`,
+        title: input.billEmailSubject?.trim() || `${task.title}: Complaint Draft`,
         contentMarkdown: md,
         emailSubject:
           input.billEmailSubject?.trim() || task.billData?.executionPacket?.emailSubject,
@@ -2464,14 +2464,14 @@ export async function respondToAssignment(
     } else if (input.action === "decline") {
       assignment.status = "declined";
       task.ownerLabel = assignment.requesterName;
-      task.nextActionLabel = `Declined by ${membership.displayName} — returned to ${assignment.requesterName}`;
+      task.nextActionLabel = `Declined by ${membership.displayName}, returned to ${assignment.requesterName}`;
       task.revision += 1;
       task.updatedAtIso = nowIso;
 
       if (assignment.sourceTaskId) {
         const srcTask = store.tasks[assignment.sourceTaskId];
         if (srcTask) {
-          srcTask.nextActionLabel = `${membership.displayName} declined — reassign or handle directly`;
+          srcTask.nextActionLabel = `${membership.displayName} declined. Reassign or handle directly`;
           srcTask.updatedAtIso = nowIso;
         }
       }

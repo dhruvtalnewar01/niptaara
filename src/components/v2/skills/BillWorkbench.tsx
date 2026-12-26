@@ -122,7 +122,7 @@ export function BillWorkbench({
     const acct = bill.extractedDoc?.accountOrPolicyId
       ? ` (Account ${bill.extractedDoc.accountOrPolicyId})`
       : "";
-    return `Billing Dispute Request — ${provider}${acct}`;
+    return `Billing Dispute Request: ${provider}${acct}`;
   }, [bill.extractedDoc]);
 
   const draftBody = useMemo(() => {
@@ -326,7 +326,7 @@ export function BillWorkbench({
     });
     setStatusNotice(
       blocking
-        ? "Amount mismatch detected — external export is blocked until resolved."
+        ? "Amount mismatch detected. External export is blocked until resolved."
         : "Facts verified. Draft ready. Nothing has been sent."
     );
   };
@@ -435,8 +435,7 @@ export function BillWorkbench({
           <div>
             <h3 className="v2-section-title">1. Document evidence (immutable source)</h3>
             <p className="text-[13px] text-[#526071]">
-              Uploaded PDF/PNG/JPEG files (&le; 4.0 MB) are processed via Sarvam Document AI only
-              when you upload.
+              Uploaded PDF, PNG, or JPEG files (&le; 4.0 MB) are read only when you upload.
             </p>
           </div>
           {canEdit && (
@@ -497,7 +496,7 @@ export function BillWorkbench({
                 <p className="text-[13px] text-[#526071]">
                   Account: {bill.extractedDoc.accountOrPolicyId || "Not stated"} · Bill Total:{" "}
                   <strong className="text-[#151C2B]">
-                    ₹{bill.extractedDoc.billedAmountInr?.toLocaleString("en-IN") ?? "—"}
+                    ₹{bill.extractedDoc.billedAmountInr?.toLocaleString("en-IN") ?? "-"}
                   </strong>
                   {questionedTotal !== null && (
                     <>

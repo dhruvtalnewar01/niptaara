@@ -26,7 +26,6 @@ export default function FollowUpsPage() {
   const {
     tasks,
     reminders,
-    capabilities,
     createReminder,
     updateReminderStatus,
     deleteReminder,
@@ -160,11 +159,6 @@ export default function FollowUpsPage() {
               One-time and weekly follow-up check-ins with local calendar (.ics) export.
             </p>
           </div>
-          <span className="v2-badge v2-badge-success">
-            {capabilities?.coworkScheduleEnabled
-              ? "Sarvam Cowork S11 Live (Draft-only) + .ics"
-              : "In-app check-ins + .ics export active"}
-          </span>
         </div>
 
         {/* Schedule New Check-in */}
@@ -298,7 +292,7 @@ export default function FollowUpsPage() {
                       ) : (
                         <Sparkles className="h-4 w-4" />
                       )}
-                      <span>Prepare Cowork draft</span>
+                      <span>Prepare follow-up draft</span>
                     </button>
                     <button
                       type="button"
@@ -343,7 +337,7 @@ export default function FollowUpsPage() {
                 {coworkDrafts[rem.id] && (
                   <div className="rounded-[12px] border border-[#BFDBFE] bg-[#EFF6FF]/75 p-3.5 space-y-2">
                     <div className="flex items-center justify-between gap-2 text-[12px] font-semibold text-[#1D4ED8]">
-                      <span>Sarvam Cowork Draft · Ready for your review (nothing sent)</span>
+                      <span>Follow-up draft · Ready for your review (nothing sent)</span>
                       <button
                         type="button"
                         onClick={() => void navigator.clipboard.writeText(coworkDrafts[rem.id]!)}

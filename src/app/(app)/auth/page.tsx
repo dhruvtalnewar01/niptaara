@@ -199,7 +199,7 @@ function AuthPageInner() {
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#116344]" />
               <span>
                 Signed-in sessions use an HttpOnly cookie. If you created private guest tasks
-                earlier, Niptaara will ask which items to import into Personal — nothing merges
+                earlier, Niptaara will ask which items to import into Personal. Nothing merges
                 silently.
               </span>
             </div>

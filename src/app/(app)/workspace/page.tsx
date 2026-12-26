@@ -424,8 +424,8 @@ export default function TodayWorkspacePage() {
         <aside className="v2-inspector" aria-label="Task quick inspector">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <p className="text-[12px] font-semibold uppercase tracking-wide text-[#526071]">
-                Quick inspector · v{inspectedTask.revision}
+              <p className="text-[12.5px] font-medium text-[#526071]">
+                Quick view · v{inspectedTask.revision}
               </p>
               <h2 className="mt-1 text-[18px] font-semibold text-[#151C2B]">
                 {inspectedTask.title}

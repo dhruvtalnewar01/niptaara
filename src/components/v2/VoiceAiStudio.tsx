@@ -5,10 +5,11 @@ import { useRouter } from "next/navigation";
 import {
   AlertCircle,
   ArrowRight,
+  ArrowUp,
+  ChevronDown,
   Loader2,
   Phone,
   PhoneOff,
-  Send,
   Square,
   Volume2,
   VolumeX,
@@ -36,10 +37,10 @@ const PERSONA_OPTIONS: ReadonlyArray<{
   id: VoiceAgentPersona;
   label: string;
 }> = [
-  { id: "assistant", label: "Task Assistant" },
-  { id: "interview_coach", label: "Interview Coach" },
-  { id: "customer_call", label: "Client / Call Practice" },
-  { id: "study_coach", label: "Study Starter" },
+  { id: "assistant", label: "Assistant" },
+  { id: "interview_coach", label: "Interview" },
+  { id: "customer_call", label: "Client call" },
+  { id: "study_coach", label: "Study" },
 ];
 
 // Real-time Voice Activity Detection (VAD) tuning
@@ -114,20 +115,17 @@ export interface VoiceAiStudioProps {
 }
 
 /**
- * Live Hands-Free Conversational Voice AI ("Talk to Niptaara")
- * Continuous duplex voice call with real-time Web Audio VAD, automatic
- * end-of-speech turn detection, barge-in interruption, Saaras v4 STT,
- * sarvam-105b-conversations, and Bulbul v4 Flash spoken replies.
+ * Minimal Live Voice Studio
+ * Connects to the hosted Voice Agent when configured in Assistant mode,
+ * with live duplex speech detection and typed fallback across all modes.
  */
 export function VoiceAiStudio({
-  defaultOpen = true,
   defaultPersona = "assistant",
 }: VoiceAiStudioProps) {
   const router = useRouter();
   const { languageCode } = useNiptaaraLanguage();
   const { setComposerDraft, capabilities } = useNiptaaraV2();
 
-  const [expanded, setExpanded] = useState(defaultOpen);
   const [persona, setPersona] = useState<VoiceAgentPersona>(defaultPersona);
   const [voiceLang, setVoiceLang] = useState<IndicLangCode>(languageCode);
   const [autoSpeak, setAutoSpeak] = useState(true);
@@ -140,13 +138,7 @@ export function VoiceAiStudio({
   >("idle");
   const [micLevel, setMicLevel] = useState(0);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [lastTimings, setLastTimings] = useState<{
-    sttMs: number;
-    llmMs: number;
-    ttsMs: number;
-  } | null>(null);
 
-  // Refs for smooth continuous duplex VAD loop without stale closures
   const callActiveRef = useRef(false);
   const phaseRef = useRef(phase);
   phaseRef.current = phase;
@@ -275,11 +267,7 @@ export function VoiceAiStudio({
 
       audio.onended = () => {
         stopAudioPlayback();
-        if (callActiveRef.current) {
-          setPhase("listening");
-        } else {
-          setPhase("idle");
-        }
+        setPhase(callActiveRef.current ? "listening" : "idle");
       };
       audio.onerror = () => {
         stopAudioPlayback();
@@ -343,20 +331,13 @@ export function VoiceAiStudio({
           userTranscript?: string;
           replyText?: string;
           audioBase64?: string | null;
-          timings?: {
-            sttLatencyMs: number;
-            llmLatencyMs: number;
-            ttsLatencyMs: number;
-            totalLatencyMs: number;
-          };
           error?: { message?: string };
         } | null;
 
         if (!res.ok) {
-          throw new Error(body?.error?.message ?? "Voice AI turn failed. Please retry.");
+          throw new Error(body?.error?.message ?? "Could not complete this turn. Please retry.");
         }
 
-        // Ignore silent/background-noise clips cleanly and return to live listening
         if (body?.noSpeech || !body?.replyText) {
           setPhase(callActiveRef.current ? "listening" : "idle");
           return;
@@ -378,13 +359,6 @@ export function VoiceAiStudio({
         ];
 
         setTurns((prev) => [...prev, ...nextTurns]);
-        if (body.timings) {
-          setLastTimings({
-            sttMs: body.timings.sttLatencyMs,
-            llmMs: body.timings.llmLatencyMs,
-            ttsMs: body.timings.ttsLatencyMs,
-          });
-        }
 
         if (autoSpeakRef.current && body.audioBase64) {
           await playBase64Reply(body.audioBase64);
@@ -461,7 +435,6 @@ export function VoiceAiStudio({
       return;
     }
 
-    // Hosted Sarvam Voice Agents path (same-origin broker, zero browser API keys, single mic owner)
     const hostedCfg = capabilities?.hostedVoiceAgentConfig;
     if (hostedCfg?.enabled && personaRef.current === "assistant") {
       try {
@@ -517,7 +490,7 @@ export function VoiceAiStudio({
               setPhase("thinking");
             } else if (nextState === sdk.AgentState.ERROR) {
               setErrorMsg(
-                "Hosted voice call disconnected unexpectedly. You can restart the call or type below."
+                "Live call disconnected unexpectedly. You can restart or type below."
               );
               endLiveCall();
             } else if (nextState === sdk.AgentState.IDLE) {
@@ -572,7 +545,7 @@ export function VoiceAiStudio({
         await agent.start();
         const connected = await agent.waitForConnect(15);
         if (!connected && callActiveRef.current) {
-          throw new Error("Could not connect to the hosted voice session within 15 seconds.");
+          throw new Error("Could not connect to the voice call right now.");
         }
         if (callActiveRef.current) {
           setPhase("listening");
@@ -583,11 +556,11 @@ export function VoiceAiStudio({
         const msg = err instanceof Error ? err.message : "";
         if (/notallowed|permission|denied/i.test(msg)) {
           setErrorMsg(
-            "Microphone permission was denied. Allow mic access for live voice calls, or type below."
+            "Microphone permission was denied. Allow mic access for voice calls, or type below."
           );
         } else {
           setErrorMsg(
-            msg || "Could not start the hosted voice call right now. Please retry or type below."
+            msg || "Could not start the voice call right now. Please retry or type below."
           );
         }
         return;
@@ -643,7 +616,6 @@ export function VoiceAiStudio({
 
         const currentPhase = phaseRef.current;
 
-        // Real-time Barge-In: if user starts speaking loudly while AI is talking, interrupt smoothly
         if (currentPhase === "speaking") {
           if (rms > BARGE_IN_RMS) {
             bargeInFramesRef.current += 1;
@@ -681,7 +653,7 @@ export function VoiceAiStudio({
     } catch {
       endLiveCall();
       setErrorMsg(
-        "Microphone permission was denied. Allow mic access for live voice calls, or type below."
+        "Microphone permission was denied. Allow mic access for voice calls, or type below."
       );
     }
   };
@@ -705,122 +677,79 @@ export function VoiceAiStudio({
     router.push("/assistant");
   };
 
-  const statusText =
+  const headlineText =
     phase === "listening"
-      ? "Listening live — just speak naturally..."
+      ? "Listening..."
       : phase === "capturing"
-        ? "Hearing you... pause when finished"
+        ? "Hearing you..."
         : phase === "thinking"
           ? "Thinking..."
           : phase === "speaking"
-            ? "Speaking — talk anytime to interrupt"
-            : "Ready for a live hands-free voice call";
+            ? "Speaking"
+            : "Talk it out";
+
+  const sublineText =
+    phase === "listening"
+      ? "Speak naturally. Pause when you finish a thought."
+      : phase === "capturing"
+        ? "Keep going. Niptaara replies as soon as you pause."
+        : phase === "thinking"
+          ? "Preparing a response..."
+          : phase === "speaking"
+            ? "Speak anytime to interrupt."
+            : "Start a live call to think aloud, practise a conversation, or sort out your day.";
+
+  const orbStateClasses = [
+    callActive ? "is-active" : "",
+    phase === "capturing" ? "is-capturing" : "",
+    phase === "speaking" ? "is-speaking" : "",
+    phase === "thinking" ? "is-thinking" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
 
   return (
     <section
-      aria-label="Live Conversational Voice AI"
-      className="v2-panel v2-accent-violet p-5 space-y-4"
+      aria-label="Live Voice Studio"
+      className="v2-voice-studio px-5 py-6 sm:px-8 sm:py-7 space-y-6"
     >
-      {/* Header Row */}
+      {/* Minimal Single-Row Top Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3.5">
-          <div
-            className={`v2-voice-orb-stage h-[68px] w-[68px] shrink-0 p-1 ${
-              phase === "capturing"
-                ? "is-listening"
-                : phase === "speaking" || phase === "listening"
-                  ? "is-speaking"
-                  : ""
-            }`}
-          >
-            <img
-              src="/assets/voice-ai-orb.webp"
-              alt="Niptaara Live Voice AI"
-              className="v2-voice-orb-img"
-            />
-          </div>
-
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="v2-section-title">Niptaara Live Voice AI</h2>
-              <span
-                className={`v2-badge ${
-                  callActive ? "v2-badge-action" : "v2-badge-success"
-                }`}
+        <div
+          className="v2-voice-segmented"
+          role="group"
+          aria-label="Conversation mode"
+        >
+          {PERSONA_OPTIONS.map((opt) => {
+            const active = persona === opt.id;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => {
+                  if (callActiveRef.current) {
+                    endLiveCall();
+                  }
+                  setPersona(opt.id);
+                }}
+                className={`v2-voice-seg-btn ${active ? "is-active" : ""}`}
               >
-                {callActive ? "Live Call Active" : "Hands-Free · Duplex Voice"}
-              </span>
-            </div>
-            <p className="mt-0.5 text-[13.5px] text-[#475569]">
-              Start a continuous voice conversation — no record-and-send buttons. Speak naturally,
-              interrupt anytime, and turn what you discuss into tasks.
-            </p>
-          </div>
+                {opt.label}
+              </button>
+            );
+          })}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setAutoSpeak((v) => !v)}
-            aria-pressed={autoSpeak}
-            className="v2-btn-secondary"
-          >
-            {autoSpeak ? (
-              <>
-                <Volume2 className="h-4 w-4 text-[#059669]" />
-                <span>Voice reply on</span>
-              </>
-            ) : (
-              <>
-                <VolumeX className="h-4 w-4 text-[#475569]" />
-                <span>Muted</span>
-              </>
-            )}
-          </button>
-          <button
-            type="button"
-            onClick={() => setExpanded((v) => !v)}
-            className="v2-btn-secondary"
-          >
-            {expanded ? "Collapse" : "Open Live Voice"}
-          </button>
-        </div>
-      </div>
-
-      {expanded && (
-        <div className="space-y-4 pt-2 border-t border-[#E2E8F0]">
-          {/* Mode & Language Controls */}
-          <div className="flex flex-wrap items-center justify-between gap-2.5">
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Voice AI mode">
-              {PERSONA_OPTIONS.map((opt) => {
-                const active = persona === opt.id;
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => {
-                      if (callActiveRef.current) {
-                        endLiveCall();
-                      }
-                      setPersona(opt.id);
-                    }}
-                    className={`min-h-[38px] rounded-[10px] border px-3 text-[13px] font-semibold transition-all ${
-                      active
-                        ? "border-[#2563EB] bg-[#EFF6FF] text-[#1D4ED8] shadow-xs"
-                        : "border-[#E2E8F0] bg-white/80 text-[#475569] hover:border-[#CBD5E1] hover:text-[#0F172A]"
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                );
-              })}
-            </div>
-
+        <div className="flex items-center gap-2">
+          <div className="relative flex items-center">
+            <label htmlFor="voice-studio-lang" className="sr-only">
+              Voice conversation language
+            </label>
             <select
-              aria-label="Voice AI conversation language"
+              id="voice-studio-lang"
               value={voiceLang}
               onChange={(e) => setVoiceLang(e.target.value as IndicLangCode)}
-              className="v2-input min-h-[38px] py-1 text-[13px]"
+              className="min-h-[38px] appearance-none rounded-full border border-[#0F172A]/10 bg-white/85 pl-3.5 pr-8 text-[13px] font-medium text-[#0F172A] shadow-xs transition-colors hover:border-[#2563EB]/30 cursor-pointer"
             >
               {INDIC_LANGUAGES.map((l) => (
                 <option key={l.code} value={l.code}>
@@ -828,195 +757,217 @@ export function VoiceAiStudio({
                 </option>
               ))}
             </select>
+            <ChevronDown
+              className="pointer-events-none absolute right-2.5 h-3.5 w-3.5 text-[#64748B]"
+              aria-hidden="true"
+            />
           </div>
 
-          {/* Live Voice Stage + Conversation Stream */}
-          <div className="grid gap-4 md:grid-cols-[192px_minmax(0,1fr)] items-center">
-            <div className="flex flex-col items-center gap-2.5">
-              <div
-                className={`v2-voice-orb-stage h-[160px] w-[160px] p-1.5 ${
-                  phase === "capturing"
-                    ? "is-listening"
-                    : phase === "speaking" || phase === "listening"
-                      ? "is-speaking"
-                      : ""
-                }`}
-                style={{
-                  transform:
-                    callActive && micLevel > 0.08
-                      ? `scale(${(1 + micLevel * 0.075).toFixed(3)})`
-                      : undefined,
-                }}
-              >
-                <img
-                  src="/assets/voice-ai-orb.webp"
-                  alt="Live Voice AI animation"
-                  className="v2-voice-orb-img"
-                />
-              </div>
+          <button
+            type="button"
+            onClick={() => setAutoSpeak((v) => !v)}
+            aria-pressed={autoSpeak}
+            aria-label={autoSpeak ? "Mute spoken replies" : "Unmute spoken replies"}
+            title={autoSpeak ? "Voice reply on" : "Voice reply muted"}
+            className="inline-flex h-[38px] w-[38px] items-center justify-center rounded-full border border-[#0F172A]/10 bg-white/85 text-[#0F172A] shadow-xs transition-all hover:border-[#2563EB]/30 hover:scale-105 cursor-pointer"
+          >
+            {autoSpeak ? (
+              <Volume2 className="h-4 w-4 text-[#059669]" />
+            ) : (
+              <VolumeX className="h-4 w-4 text-[#64748B]" />
+            )}
+          </button>
+        </div>
+      </div>
 
-              <p className="text-center text-[12px] font-medium text-[#475569] min-h-[32px]">
-                {statusText}
-              </p>
+      {/* Centered Ultra-Realistic Floating Orb Stage */}
+      <div className="flex flex-col items-center text-center pt-1 pb-2">
+        <button
+          type="button"
+          onClick={() => {
+            if (callActive) {
+              endLiveCall();
+            } else if (phase !== "thinking") {
+              void startLiveCall();
+            }
+          }}
+          aria-label={callActive ? "End live call" : "Start live call"}
+          className={`v2-voice-orb-hero ${orbStateClasses}`}
+        >
+          <span className="v2-voice-orb-aura" aria-hidden="true" />
+          <span className="v2-voice-ring v2-voice-ring-1" aria-hidden="true" />
+          <span className="v2-voice-ring v2-voice-ring-2" aria-hidden="true" />
+          <span
+            className="v2-voice-orb-core"
+            style={{
+              transform:
+                callActive && micLevel > 0.06
+                  ? `scale(${(1 + micLevel * 0.095).toFixed(3)})`
+                  : undefined,
+            }}
+          >
+            <img
+              src="/assets/voice-ai-orb.webp"
+              alt="Niptaara voice sphere"
+              className="v2-voice-orb-img"
+            />
+          </span>
+        </button>
 
-              {!callActive ? (
+        <h2 className="mt-2 text-[22px] font-semibold tracking-[-0.02em] text-[#0F172A]">
+          {headlineText}
+        </h2>
+        <p className="mt-1 max-w-[440px] text-[13.5px] leading-relaxed text-[#64748B]">
+          {sublineText}
+        </p>
+
+        <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+          {!callActive ? (
+            <button
+              type="button"
+              disabled={phase === "thinking"}
+              onClick={() => void startLiveCall()}
+              className="v2-btn-primary rounded-full px-7 min-h-[46px]"
+            >
+              {phase === "thinking" ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span>Connecting...</span>
+                </>
+              ) : (
+                <>
+                  <Phone className="h-4 w-4" />
+                  <span>Start Live Call</span>
+                </>
+              )}
+            </button>
+          ) : (
+            <>
+              {phase === "speaking" && (
                 <button
                   type="button"
-                  disabled={phase === "thinking"}
-                  onClick={() => void startLiveCall()}
-                  className="v2-btn-primary w-full"
+                  onClick={() => {
+                    if (hostedAudioRef.current) {
+                      hostedAudioRef.current.interrupt();
+                    } else {
+                      stopAudioPlayback();
+                    }
+                    setPhase("listening");
+                  }}
+                  className="v2-btn-secondary rounded-full px-5 min-h-[46px]"
                 >
-                  {phase === "thinking" ? (
-                    <>
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      <span>Replying...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Phone className="h-4 w-4" />
-                      <span>Start Live Call</span>
-                    </>
-                  )}
+                  <Square className="h-3.5 w-3.5 text-[#E11D48]" />
+                  <span>Interrupt</span>
                 </button>
-              ) : (
-                <div className="flex flex-col gap-1.5 w-full">
-                  {phase === "speaking" && (
+              )}
+              <button
+                type="button"
+                onClick={endLiveCall}
+                className="v2-btn-danger rounded-full px-6 min-h-[46px]"
+              >
+                <PhoneOff className="h-4 w-4" />
+                <span>End Live Call</span>
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+
+      {/* Progressive Conversation Transcript (Appears cleanly once you speak or type) */}
+      {turns.length > 0 && (
+        <div className="mx-auto w-full max-w-[680px] space-y-3 pt-2 border-t border-[#0F172A]/6">
+          <div className="max-h-[240px] overflow-y-auto space-y-2.5 pr-1">
+            {turns.map((item) => (
+              <div
+                key={item.id}
+                className={`rounded-[16px] px-4 py-2.5 text-[13.5px] leading-relaxed ${
+                  item.role === "user"
+                    ? "ml-10 bg-[#EFF6FF]/90 text-[#0F172A] border border-[#BFDBFE]/70"
+                    : "mr-10 bg-white/90 text-[#0F172A] border border-[#0F172A]/8"
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2 mb-0.5 text-[11.5px] font-medium text-[#64748B]">
+                  <span>{item.role === "user" ? "You" : "Niptaara"}</span>
+                  {item.audioBase64 && (
                     <button
                       type="button"
-                      onClick={() => {
-                        if (hostedAudioRef.current) {
-                          hostedAudioRef.current.interrupt();
-                        } else {
-                          stopAudioPlayback();
-                        }
-                        setPhase("listening");
-                      }}
-                      className="v2-btn-secondary w-full"
+                      onClick={() => void playBase64Reply(item.audioBase64!)}
+                      className="inline-flex items-center gap-1 text-[#1D4ED8] hover:underline cursor-pointer"
                     >
-                      <Square className="h-3.5 w-3.5 text-[#E11D48]" />
-                      <span>Interrupt</span>
+                      <Volume2 className="h-3.5 w-3.5" />
+                      <span>Replay</span>
                     </button>
                   )}
-                  <button
-                    type="button"
-                    onClick={endLiveCall}
-                    className="v2-btn-danger w-full"
-                  >
-                    <PhoneOff className="h-4 w-4" />
-                    <span>End Live Call</span>
-                  </button>
                 </div>
-              )}
-            </div>
-
-            {/* Live Conversation Feed + Text Turn Fallback */}
-            <div className="space-y-3 min-w-0">
-              <div className="max-h-[240px] min-h-[140px] overflow-y-auto rounded-[14px] border border-[#E2E8F0] bg-white/85 p-3.5 space-y-2.5">
-                {turns.length === 0 ? (
-                  <p className="text-[13.5px] text-[#475569] leading-relaxed">
-                    Click <strong>Start Live Call</strong> and just talk — Niptaara detects when
-                    you start and finish speaking automatically, answers aloud with Sarvam
-                    Conversational AI + Bulbul v4, and keeps listening for your next reply.
-                  </p>
-                ) : (
-                  turns.map((item) => (
-                    <div
-                      key={item.id}
-                      className={`rounded-[12px] px-3.5 py-2.5 text-[13.5px] leading-relaxed ${
-                        item.role === "user"
-                          ? "ml-6 bg-[#EFF6FF] text-[#0F172A] border border-[#BFDBFE]"
-                          : "mr-6 bg-[#F8FAFC] text-[#0F172A] border border-[#E2E8F0]"
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-2 mb-0.5 text-[11.5px] font-semibold text-[#475569]">
-                        <span>{item.role === "user" ? "You" : "Niptaara Voice AI"}</span>
-                        {item.audioBase64 && (
-                          <button
-                            type="button"
-                            onClick={() => void playBase64Reply(item.audioBase64!)}
-                            className="inline-flex items-center gap-1 text-[#1D4ED8] hover:underline"
-                          >
-                            <Volume2 className="h-3.5 w-3.5" />
-                            <span>Replay</span>
-                          </button>
-                        )}
-                      </div>
-                      <p>{item.text}</p>
-                    </div>
-                  ))
-                )}
-                <div ref={transcriptEndRef} />
+                <p>{item.text}</p>
               </div>
-
-              <form onSubmit={handleSendText} className="flex gap-2">
-                <label htmlFor="voice-ai-text-turn" className="sr-only">
-                  Message Niptaara Voice AI
-                </label>
-                <input
-                  id="voice-ai-text-turn"
-                  type="text"
-                  value={textInput}
-                  onChange={(e) => setTextInput(e.target.value)}
-                  placeholder="Or type a message anytime..."
-                  className="v2-input flex-1 text-[14px]"
-                />
-                <button
-                  type="submit"
-                  disabled={phase === "thinking" || !textInput.trim()}
-                  className="v2-btn-secondary"
-                >
-                  <Send className="h-4 w-4 text-[#1D4ED8]" />
-                  <span>Send</span>
-                </button>
-              </form>
-
-              {turns.length > 0 && (
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                  <div className="text-[12px] text-[#475569]">
-                    {lastTimings && (
-                      <span>
-                        Turn latency: {lastTimings.sttMs > 0 ? `STT ${lastTimings.sttMs}ms · ` : ""}
-                        AI {lastTimings.llmMs}ms
-                        {lastTimings.ttsMs > 0 ? ` · Voice ${lastTimings.ttsMs}ms` : ""}
-                      </span>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        stopAudioPlayback();
-                        setTurns([]);
-                        setLastTimings(null);
-                      }}
-                      className="inline-flex min-h-[36px] items-center gap-1 rounded-[10px] px-2.5 text-[12.5px] font-medium text-[#475569] hover:bg-[#F1F5F9]"
-                    >
-                      <X className="h-3.5 w-3.5" />
-                      <span>Clear</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleConvertToTasks}
-                      className="v2-btn-primary"
-                    >
-                      <span>Turn into tasks</span>
-                      <ArrowRight className="h-4 w-4" />
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
+            ))}
+            <div ref={transcriptEndRef} />
           </div>
 
-          {errorMsg && (
-            <div
-              role="alert"
-              className="flex items-center gap-2 rounded-[12px] border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2.5 text-[13px] text-[#B91C1C]"
+          <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => {
+                stopAudioPlayback();
+                setTurns([]);
+              }}
+              className="inline-flex min-h-[38px] items-center gap-1 rounded-full px-3 text-[12.5px] font-medium text-[#64748B] hover:bg-[#0F172A]/5 hover:text-[#0F172A] cursor-pointer"
             >
-              <AlertCircle className="h-4 w-4 shrink-0" />
-              <span>{errorMsg}</span>
-            </div>
-          )}
+              <X className="h-3.5 w-3.5" />
+              <span>Clear</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleConvertToTasks}
+              className="v2-btn-primary rounded-full px-5 min-h-[40px] text-[13.5px]"
+            >
+              <span>Turn into tasks</span>
+              <ArrowRight className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Minimal Floating Glass Message Bar */}
+      <form
+        onSubmit={handleSendText}
+        className="mx-auto w-full max-w-[600px]"
+      >
+        <div className="v2-voice-input-pill">
+          <label htmlFor="voice-ai-text-turn" className="sr-only">
+            Message Niptaara
+          </label>
+          <input
+            id="voice-ai-text-turn"
+            type="text"
+            value={textInput}
+            onChange={(e) => setTextInput(e.target.value)}
+            placeholder="Or type what is on your mind..."
+            className="w-full border-0 bg-transparent text-[14px] text-[#0F172A] placeholder:text-[#64748B] focus:outline-none"
+          />
+          <button
+            type="submit"
+            disabled={phase === "thinking" || !textInput.trim()}
+            aria-label="Send message"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#1D4ED8] text-white transition-all hover:bg-[#1E40AF] hover:scale-105 disabled:opacity-40 disabled:hover:scale-100 cursor-pointer"
+          >
+            {phase === "thinking" ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <ArrowUp className="h-4 w-4" />
+            )}
+          </button>
+        </div>
+      </form>
+
+      {errorMsg && (
+        <div
+          role="alert"
+          className="mx-auto flex w-full max-w-[600px] items-center gap-2 rounded-[14px] border border-[#FECACA] bg-[#FEF2F2] px-4 py-2.5 text-[13px] text-[#B91C1C]"
+        >
+          <AlertCircle className="h-4 w-4 shrink-0" />
+          <span>{errorMsg}</span>
         </div>
       )}
     </section>

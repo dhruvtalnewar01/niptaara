@@ -55,7 +55,7 @@ const EXAMPLE_PROMPTS: readonly ExamplePrompt[] = [
     label: "Investigate a broadband bill",
     subtitle: "Check line charges, draft complaint & track reply",
     tagColor: "bg-[#D97706]",
-    text: "Check my Airtel broadband bill total ₹4,299 — I want to dispute ₹2,400 roaming and ₹244.07 add-on charges.",
+    text: "Check my Airtel broadband bill total ₹4,299. I want to dispute ₹2,400 roaming and ₹244.07 add-on charges.",
   },
   {
     id: "j5-rehearsal",
@@ -162,11 +162,11 @@ export function TaskComposer({
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h1 className="v2-page-title">{t(languageCode, "composerHeading")}</h1>
           <span
-            className="v2-badge v2-badge-action"
+            className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[#64748B]"
             title={
               isPrivateSpace
-                ? "New captures start private in your Personal space."
-                : `Captures start private in Personal; you choose what to share to ${activeSpace.name}.`
+                ? "New notes start private in your Personal space."
+                : `Notes start private in Personal. You choose what to share to ${activeSpace.name}.`
             }
           >
             {isPrivateSpace ? (
@@ -174,7 +174,7 @@ export function TaskComposer({
             ) : (
               <Users className="h-3.5 w-3.5" />
             )}
-            <span>{t(languageCode, "privateBadge")} · Personal</span>
+            <span>{t(languageCode, "privateBadge")}</span>
           </span>
         </div>
       )}
@@ -206,7 +206,7 @@ export function TaskComposer({
           </div>
           <div className="flex items-center gap-3">
             <span className="text-[12px] text-[#475569]">
-              Sent to Sarvam Document AI only when you run extraction.
+              Read only when you run extraction.
             </span>
             <button
               type="button"

@@ -112,7 +112,7 @@ export default function AssistantSplitPage() {
         const body = (await res.json().catch(() => null)) as {
           error?: { message?: string };
         } | null;
-        throw new Error(body?.error?.message ?? "Sarvam 105B split unavailable.");
+        throw new Error(body?.error?.message ?? "Live refinement is currently unavailable.");
       }
       const data = (await res.json()) as InterpretCaptureResult;
       const withSelection = data.proposals.map((p) => ({ ...p, selected: true }));
@@ -280,12 +280,8 @@ export default function AssistantSplitPage() {
             <span>Back to Today</span>
           </Link>
           {result && (
-            <span className="v2-badge v2-badge-neutral">
-              {result.usedProvider === "sarvam-105b"
-                ? "Interpreted via Sarvam 105B"
-                : "Deterministic local split"}
-              {" · "}
-              Anchored {result.referenceDateIso} ({result.timeZone})
+            <span className="text-[12.5px] font-medium text-[#526071]">
+              Dates anchored to {result.referenceDateIso} ({result.timeZone})
             </span>
           )}
         </div>
@@ -340,7 +336,7 @@ export default function AssistantSplitPage() {
                     ) : (
                       <Sparkles className="h-4 w-4 text-[#1749C6]" />
                     )}
-                    <span>Refine with Sarvam 105B</span>
+                    <span>Refine split</span>
                   </button>
                 )}
               </div>
@@ -348,8 +344,8 @@ export default function AssistantSplitPage() {
 
             {/* Original Capture with Live Span Highlight */}
             <div className="v2-panel-muted p-4 text-[14px] text-[#151C2B]">
-              <p className="mb-1 text-[12px] font-semibold uppercase tracking-wide text-[#526071]">
-                Original capture (hover a task to see its source words)
+              <p className="mb-1 text-[12.5px] font-medium text-[#526071]">
+                Original note (hover a task to see its source words)
               </p>
               <p className="leading-relaxed">{renderedSourceWithHighlight}</p>
             </div>

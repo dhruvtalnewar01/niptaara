@@ -195,7 +195,7 @@ export function buildStudyMarkdownArtifact(
   nowIso: string = new Date().toISOString()
 ): TaskArtifact {
   const lines: string[] = [
-    `# ${data.topic} — ${data.targetCount}-${data.format === "slides" ? "Slide" : "Part"} Working Outline`,
+    `# ${data.topic}: ${data.targetCount}-${data.format === "slides" ? "Slide" : "Part"} Working Outline`,
     "",
     `**First 5-minute action:** ${data.firstTinyAction}`,
     `**First step confirmed by learner:** ${data.firstStepConfirmed ? "Yes" : "In progress"}`,
@@ -219,7 +219,7 @@ export function buildStudyMarkdownArtifact(
   lines.push(
     data.learnerNotes.trim()
       ? data.learnerNotes.trim()
-      : "_(No personal notes saved yet — write one neighbourhood example to begin.)_"
+      : "_(No personal notes saved yet. Write one concrete example to begin.)_"
   );
 
   const contentMarkdown = lines.join("\n");
@@ -232,7 +232,7 @@ export function buildStudyMarkdownArtifact(
     taskId: task.id,
     revision: task.revision,
     kind: "study_outline",
-    title: `${data.topic} — Working Outline`,
+    title: `${data.topic}: Working Outline`,
     contentMarkdown,
     contentDigest: computeContentDigest(contentMarkdown),
     language: task.outputLanguage,
@@ -324,20 +324,20 @@ function craftGroundedImprovement(
   for (const pattern of fillerPatterns) {
     const match = pattern.rx.exec(trimmed);
     if (match?.[0]) {
-      return `You said "${match[0]}" — ${pattern.advice}.`;
+      return `You said "${match[0]}": ${pattern.advice}.`;
     }
   }
 
   // 2. Very brief answer (< 8 words): quote their words and ask for one concrete detail
   if (words.length < 8) {
-    return `You started with "${trimmed}" — add one specific fact, example, or date right after it so the listener has context.`;
+    return `You started with "${trimmed}". Add one specific fact, example, or date right after it so the listener has context.`;
   }
 
   // 3. Long single-breath response (> 42 words without sentence break)
   const sentenceCount = trimmed.split(/[.!?।]+/).filter((s) => s.trim().length > 0).length;
   if (words.length > 42 && sentenceCount <= 1) {
     const leadSnippet = words.slice(0, 7).join(" ");
-    return `Your point starting "${leadSnippet}..." runs ${words.length} words without a pause — split it into two short sentences before your main ask.`;
+    return `Your point starting "${leadSnippet}..." runs ${words.length} words without a pause. Split it into two short sentences before your main ask.`;
   }
 
   // 4. Check for concrete outcome / metric / timeline depending on scenario & turn
@@ -431,7 +431,7 @@ export function buildRehearsalArtifact(
   const lines: string[] = [
     `# Rehearsal Summary (${data.scenario.replace(/_/g, " ")})`,
     "",
-    "_Practice note only — Niptaara never dials or messages a third party during rehearsal._",
+    "_Practice note only. Niptaara never dials or messages a third party during rehearsal._",
     "",
     `**Goal:** ${data.goal}`,
     `**Practice language:** ${data.practiceLanguage}`,
@@ -466,7 +466,7 @@ export function buildRehearsalArtifact(
     taskId: task.id,
     revision: task.revision,
     kind: "rehearsal_script",
-    title: `Rehearsal Notes — ${task.title}`,
+    title: `Rehearsal Notes: ${task.title}`,
     contentMarkdown,
     contentDigest: computeContentDigest(contentMarkdown),
     language: task.outputLanguage,
@@ -704,9 +704,9 @@ export function buildGeneralArtifact(
       data.availabilityQuestion?.trim() ||
       "Hello, could you share two available appointment slots this week?";
     contentMarkdown = [
-      `# ${task.title} — Call & Message Script`,
+      `# ${task.title}: Call & Message Script`,
       "",
-      "_Draft script only — no appointment or reservation has been booked._",
+      "_Draft script only. No appointment or reservation has been booked._",
       "",
       "## Availability Question",
       `> "${availabilityQ}"`,
@@ -723,9 +723,9 @@ export function buildGeneralArtifact(
   } else if (data.subKind === "job_application") {
     const suppliedExperience = data.backgroundNotes.trim();
     contentMarkdown = [
-      `# ${task.title} — Application Draft`,
+      `# ${task.title}: Application Draft`,
       "",
-      "_Prepared strictly from your supplied notes — no application has been submitted automatically._",
+      "_Prepared strictly from your supplied notes. No application has been submitted automatically._",
       "",
       "## Draft Cover Note",
       "",
@@ -768,7 +768,7 @@ export function buildGeneralArtifact(
     ].join("\n");
   } else {
     contentMarkdown = [
-      `# ${task.title} — Action Plan`,
+      `# ${task.title}: Action Plan`,
       "",
       `**Desired outcome:** ${data.desiredOutcome}`,
       `**Main obstacle:** ${data.mainObstacle}`,
@@ -786,7 +786,7 @@ export function buildGeneralArtifact(
     taskId: task.id,
     revision: task.revision,
     kind: "general_draft",
-    title: `${task.title} — Draft`,
+    title: `${task.title}: Draft`,
     contentMarkdown,
     contentDigest: computeContentDigest(contentMarkdown),
     language: task.outputLanguage,

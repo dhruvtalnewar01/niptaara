@@ -5,7 +5,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Activity,
-  BarChart3,
   BookOpen,
   CalendarClock,
   CheckSquare,
@@ -84,13 +83,6 @@ const RAIL_ITEMS: readonly NavItem[] = [
     icon: Settings,
     accentClass: "text-[#475569]",
     matchPrefix: ["/settings", "/auth"],
-  },
-  {
-    href: "/evals",
-    labelKey: "navBenchmarks",
-    icon: BarChart3,
-    accentClass: "text-[#1D4ED8]",
-    matchPrefix: ["/evals"],
   },
 ];
 

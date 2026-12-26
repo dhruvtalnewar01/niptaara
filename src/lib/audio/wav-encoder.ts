@@ -60,7 +60,7 @@ function trimEdgeSilence(samples: Float32Array): Float32Array {
     start += 1;
   }
   if (start >= samples.length) {
-    // Pure silence — keep first 0.5s so backend cleanly detects empty speech
+    // Pure silence: keep first 0.5s so backend cleanly detects empty speech
     return samples.subarray(0, Math.min(samples.length, TARGET_SAMPLE_RATE / 2));
   }
   while (end > start && Math.abs(samples[end]) < SILENCE_THRESHOLD) {

@@ -34,7 +34,6 @@ export function RehearsalWorkbench({
   task,
   canEdit,
   saving,
-  voiceAgentRelayEnabled,
   contentStudioDubbingEnabled,
   onSaveRehearsal,
   onAcceptSummary,
@@ -91,7 +90,7 @@ export function RehearsalWorkbench({
         throw new Error(body?.error?.message ?? "Dubbing request could not start.");
       }
       setDubStatusMsg(
-        `Sarvam Dubbing job ${body.job.jobId} status: ${body.job.status}. Captions remain downloadable below.`
+        `Localization job ${body.job.jobId} status: ${body.job.status}. Captions remain downloadable below.`
       );
     } catch (err) {
       setDubErrorMsg(err instanceof Error ? err.message : "Dubbing submission failed.");
@@ -147,15 +146,10 @@ export function RehearsalWorkbench({
               3-turn conversation rehearsal ({data.turns.length}/{data.maxTurns} turns)
             </h3>
             <p className="text-[13px] text-[#526071]">
-              Reply by voice or text — switching preserves every turn. Feedback cites your exact
-              words without judging accent or personality.
+              Reply by voice or text, and switch anytime without losing your progress. Feedback
+              cites your exact words without judging accent or personality.
             </p>
           </div>
-          <span className="v2-badge v2-badge-success">
-            {voiceAgentRelayEnabled
-              ? "Live Voice AI (S09 · Saaras + 105B + Bulbul)"
-              : "Saaras v4 voice + Bulbul v4 audio turns"}
-          </span>
         </div>
 
         <div className="grid gap-3 sm:grid-cols-3">
@@ -252,7 +246,7 @@ export function RehearsalWorkbench({
           <div className="flex items-start gap-2.5">
             <MessageSquare className="mt-0.5 h-5 w-5 shrink-0 text-[#1749C6]" />
             <div>
-              <p className="text-[12px] font-semibold uppercase tracking-wide text-[#1749C6]">
+              <p className="text-[12.5px] font-medium text-[#1D4ED8]">
                 Turn {data.turns.length + 1} of {data.maxTurns}
               </p>
               <p className="mt-0.5 text-[16px] font-semibold text-[#151C2B]">
@@ -384,7 +378,7 @@ export function RehearsalWorkbench({
           <div className="flex items-center gap-2">
             <Film className="h-4 w-4 text-[#526071]" />
             <h3 className="text-[15px] font-semibold text-[#151C2B]">
-              Content Studio — Captions &amp; Dubbing (S10)
+              Captions &amp; Audio Localization
             </h3>
           </div>
           <button
@@ -400,7 +394,7 @@ export function RehearsalWorkbench({
           <div className="space-y-3 pt-2 border-t border-[#E2E8F0]">
             <p className="text-[13px] text-[#475569]">
               {contentStudioDubbingEnabled
-                ? "Sarvam Dubbing (S10) is live for owned, consented clips up to 15 seconds (max 4.0 MB), alongside editable SRT captions."
+                ? "Localize your own short clips (up to 15 seconds, max 4.0 MB) alongside editable SRT captions."
                 : "Edit and export SRT captions locally right now."}
             </p>
             <label className="flex items-center gap-2 text-[13px] text-[#0F172A]">
@@ -480,7 +474,7 @@ export function RehearsalWorkbench({
                   ) : (
                     <Upload className="h-4 w-4" />
                   )}
-                  <span>{dubSubmitting ? "Starting dub..." : "Start Sarvam Dubbing"}</span>
+                  <span>{dubSubmitting ? "Localizing..." : "Localize clip"}</span>
                 </button>
               )}
               <button

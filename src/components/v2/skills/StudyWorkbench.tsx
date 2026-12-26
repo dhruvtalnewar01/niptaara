@@ -125,14 +125,14 @@ export function StudyWorkbench({
       <section className="v2-panel p-5 space-y-4" aria-label="First 5-minute action">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1">
-            <p className="text-[12px] font-semibold uppercase tracking-wide text-[#1749C6]">
+            <p className="text-[13px] font-medium text-[#1D4ED8]">
               Start here · 5-minute step
             </p>
             <h3 className="text-[20px] font-semibold text-[#151C2B]">
               {study.firstTinyAction}
             </h3>
             <p className="text-[13.5px] text-[#526071]">
-              Focus on one small concrete start. Reaching 00:00 will ask you to confirm — it
+              Focus on one small concrete start. Reaching 00:00 will ask you to confirm, and it
               never marks the assignment finished automatically.
             </p>
           </div>
@@ -280,7 +280,7 @@ export function StudyWorkbench({
       <section className="v2-panel p-5 space-y-3" aria-label="Editable outline">
         <div className="flex items-center justify-between">
           <h3 className="v2-section-title">
-            Editable {study.outlineItems.length}-slide outline — {study.topic}
+            Editable {study.outlineItems.length}-slide outline: {study.topic}
           </h3>
           <span className="text-[12.5px] text-[#526071]">
             Edit any heading or prompt directly

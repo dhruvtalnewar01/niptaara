@@ -694,9 +694,9 @@ function mapLegacyCaseToTask(
   const taskId = existingTaskId || `task_legacy_${legacyCase.id}`;
   const provider = legacyCase.extractedDoc?.providerName?.trim();
   const title = provider
-    ? `Bill check — ${provider}`
+    ? `Bill check: ${provider}`
     : legacyCase.sourceFileName.trim()
-      ? `Bill check — ${legacyCase.sourceFileName.trim()}`
+      ? `Bill check: ${legacyCase.sourceFileName.trim()}`
       : "Imported bill dispute";
 
   const billData: BillSkillData = {
@@ -789,9 +789,9 @@ function mapLegacyCaseToTask(
       language: legacyCase.languageCode,
       validationPassed: false,
       validationNotes: [
-        "Imported from Niptaara v1 — marked unverified until you re-review facts and amounts.",
+        "Imported from an earlier archive. Marked unverified until you re-review facts and amounts.",
         ...(legacyCase.status === "exported"
-          ? ["Legacy status was 'exported'; external delivery history is unknown in v2."]
+          ? ["Earlier status was 'exported'; external delivery history is unknown."]
           : []),
       ],
       reviewStatus: "pending",

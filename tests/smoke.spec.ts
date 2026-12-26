@@ -24,7 +24,6 @@ const ROUTES = [
   "/follow-ups",
   "/activity",
   "/settings",
-  "/evals",
 ] as const;
 
 function attachErrorCollectors(page: Page) {
@@ -148,12 +147,6 @@ for (const vp of VIEWPORTS) {
           await expect(
             page.getByRole("link", { name: /New capture/i }).first()
           ).toBeVisible();
-        }
-
-        if (route === "/evals") {
-          await expect(page.locator("h1").first()).toBeVisible();
-          await expect(page.getByText(/Sarvam AI Integration Ledger/i)).toBeVisible();
-          await expect(page.getByText(/Public read-only snapshot/i)).toBeVisible();
         }
 
         expect(consoleErrors, `Console errors on ${route}`).toEqual([]);

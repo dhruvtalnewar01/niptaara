@@ -41,7 +41,7 @@ export interface VoiceCaptureResult {
 
 export interface VoiceCaptureBarProps {
   locale?: IndicLangCode;
-  /** Current composer text — always preserved on permission refusal or audio failure */
+  /** Current composer text, always preserved on permission refusal or audio failure */
   currentText?: string;
   onTranscript: (transcript: string, meta: VoiceCaptureResult) => void;
   onAppendText?: (combinedText: string, meta: VoiceCaptureResult) => void;
@@ -243,8 +243,8 @@ export function VoiceCaptureBar({
       const useAsyncJob = approxDurationSec > MAX_SHORT_CAPTURE_SECONDS;
       setStatusMessage(
         useAsyncJob
-          ? "Uploading long audio note to Sarvam Dictate async job..."
-          : "Cleaning voice note with Sarvam Dictate..."
+          ? "Uploading long audio note..."
+          : "Processing your voice note..."
       );
 
       try {
@@ -286,7 +286,7 @@ export function VoiceCaptureBar({
           const transcriptOut = payload.cleanedText || payload.rawTranscript || "";
           if (payload.degraded) {
             setInfoNotice(
-              "Dictate returned raw ASR transcript so you can review numbers and names directly."
+              "Returned raw transcript so you can review numbers and names directly."
             );
           }
           deliverTranscript(transcriptOut, {
@@ -302,7 +302,7 @@ export function VoiceCaptureBar({
 
         if (payload.status === "failed" || !payload.jobId) {
           setErrorBanner(
-            payload.error || "Sarvam Dictate could not process this audio note."
+            payload.error || "Could not process this audio note."
           );
           return;
         }
@@ -369,14 +369,14 @@ export function VoiceCaptureBar({
 
           if (pollData.status === "failed") {
             setErrorBanner(
-              pollData.error || "Sarvam Dictate job failed. Typed text is untouched."
+              pollData.error || "Audio note processing failed. Your typed text is untouched."
             );
             return;
           }
         }
 
         setErrorBanner(
-          "Dictate job polling timed out. Your typed draft remains intact."
+          "Audio processing timed out. Your typed draft remains intact."
         );
       } catch (err) {
         if (err instanceof DOMException && err.name === "AbortError") {
@@ -386,7 +386,7 @@ export function VoiceCaptureBar({
         setErrorBanner(
           err instanceof Error
             ? err.message
-            : "Network error while contacting Sarvam Dictate."
+            : "Network error while processing audio."
         );
       } finally {
         setIsBusy(false);
@@ -456,7 +456,7 @@ export function VoiceCaptureBar({
       abortControllerRef.current = controller;
 
       try {
-        setStatusMessage("Transcribing with Saaras v4...");
+        setStatusMessage("Transcribing your voice...");
         const formData = new FormData();
         formData.append("audio", wavFile);
         formData.append("languageCode", "unknown");
@@ -634,7 +634,7 @@ export function VoiceCaptureBar({
 
         setErrorBanner(
           denied
-            ? "Microphone permission was declined. Your typed text is preserved—continue typing or allow microphone access to try again."
+            ? "Microphone permission was declined. Your typed text is preserved, so you can continue typing or allow microphone access to try again."
             : "Could not access a microphone. Your typed text is preserved."
         );
       }

@@ -994,7 +994,7 @@ export function V2WorkspaceProvider({ children }: { children: React.ReactNode })
           taskId: updated.id,
           revision: updated.revision,
           kind: "bill_letter",
-          title: input.billEmailSubject || `${updated.title} — Dispute Draft`,
+          title: input.billEmailSubject || `${updated.title}: Dispute Draft`,
           contentMarkdown: md,
           emailSubject: input.billEmailSubject,
           emailBody: input.billEmailBody,

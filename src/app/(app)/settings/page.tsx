@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { INDIC_LANGUAGES, type IndicLangCode } from "@/types/case";
 import { useNiptaaraLanguage } from "@/components/layout/LanguageContext";
-import { LOCALE_REVIEW_STATUS, t } from "@/lib/i18n/messages";
+import { t } from "@/lib/i18n/messages";
 import { useNiptaaraV2 } from "@/components/v2/V2WorkspaceProvider";
 
 export default function SettingsPage() {
@@ -21,7 +21,6 @@ export default function SettingsPage() {
     user,
     devicePersistence,
     toggleDevicePersistence,
-    capabilities,
     tasks,
     artifacts,
     reminders,
@@ -45,7 +44,7 @@ export default function SettingsPage() {
   const handleSavePreferences = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!authenticated) {
-      setStatusMsg("Interface language updated for this browser.");
+      setStatusMsg("Language preference updated for this browser.");
       return;
     }
     setSaving(true);
@@ -100,7 +99,7 @@ export default function SettingsPage() {
     a.download = `niptaara-export-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    setStatusMsg("Exported workspace JSON.");
+    setStatusMsg("Exported workspace backup.");
   };
 
   const handleDeleteData = async () => {
@@ -128,8 +127,7 @@ export default function SettingsPage() {
         <div>
           <h1 className="v2-page-title">{t(languageCode, "navSettings")}</h1>
           <p className="mt-1 text-[14px] text-[#526071]">
-            Manage language, quiet hours, local privacy storage, Sarvam connections, and data
-            export.
+            Manage language, quiet hours, local privacy storage, and data export.
           </p>
         </div>
 
@@ -175,8 +173,7 @@ export default function SettingsPage() {
                     Keep guest tasks on this device
                   </p>
                   <p className="text-[13px] text-[#526071]">
-                    Off by default (ephemeral memory). Turn on to persist private guest tasks in
-                    this browser&apos;s IndexedDB.
+                    Off by default. Turn on to keep your private guest tasks saved in this browser.
                   </p>
                 </div>
               </div>
@@ -293,87 +290,13 @@ export default function SettingsPage() {
           </form>
         </section>
 
-        {/* 11-Locale Review Transparency Table */}
-        <section className="v2-panel p-5 space-y-3" aria-label="Language review coverage">
-          <h2 className="v2-section-title">Indian language coverage (10 Indian languages + English)</h2>
-          <div className="overflow-x-auto rounded-[10px] border border-[#E2E6EC]">
-            <table className="w-full border-collapse text-[13.5px]">
-              <thead className="bg-[#F7F8FA] text-left text-[12px] text-[#526071]">
-                <tr>
-                  <th className="px-3 py-2">Language</th>
-                  <th className="px-3 py-2">Script</th>
-                  <th className="px-3 py-2">Audio</th>
-                  <th className="px-3 py-2">Notes</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#E2E6EC]">
-                {INDIC_LANGUAGES.map((lang) => {
-                  const meta = LOCALE_REVIEW_STATUS[lang.code];
-                  return (
-                    <tr key={lang.code}>
-                      <td className="px-3 py-2 font-medium text-[#151C2B]">
-                        {lang.nativeName} ({lang.englishName})
-                      </td>
-                      <td className="px-3 py-2 text-[#116344]">
-                        {meta?.scriptVerified ? "Verified" : "Draft"}
-                      </td>
-                      <td className="px-3 py-2 text-[#116344]">
-                        {meta?.audioVerified ? "Bulbul v4" : "Pending"}
-                      </td>
-                      <td className="px-3 py-2 text-[#526071]">{meta?.notes}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-        {/* Sarvam Capabilities Summary */}
-        {capabilities && (
-          <section className="v2-panel p-5 space-y-3" aria-label="Connected Sarvam capabilities">
-            <div className="flex items-center justify-between">
-              <h2 className="v2-section-title">Sarvam AI connections</h2>
-              <Link
-                href="/evals"
-                className="text-[13px] font-semibold text-[#1749C6] hover:underline"
-              >
-                Full evidence ledger
-              </Link>
-            </div>
-            <div className="grid gap-2.5 sm:grid-cols-2 text-[13px]">
-              {capabilities.integrations.map((entry) => (
-                <div
-                  key={entry.id}
-                  className="v2-glass-card flex items-center justify-between px-3.5 py-2.5"
-                >
-                  <span className="font-medium text-[#0F172A]">
-                    {entry.id} · {entry.name}
-                  </span>
-                  <span
-                    className={`v2-badge ${
-                      entry.status === "live_verified"
-                        ? "v2-badge-success"
-                        : "v2-badge-neutral"
-                    }`}
-                  >
-                    {entry.status === "live_verified"
-                      ? "Live verified"
-                      : entry.status.replace(/_/g, " ")}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
-
         {/* Export & Delete Data */}
         <section className="v2-panel p-5 space-y-3" aria-label="Data export and deletion">
           <h2 className="v2-section-title">Your data</h2>
           <div className="flex flex-wrap items-center gap-3">
             <button type="button" onClick={handleExportJson} className="v2-btn-secondary">
               <Download className="h-4 w-4" />
-              <span>Export workspace JSON</span>
+              <span>Export workspace backup</span>
             </button>
             <button
               type="button"

@@ -172,10 +172,10 @@ export function parseQuotePrompt(text: string): Partial<QuoteInputData> {
   const clientPatterns: readonly RegExp[] = [
     /\b([A-Z][a-zA-Z]+(?:\s+[A-Z][a-zA-Z]+)?)\s+ko\s+(?:quotation|quote)\b/i,
     /\b([A-Z][a-zA-Z]+)\s+ko\s+(?:quotation|quote)\b/i,
-    /\b(?:quotation|quote)\s+(?:for|to)\s+([A-Z][a-zA-Z]+(?:\s+[A-Z][a-zA-Z]+)?)(?=(?:\s+(?:for|on|at|with|—|-|:|₹|rs\.?|inr|\d)|[.,;:]|$))/i,
-    /\b(?:quotation|quote)\s+(?:for|to)\s+([A-Z][a-zA-Z]+)(?=(?:\s+(?:for|on|at|with|—|-|:|₹|rs\.?|inr|\d)|[.,;:]|$))/i,
-    /\b(?:quote|quotation)\s+([A-Z][a-zA-Z]+(?:\s+[A-Z][a-zA-Z]+)?)(?=(?:\s+(?:for|on|at|with|—|-|:|₹|rs\.?|inr|\d)|[.,;:]|$))/i,
-    /\b(?:quote|quotation)\s+([A-Z][a-zA-Z]+)(?=(?:\s+(?:for|on|at|with|—|-|:|₹|rs\.?|inr|\d)|[.,;:]|$))/i,
+    /\b(?:quotation|quote)\s+(?:for|to)\s+([A-Z][a-zA-Z]+(?:\s+[A-Z][a-zA-Z]+)?)(?=(?:\s+(?:for|on|at|with|\u2014|-|:|₹|rs\.?|inr|\d)|[.,;:]|$))/i,
+    /\b(?:quotation|quote)\s+(?:for|to)\s+([A-Z][a-zA-Z]+)(?=(?:\s+(?:for|on|at|with|\u2014|-|:|₹|rs\.?|inr|\d)|[.,;:]|$))/i,
+    /\b(?:quote|quotation)\s+([A-Z][a-zA-Z]+(?:\s+[A-Z][a-zA-Z]+)?)(?=(?:\s+(?:for|on|at|with|\u2014|-|:|₹|rs\.?|inr|\d)|[.,;:]|$))/i,
+    /\b(?:quote|quotation)\s+([A-Z][a-zA-Z]+)(?=(?:\s+(?:for|on|at|with|\u2014|-|:|₹|rs\.?|inr|\d)|[.,;:]|$))/i,
     /\b([A-Z][a-zA-Z]+)['’]s\s+(?:quotation|quote)\b/i,
   ];
 

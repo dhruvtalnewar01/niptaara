@@ -202,7 +202,7 @@ export function QuoteWorkbench({
           </div>
           <div>
             <label htmlFor="quote-client-email" className="block text-[13px] font-semibold text-[#151C2B]">
-              Client email (optional — never fabricated)
+              Client email (optional)
             </label>
             <input
               id="quote-client-email"
