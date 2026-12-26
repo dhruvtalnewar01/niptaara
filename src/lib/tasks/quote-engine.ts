@@ -331,12 +331,22 @@ export function parseQuotePrompt(text: string): Partial<QuoteInputData> {
   }
 
   let orderDiscountPaise = wholeOrderDiscountPaise;
+  let discountMode: QuoteInputData["discountMode"] = "fixed_order";
+  let discountValue: number | null = null;
   if (perUnitDiscountPaise > 0 && totalQtyHundredths > 0) {
     orderDiscountPaise += Math.round((totalQtyHundredths * perUnitDiscountPaise) / 100);
+    if (wholeOrderDiscountPaise === 0 && percentDiscount === null) {
+      discountMode = "per_unit";
+      discountValue = perUnitDiscountPaise;
+    }
   }
   if (percentDiscount !== null && subtotalPaise > 0) {
     const pctBasisPoints = Math.round(percentDiscount * 100);
     orderDiscountPaise += Math.round((subtotalPaise * pctBasisPoints) / 10_000);
+    if (wholeOrderDiscountPaise === 0 && perUnitDiscountPaise === 0) {
+      discountMode = "percent";
+      discountValue = percentDiscount;
+    }
   }
 
   // 6. Check explicit GST percentage if stated in prompt (e.g., "plus 18% GST")
@@ -356,6 +366,8 @@ export function parseQuotePrompt(text: string): Partial<QuoteInputData> {
     currency: "INR",
     items,
     orderDiscountPaise,
+    discountMode,
+    discountValue,
     taxMode,
     gstPercent,
   };
@@ -378,6 +390,7 @@ export function computeQuoteTotals(data: QuoteInputData): QuoteComputation {
   }
 
   let subtotalPaise = 0;
+  let totalQtyHundredths = 0;
 
   for (let idx = 0; idx < (data.items ?? []).length; idx += 1) {
     const item = data.items[idx];
@@ -403,6 +416,7 @@ export function computeQuoteTotals(data: QuoteInputData): QuoteComputation {
       validationErrors.push(`${label}: quantity supports at most 2 decimal places.`);
       continue;
     }
+    totalQtyHundredths += qtyHundredths;
 
     if (
       typeof item.unitRatePaise !== "number" ||
@@ -430,6 +444,27 @@ export function computeQuoteTotals(data: QuoteInputData): QuoteComputation {
 
   let discountPaise = 0;
   if (
+    data.discountMode === "percent" &&
+    typeof data.discountValue === "number" &&
+    Number.isFinite(data.discountValue) &&
+    data.discountValue >= 0 &&
+    data.discountValue <= 100
+  ) {
+    const pctBasisPoints = Math.round(data.discountValue * 100);
+    discountPaise = Math.round((subtotalPaise * pctBasisPoints) / 10_000);
+  } else if (
+    data.discountMode === "per_unit" &&
+    typeof data.discountValue === "number" &&
+    Number.isFinite(data.discountValue) &&
+    Number.isSafeInteger(data.discountValue) &&
+    data.discountValue >= 0
+  ) {
+    const dynamicDiscount = Math.round((totalQtyHundredths * data.discountValue) / 100);
+    if (dynamicDiscount > subtotalPaise) {
+      validationErrors.push("Order discount cannot exceed the subtotal.");
+    }
+    discountPaise = dynamicDiscount;
+  } else if (
     typeof data.orderDiscountPaise !== "number" ||
     !Number.isFinite(data.orderDiscountPaise) ||
     !Number.isSafeInteger(data.orderDiscountPaise) ||

@@ -1,5 +1,6 @@
 import type { SarvamAI } from "sarvamai";
 import { z } from "zod";
+import { recordSarvamRuntimeOutcome } from "@/lib/sarvam/ledger";
 import {
   createSarvamClient,
   extractJsonFromLlmText,
@@ -331,6 +332,7 @@ export async function interpretCaptureWithLiveModel(
     }
 
     await finalizeQuota(4, "settled");
+    recordSarvamRuntimeOutcome("S01", "live_ok");
 
     if (liveInterpretCache.size >= MAX_CACHE_ENTRIES) {
       const oldestKey = liveInterpretCache.keys().next().value;

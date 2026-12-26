@@ -332,7 +332,12 @@ export function QuoteWorkbench({
                 setDiscountInput(e.target.value);
                 const parsed = parseInrToPaise(e.target.value || "0");
                 if (parsed !== null) {
-                  setQuote((p) => ({ ...p, orderDiscountPaise: parsed }));
+                  setQuote((p) => ({
+                    ...p,
+                    orderDiscountPaise: parsed,
+                    discountMode: "fixed_order",
+                    discountValue: null,
+                  }));
                 }
               }}
               className="v2-input mt-1 w-full tabular-nums"

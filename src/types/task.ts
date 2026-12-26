@@ -178,6 +178,8 @@ export interface QuoteInputData {
   currency: "INR";
   items: QuoteLineItem[];
   orderDiscountPaise: number;
+  discountMode?: "fixed_order" | "percent" | "per_unit";
+  discountValue?: number | null;
   taxMode: "unspecified" | "confirmed_zero" | "gst_percent";
   gstPercent?: number | null;
   notes?: string;

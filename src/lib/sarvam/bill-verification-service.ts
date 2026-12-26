@@ -4,6 +4,7 @@ import { z } from "zod";
 import { verifyCrossModalDiscrepancies } from "@/lib/domain/diff-verifier";
 import { applyRoutingPolicy } from "@/lib/domain/routing-policy";
 import { searchRulesByEmbedding } from "@/lib/domain/vector-search";
+import { recordSarvamRuntimeOutcome } from "@/lib/sarvam/ledger";
 import {
   createSarvamClient,
   createSarvamOpenAIClient,
@@ -779,6 +780,19 @@ export async function verifyBillDisputePipeline(
       executionPacket = null;
       auditResult = null;
     }
+  }
+
+  if (retrievalRan && matchedRules.length > 0) {
+    recordSarvamRuntimeOutcome("S02", "live_ok");
+  }
+  if (prismRan) {
+    recordSarvamRuntimeOutcome("S03", "live_ok");
+  }
+  if (executeRan && executionPacket) {
+    recordSarvamRuntimeOutcome("S01", "live_ok");
+  }
+  if (auditRan && auditResult?.passed) {
+    recordSarvamRuntimeOutcome("S02", "live_ok");
   }
 
   const finalResult: BillVerificationPipelineResult = {

@@ -11,7 +11,10 @@
     "build:vectors": "tsx scripts/build-rule-vectors.ts",
     "eval:langs": "tsx evals/check-languages.ts",
     "eval:all": "tsx evals/run-evals.ts",
-    "test:e2e": "playwright test tests/smoke.spec.ts tests/v2-journeys.spec.ts"
+    "test:unit": "node scripts/verify-hero-lock.mjs && node --import tsx tests/domain-accuracy.test.ts && node --import tsx evals/bill-amounts.test.ts && node --import tsx tests/live-interpret.test.ts && node --import tsx tests/bill-verification.test.ts && node --import tsx tests/content-studio-dubbing.test.ts && node --import tsx tests/multilingual-accuracy.test.ts && node --import tsx tests/postgres-durability.test.ts",
+    "test:e2e": "playwright test tests/smoke.spec.ts tests/v2-journeys.spec.ts tests/cold-start.spec.ts",
+    "test:ci": "npm run lint && npm run typecheck && npm run test:unit && npm run eval:all",
+    "verify:live": "node --env-file=.env.local --import tsx scripts/verify-live-providers.ts"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.2",

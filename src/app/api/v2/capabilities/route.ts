@@ -3,6 +3,7 @@ import { INDIC_LANGUAGES } from "@/types/case";
 import type { CapabilitiesPayload, HostedVoiceAgentPublicConfig } from "@/types/task";
 import { getSarvamIntegrationLedger } from "@/lib/sarvam/ledger";
 import { buildApiErrorResponse, getSessionUser, makeRequestId } from "@/lib/server/auth";
+import { getStorageModeInfo } from "@/lib/server/store";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -73,7 +74,11 @@ export async function GET(req: Request) {
       integrations,
     };
 
-    return NextResponse.json({ ...payload, requestId });
+    const storage = getStorageModeInfo();
+    return NextResponse.json(
+      { ...payload, storageMode: storage.mode, durableStorage: storage.durable, requestId },
+      { headers: { "Cache-Control": "no-store, private" } }
+    );
   } catch (err) {
     return buildApiErrorResponse(err, requestId);
   }
