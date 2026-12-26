@@ -4,6 +4,16 @@ const MAX_MAILTO_LENGTH = 1800;
 const EMAIL_REGEX = /^[^\s<>@,;:"'\\]+@[^\s<>@,;:"'\\]+\.[^\s<>@,;:"'\\]+$/;
 const INLINE_EMAIL_SCAN_REGEX =
   /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
+const SYNTHETIC_OR_RESERVED_DOMAIN_REGEX =
+  /(?:^|\.)(?:example\.(?:com|in|org|net)|example|invalid|test|localhost|niptaara\.local)$/i;
+
+export function isVerifiedExternalEmail(email: string): boolean {
+  const cleaned = sanitizeHeaderValue(email).toLowerCase();
+  if (!EMAIL_REGEX.test(cleaned)) return false;
+  const domain = cleaned.split("@")[1] ?? "";
+  if (!domain || SYNTHETIC_OR_RESERVED_DOMAIN_REGEX.test(domain)) return false;
+  return true;
+}
 
 function sanitizeHeaderValue(raw: string): string {
   return raw
@@ -46,7 +56,7 @@ function resolveRecipientEmails(
   if (doc?.escalationEmails) {
     for (const candidate of doc.escalationEmails) {
       const cleaned = sanitizeHeaderValue(candidate);
-      if (EMAIL_REGEX.test(cleaned)) {
+      if (isVerifiedExternalEmail(cleaned)) {
         valid.add(cleaned);
       }
     }
@@ -56,7 +66,7 @@ function resolveRecipientEmails(
     const matches = packet.recipientGuidance.match(INLINE_EMAIL_SCAN_REGEX) ?? [];
     for (const m of matches) {
       const cleaned = sanitizeHeaderValue(m);
-      if (EMAIL_REGEX.test(cleaned)) {
+      if (isVerifiedExternalEmail(cleaned)) {
         valid.add(cleaned);
       }
     }
@@ -157,15 +167,45 @@ export function buildEmlContent(
   return `${headers.join("\r\n")}\r\n\r\n${bodyLines}`;
 }
 
+export interface IcsBuildOptions {
+  /** Stored local follow-up date in YYYY-MM-DD (prevents drift across IST midnight re-exports). */
+  followUpDateIso?: string | null;
+  /** Stable identifier seed (task ID or case ID) so re-exports keep an identical UID. */
+  stableUidSeed?: string | null;
+  /** Explicit DTSTAMP override for deterministic testing. */
+  nowOverride?: Date;
+}
+
+function addDaysToIsoDate(baseIso: string, addDays: number): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(baseIso.trim());
+  const dt = m
+    ? new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + addDays))
+    : new Date(Date.now() + addDays * 86_400_000);
+  const y = String(dt.getUTCFullYear()).padStart(4, "0");
+  const mo = String(dt.getUTCMonth() + 1).padStart(2, "0");
+  const d = String(dt.getUTCDate()).padStart(2, "0");
+  return `${y}-${mo}-${d}`;
+}
+
+export function getIstLocalDateIso(now: Date = new Date()): string {
+  const istMs = now.getTime() + 5.5 * 3600 * 1000;
+  const ist = new Date(istMs);
+  const y = String(ist.getUTCFullYear()).padStart(4, "0");
+  const m = String(ist.getUTCMonth() + 1).padStart(2, "0");
+  const d = String(ist.getUTCDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
 /**
  * Generates an RFC 5545 compliant .ics calendar reminder with CRLF line
- * endings and 75-octet folded lines for statutory follow-up tracking.
+ * endings, stable UID, and stored local date (10:00 AM IST = 04:30 UTC).
  */
 export function buildIcsContent(
   packet: ExecutionPacket,
-  doc: ExtractedDoc | null
+  doc: ExtractedDoc | null,
+  options: IcsBuildOptions = {}
 ): string {
-  const now = new Date();
+  const now = options.nowOverride ?? new Date();
   const positiveOffsets = packet.escalationSchedule
     .map((item) => item.dayOffset)
     .filter((offset) => Number.isFinite(offset) && offset > 0)
@@ -178,23 +218,25 @@ export function buildIcsContent(
       ? Math.round(rawFollowUpDays)
       : 7;
 
-  // Schedule reminder at 10:00 AM IST (04:30 UTC) on the follow-up date
+  const targetDateIso =
+    options.followUpDateIso && /^\d{4}-\d{2}-\d{2}$/.test(options.followUpDateIso.trim())
+      ? options.followUpDateIso.trim()
+      : addDaysToIsoDate(getIstLocalDateIso(now), followUpDays);
+
+  const [, yrStr, moStr, dayStr] = /^(\d{4})-(\d{2})-(\d{2})$/.exec(targetDateIso)!;
+  // Schedule reminder at 10:00 AM IST (04:30 UTC) on the explicit local date
   const startDate = new Date(
-    Date.UTC(
-      now.getUTCFullYear(),
-      now.getUTCMonth(),
-      now.getUTCDate() + followUpDays,
-      4,
-      30,
-      0
-    )
+    Date.UTC(Number(yrStr), Number(moStr) - 1, Number(dayStr), 4, 30, 0)
   );
   const endDate = new Date(startDate.getTime() + 30 * 60 * 1000);
 
   const provider = sanitizeHeaderValue(doc?.providerName || "Service Provider");
   const refNo = sanitizeHeaderValue(doc?.invoiceOrRefNo || "DISPUTE");
   const safeUidRef = refNo.replace(/[^A-Za-z0-9-]/g, "") || "CASE";
-  const uid = `niptaara-${safeUidRef}-${now.getTime()}@niptaara.local`;
+  const safeSeed = (options.stableUidSeed || safeUidRef)
+    .replace(/[^A-Za-z0-9-]/g, "")
+    .slice(0, 64) || "CASE";
+  const uid = `niptaara-${safeSeed}-${targetDateIso}@niptaara.local`;
 
   const summary =
     packet.icsMeta?.summary?.trim() ||

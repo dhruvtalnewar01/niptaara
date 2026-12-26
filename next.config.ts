@@ -12,6 +12,7 @@ const nextConfig: NextConfig = {
   },
   outputFileTracingIncludes: {
     "/api/sarvam/**/*": ["./data/**/*", "./evals/**/*"],
+    "/api/v2/**/*": ["./data/**/*", "./evals/**/*"],
     "/evals": ["./data/**/*"],
   },
   async headers() {

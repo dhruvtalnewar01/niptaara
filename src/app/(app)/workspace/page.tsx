@@ -1,1327 +1,488 @@
 "use client";
 
-import React, { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import React, { useMemo, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import {
-  Database,
-  FileSearch,
-  FolderKanban,
-  Loader2,
-  RotateCcw,
-  ShieldCheck,
+  ArrowRight,
+  Calendar,
+  CheckCircle2,
+  Clock,
+  FolderInput,
+  HardDrive,
+  Pin,
+  SlidersHorizontal,
+  X,
 } from "lucide-react";
+import type { TaskRecord } from "@/types/task";
 import { useNiptaaraLanguage } from "@/components/layout/LanguageContext";
-import { VoiceAiOrb } from "@/components/ui/VoiceAiOrb";
-import AuditLogPanel from "@/components/workspace/AuditLogPanel";
-import ExecutionPacketPanel from "@/components/workspace/ExecutionPacketPanel";
-import IntakePanel, {
-  SarvamErrorBanner,
-  parseSarvamHttpError,
-  type SarvamErrorState,
-} from "@/components/workspace/IntakePanel";
-import NativeAudioBrief from "@/components/workspace/NativeAudioBrief";
-import PrismGateCard from "@/components/workspace/PrismGateCard";
-import VerificationPanel, {
-  formatInrAmount,
-} from "@/components/workspace/VerificationPanel";
-import { verifyCrossModalDiscrepancies } from "@/lib/domain/diff-verifier";
-import { truncateAtSentenceBoundary } from "@/lib/sarvam/schemas";
-import { getCaseById, saveCase } from "@/lib/storage/case-store";
+import { t } from "@/lib/i18n/messages";
+import { useNiptaaraV2 } from "@/components/v2/V2WorkspaceProvider";
+import { TaskComposer } from "@/components/v2/TaskComposer";
+import { VoiceAiStudio } from "@/components/v2/VoiceAiStudio";
 import {
-  INDIC_LANGUAGES,
-  type AuditResult,
-  type DiscrepancyFlag,
-  type ExecutionPacket,
-  type ExtractedDoc,
-  type IndicLangCode,
-  type NativeBriefing,
-  type NiptaaraCaseRecord,
-  type StatutoryRuleMatch,
-} from "@/types/case";
+  formatShortDate,
+  OperatingModeLabel,
+  SkillBadge,
+  TaskStateBadge,
+} from "@/components/v2/TaskStatusBadge";
+import { getLocalDateIsoInZone } from "@/lib/tasks/splitter";
 
-function generateCaseUuid(): string {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-    return crypto.randomUUID();
-  }
-  return `case-${Date.now()}-${Math.random().toString(16).slice(2, 10)}`;
-}
-
-function createEmptyExtractedDoc(): ExtractedDoc {
-  return {
-    providerName: null,
-    documentType: "other",
-    accountOrPolicyId: null,
-    invoiceOrRefNo: null,
-    billedAmountInr: null,
-    dueDateIso: null,
-    billingPeriod: null,
-    customerName: null,
-    escalationEmails: [],
-    lineItems: [],
-    rawProvenancePages: [],
-  };
-}
-
-function applyClarificationsToDoc(
-  baseDoc: ExtractedDoc,
-  clarifications?: Record<string, string>
-): ExtractedDoc {
-  if (!clarifications) return baseDoc;
-  const next: ExtractedDoc = {
-    ...baseDoc,
-    escalationEmails: [...baseDoc.escalationEmails],
-    lineItems: [...baseDoc.lineItems],
-    rawProvenancePages: [...baseDoc.rawProvenancePages],
-  };
-
-  if (clarifications.providerName?.trim()) {
-    next.providerName = clarifications.providerName.trim();
-  }
-  if (clarifications.accountOrPolicyId?.trim()) {
-    next.accountOrPolicyId = clarifications.accountOrPolicyId.trim();
-  }
-  if (clarifications.invoiceOrRefNo?.trim()) {
-    next.invoiceOrRefNo = clarifications.invoiceOrRefNo.trim();
-  }
-  if (clarifications.billedAmountInr?.trim()) {
-    const num = Number(clarifications.billedAmountInr.replace(/,/g, ""));
-    if (Number.isFinite(num) && num > 0) {
-      next.billedAmountInr = num;
-    }
-  }
-  if (clarifications.dueDateIso?.trim()) {
-    next.dueDateIso = clarifications.dueDateIso.trim();
-  }
-  if (clarifications.escalationEmail?.trim()) {
-    const email = clarifications.escalationEmail.trim().toLowerCase();
-    if (!next.escalationEmails.includes(email)) {
-      next.escalationEmails = [email, ...next.escalationEmails];
-    }
-  }
-
-  return next;
-}
-
-function buildExecutiveSummaryEnglish(
-  doc: ExtractedDoc,
-  packet: ExecutionPacket,
-  rules: Array<{ authority: string; ruleId: string }>,
-  audit: AuditResult | null
-): string {
-  const provider = doc.providerName || "your service provider";
-  const amountText =
-    doc.billedAmountInr !== null
-      ? formatInrAmount(doc.billedAmountInr)
-      : "the disputed amount";
-  const refText = doc.invoiceOrRefNo
-    ? `reference ${doc.invoiceOrRefNo}`
-    : "your case record";
-  const topAuthority =
-    rules[0]?.authority === "CPA_2019"
-      ? "Consumer Protection Act 2019"
-      : rules[0]?.authority || "applicable Indian consumer regulations";
-  const recipient = packet.recipientGuidance || "the Nodal Grievance Officer";
-  const auditNote =
-    audit && !audit.passed
-      ? "Please review the flagged audit items carefully before sending."
-      : "All factual numbers and identifiers passed cross-model verification.";
-
-  return [
-    `Your escalation draft against ${provider} for ${amountText} under ${refText} is ready for ${recipient}.`,
-    `It cites ${topAuthority} statutory remedies and includes a follow-up reminder.`,
-    auditNote,
-  ]
-    .join(" ")
-    .slice(0, 950);
-}
-
-function WorkspaceWorkbench() {
-  const searchParams = useSearchParams();
-  const queryCaseId = searchParams.get("caseId");
-  const { languageCode } = useNiptaaraLanguage();
-
-  const [caseId, setCaseId] = useState<string>("");
-  const [createdAtIso, setCreatedAtIso] = useState<string>("");
-  const [caseStatus, setCaseStatus] =
-    useState<NiptaaraCaseRecord["status"]>("intake");
-  const [isLoadingSavedCase, setIsLoadingSavedCase] = useState(false);
-
-  // Stage inputs
-  const [extractedDoc, setExtractedDoc] = useState<ExtractedDoc | null>(null);
-  const [sourceFileName, setSourceFileName] = useState<string>("");
-  const [docByteSize, setDocByteSize] = useState<number | null>(null);
-  const [docPageCount, setDocPageCount] = useState<number | null>(null);
-  const [voiceTranscript, setVoiceTranscript] = useState<string>("");
-  const [detectedVoiceLanguage, setDetectedVoiceLanguage] = useState<
-    string | undefined
-  >(undefined);
-
-  // Pipeline outputs
-  const [hasExecutedGate, setHasExecutedGate] = useState(false);
-  const [discrepancyFlags, setDiscrepancyFlags] = useState<DiscrepancyFlag[]>(
-    []
+function TaskListRow({
+  task,
+  locale,
+  selected,
+  onInspect,
+  onQuickComplete,
+}: {
+  task: TaskRecord;
+  locale: ReturnType<typeof useNiptaaraLanguage>["languageCode"];
+  selected: boolean;
+  onInspect: (task: TaskRecord) => void;
+  onQuickComplete?: (task: TaskRecord) => void;
+}) {
+  const todayIso = getLocalDateIsoInZone(task.timeZone || "Asia/Kolkata");
+  const isOverdue = Boolean(
+    task.dueDate && task.dueDate < todayIso && task.state !== "completed"
   );
-  const [matchedRules, setMatchedRules] = useState<
-    NiptaaraCaseRecord["matchedRules"]
-  >([]);
-  const [prismResult, setPrismResult] =
-    useState<NiptaaraCaseRecord["prismResult"]>(null);
-  const [executionPacket, setExecutionPacket] =
-    useState<ExecutionPacket | null>(null);
-  const [auditResult, setAuditResult] = useState<AuditResult | null>(null);
-  const [nativeBriefing, setNativeBriefing] = useState<NativeBriefing | null>(
-    null
-  );
-  const [telemetryMs, setTelemetryMs] = useState<Record<string, number>>({});
-
-  // Loading & error states
-  const [isRunningGate, setIsRunningGate] = useState(false);
-  const [isGeneratingPacket, setIsGeneratingPacket] = useState(false);
-  const [isAuditing, setIsAuditing] = useState(false);
-  const [isLocalizing, setIsLocalizing] = useState(false);
-  const [isSynthesizingAudio, setIsSynthesizingAudio] = useState(false);
-  const [apiError, setApiError] = useState<SarvamErrorState | null>(null);
-  const [savedNotice, setSavedNotice] = useState<string>("");
-
-  const lastActionRef = useRef<(() => void) | null>(null);
-
-  const persistRecord = useCallback(
-    async (overrides: Partial<NiptaaraCaseRecord> & { id?: string }) => {
-      const id = overrides.id || caseId || generateCaseUuid();
-      const nowIso = new Date().toISOString();
-      const created = overrides.createdAtIso || createdAtIso || nowIso;
-
-      if (!caseId) setCaseId(id);
-      if (!createdAtIso) setCreatedAtIso(created);
-
-      const record: NiptaaraCaseRecord = {
-        id,
-        createdAtIso: created,
-        updatedAtIso: nowIso,
-        languageCode: overrides.languageCode ?? languageCode,
-        status: overrides.status ?? caseStatus,
-        sourceFileName:
-          overrides.sourceFileName ?? (sourceFileName || "Text / Voice Intake"),
-        extractedDoc:
-          overrides.extractedDoc !== undefined
-            ? overrides.extractedDoc
-            : extractedDoc,
-        voiceTranscript: overrides.voiceTranscript ?? voiceTranscript,
-        detectedVoiceLanguage:
-          overrides.detectedVoiceLanguage ?? detectedVoiceLanguage,
-        discrepancyFlags: overrides.discrepancyFlags ?? discrepancyFlags,
-        matchedRules: overrides.matchedRules ?? matchedRules,
-        prismResult:
-          overrides.prismResult !== undefined
-            ? overrides.prismResult
-            : prismResult,
-        executionPacket:
-          overrides.executionPacket !== undefined
-            ? overrides.executionPacket
-            : executionPacket,
-        auditResult:
-          overrides.auditResult !== undefined
-            ? overrides.auditResult
-            : auditResult,
-        nativeBriefing:
-          overrides.nativeBriefing !== undefined
-            ? overrides.nativeBriefing
-            : nativeBriefing,
-        telemetryMs: overrides.telemetryMs ?? telemetryMs,
-      };
-
-      await saveCase(record);
-      setSavedNotice("Saved locally");
-    },
-    [
-      auditResult,
-      caseId,
-      caseStatus,
-      createdAtIso,
-      detectedVoiceLanguage,
-      discrepancyFlags,
-      executionPacket,
-      extractedDoc,
-      languageCode,
-      matchedRules,
-      nativeBriefing,
-      prismResult,
-      sourceFileName,
-      telemetryMs,
-      voiceTranscript,
-    ]
-  );
-
-  // Restore saved case if ?caseId=... is supplied
-  useEffect(() => {
-    if (!queryCaseId) return;
-    let cancelled = false;
-    setIsLoadingSavedCase(true);
-    setApiError(null);
-
-    void getCaseById(queryCaseId)
-      .then((found) => {
-        if (cancelled) return;
-        if (!found) {
-          setApiError({
-            status: 404,
-            code: "CASE_NOT_FOUND",
-            message: `Saved case "${queryCaseId}" was not found in browser storage.`,
-            retryable: false,
-          });
-          return;
-        }
-        setCaseId(found.id);
-        setCreatedAtIso(found.createdAtIso);
-        setCaseStatus(found.status);
-        setSourceFileName(found.sourceFileName);
-        setExtractedDoc(found.extractedDoc);
-        setDocByteSize(null);
-        setDocPageCount(found.extractedDoc?.rawProvenancePages.length || null);
-        setVoiceTranscript(found.voiceTranscript);
-        setDetectedVoiceLanguage(found.detectedVoiceLanguage);
-        setDiscrepancyFlags(found.discrepancyFlags);
-        setMatchedRules(found.matchedRules);
-        setPrismResult(found.prismResult);
-        setExecutionPacket(found.executionPacket);
-        setAuditResult(found.auditResult);
-        setNativeBriefing(found.nativeBriefing);
-        setTelemetryMs(found.telemetryMs ?? {});
-        setHasExecutedGate(
-          Boolean(found.prismResult || found.matchedRules.length > 0)
-        );
-        setSavedNotice("Loaded from local ledger");
-      })
-      .finally(() => {
-        if (!cancelled) setIsLoadingSavedCase(false);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [queryCaseId]);
-
-  const handleResetWorkspace = () => {
-    setCaseId("");
-    setCreatedAtIso("");
-    setCaseStatus("intake");
-    setExtractedDoc(null);
-    setSourceFileName("");
-    setDocByteSize(null);
-    setDocPageCount(null);
-    setVoiceTranscript("");
-    setDetectedVoiceLanguage(undefined);
-    setHasExecutedGate(false);
-    setDiscrepancyFlags([]);
-    setMatchedRules([]);
-    setPrismResult(null);
-    setExecutionPacket(null);
-    setAuditResult(null);
-    setNativeBriefing(null);
-    setTelemetryMs({});
-    setApiError(null);
-    setSavedNotice("");
-    lastActionRef.current = null;
-  };
-
-  const handleDocumentExtracted = (payload: {
-    extracted: ExtractedDoc;
-    fileName: string;
-    byteSize: number;
-    pageCount: number | null;
-    latencyMs: number;
-  }) => {
-    const nextId = caseId || generateCaseUuid();
-    const nextCreated = createdAtIso || new Date().toISOString();
-    const nextTelemetry = { ...telemetryMs, docAi: payload.latencyMs };
-
-    setCaseId(nextId);
-    setCreatedAtIso(nextCreated);
-    setCaseStatus("intake");
-    setExtractedDoc(payload.extracted);
-    setSourceFileName(payload.fileName);
-    setDocByteSize(payload.byteSize);
-    setDocPageCount(payload.pageCount);
-    setTelemetryMs(nextTelemetry);
-    setHasExecutedGate(false);
-    setPrismResult(null);
-    setExecutionPacket(null);
-    setAuditResult(null);
-    setNativeBriefing(null);
-    setDiscrepancyFlags([]);
-    setMatchedRules([]);
-    setApiError(null);
-
-    void persistRecord({
-      id: nextId,
-      createdAtIso: nextCreated,
-      status: "intake",
-      sourceFileName: payload.fileName,
-      extractedDoc: payload.extracted,
-      discrepancyFlags: [],
-      matchedRules: [],
-      prismResult: null,
-      executionPacket: null,
-      auditResult: null,
-      nativeBriefing: null,
-      telemetryMs: nextTelemetry,
-    });
-  };
-
-  const handleClearDocument = () => {
-    setExtractedDoc(null);
-    setSourceFileName("");
-    setDocByteSize(null);
-    setDocPageCount(null);
-    setDiscrepancyFlags([]);
-    setHasExecutedGate(false);
-    setPrismResult(null);
-    setExecutionPacket(null);
-    setAuditResult(null);
-    setNativeBriefing(null);
-  };
-
-  const handleVoiceTranscribed = (payload: {
-    transcript: string;
-    detectedLanguage?: string;
-    latencyMs: number;
-    engine: "stt" | "dictate";
-  }) => {
-    const nextTranscript = voiceTranscript.trim()
-      ? `${voiceTranscript.trim()}\n${payload.transcript}`.trim()
-      : payload.transcript;
-    const nextTelemetry = { ...telemetryMs, voice: payload.latencyMs };
-
-    setVoiceTranscript(nextTranscript);
-    if (payload.detectedLanguage) {
-      setDetectedVoiceLanguage(payload.detectedLanguage);
-    }
-    setTelemetryMs(nextTelemetry);
-  };
-
-  const runStage4LocalizationAndTts = async (
-    doc: ExtractedDoc,
-    packet: ExecutionPacket,
-    rules: NiptaaraCaseRecord["matchedRules"],
-    audit: AuditResult | null,
-    targetLang: IndicLangCode,
-    baseTelemetry: Record<string, number>,
-    activeCaseId: string,
-    activeCreatedIso: string
-  ) => {
-    lastActionRef.current = () =>
-      void runStage4LocalizationAndTts(
-        doc,
-        packet,
-        rules,
-        audit,
-        targetLang,
-        baseTelemetry,
-        activeCaseId,
-        activeCreatedIso
-      );
-
-    setApiError(null);
-    setIsLocalizing(true);
-    setIsSynthesizingAudio(false);
-
-    try {
-      const englishSummary = buildExecutiveSummaryEnglish(
-        doc,
-        packet,
-        rules,
-        audit
-      );
-
-      const locRes = await fetch("/api/sarvam/localize", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          sourceText: englishSummary,
-          targetLanguage: targetLang,
-        }),
-      });
-
-      if (!locRes.ok) {
-        const errState = await parseSarvamHttpError(locRes);
-        setApiError(errState);
-        setIsLocalizing(false);
-        return;
-      }
-
-      const locJson = (await locRes.json()) as {
-        translatedText: string;
-        targetLanguage: IndicLangCode;
-        latencyMs: number;
-      };
-
-      const translatedText = (locJson.translatedText ?? "").trim();
-      const targetLangMeta = INDIC_LANGUAGES.find((l) => l.code === targetLang);
-      if (
-        !translatedText ||
-        (targetLang !== "en-IN" &&
-          targetLangMeta &&
-          !targetLangMeta.scriptRegex.test(translatedText))
-      ) {
-        setApiError({
-          status: 502,
-          code: "LOCALIZATION_INVALID_SCRIPT",
-          message: `Mayura returned empty or non-native output for ${targetLangMeta?.englishName ?? targetLang}. Retry this step before synthesizing audio.`,
-          retryable: true,
-        });
-        setIsLocalizing(false);
-        return;
-      }
-
-      const nextTelemetry1: Record<string, number> = {
-        ...baseTelemetry,
-        localize: locJson.latencyMs ?? 0,
-      };
-      const partialBriefing: NativeBriefing = {
-        languageCode: targetLang,
-        text: translatedText,
-        audioBase64: null,
-      };
-      setTelemetryMs(nextTelemetry1);
-      setNativeBriefing(partialBriefing);
-      setIsLocalizing(false);
-
-      await persistRecord({
-        id: activeCaseId,
-        createdAtIso: activeCreatedIso,
-        languageCode: targetLang,
-        status: "packet_ready",
-        extractedDoc: doc,
-        matchedRules: rules,
-        executionPacket: packet,
-        auditResult: audit,
-        nativeBriefing: partialBriefing,
-        telemetryMs: nextTelemetry1,
-      });
-
-      const ttsInputText = truncateAtSentenceBoundary(translatedText, 1800);
-      lastActionRef.current = () =>
-        void synthesizeAudioOnly(
-          doc,
-          packet,
-          rules,
-          audit,
-          targetLang,
-          translatedText,
-          nextTelemetry1,
-          activeCaseId,
-          activeCreatedIso
-        );
-
-      await synthesizeAudioOnly(
-        doc,
-        packet,
-        rules,
-        audit,
-        targetLang,
-        ttsInputText,
-        nextTelemetry1,
-        activeCaseId,
-        activeCreatedIso,
-        translatedText
-      );
-    } catch (err) {
-      setIsLocalizing(false);
-      setIsSynthesizingAudio(false);
-      setApiError({
-        status: 502,
-        code: "BRIEFING_ERROR",
-        message:
-          err instanceof Error
-            ? err.message
-            : "Failed to generate localized spoken briefing.",
-        retryable: true,
-      });
-    }
-  };
-
-  const synthesizeAudioOnly = async (
-    doc: ExtractedDoc,
-    packet: ExecutionPacket,
-    rules: NiptaaraCaseRecord["matchedRules"],
-    audit: AuditResult | null,
-    targetLang: IndicLangCode,
-    ttsInputText: string,
-    telemetryBeforeTts: Record<string, number>,
-    activeCaseId: string,
-    activeCreatedIso: string,
-    fullLocalizedText?: string
-  ) => {
-    setApiError(null);
-    setIsSynthesizingAudio(true);
-
-    try {
-      const cappedText = truncateAtSentenceBoundary(ttsInputText, 1800);
-      if (!cappedText) {
-        setApiError({
-          status: 400,
-          code: "EMPTY_NATIVE_SCRIPT",
-          message: "Localized briefing text is empty; skipping audio synthesis.",
-          retryable: false,
-        });
-        setIsSynthesizingAudio(false);
-        return;
-      }
-
-      const ttsRes = await fetch("/api/sarvam/tts", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          nativeText: cappedText,
-          languageCode: targetLang,
-        }),
-      });
-
-      if (!ttsRes.ok) {
-        const errState = await parseSarvamHttpError(ttsRes);
-        setApiError(errState);
-        setIsSynthesizingAudio(false);
-        return;
-      }
-
-      const ttsJson = (await ttsRes.json()) as {
-        audioBase64: string;
-        mimeType: string;
-        latencyMs: number;
-      };
-
-      const displayText = fullLocalizedText ?? cappedText;
-      const finalBriefing: NativeBriefing = {
-        languageCode: targetLang,
-        text: displayText,
-        audioBase64: ttsJson.audioBase64,
-      };
-      const finalTelemetry: Record<string, number> = {
-        ...telemetryBeforeTts,
-        tts: ttsJson.latencyMs ?? 0,
-      };
-
-      setNativeBriefing(finalBriefing);
-      setTelemetryMs(finalTelemetry);
-      setIsSynthesizingAudio(false);
-
-      await persistRecord({
-        id: activeCaseId,
-        createdAtIso: activeCreatedIso,
-        languageCode: targetLang,
-        status: "packet_ready",
-        extractedDoc: doc,
-        matchedRules: rules,
-        executionPacket: packet,
-        auditResult: audit,
-        nativeBriefing: finalBriefing,
-        telemetryMs: finalTelemetry,
-      });
-    } catch (err) {
-      setIsSynthesizingAudio(false);
-      setApiError({
-        status: 502,
-        code: "TTS_SYNTHESIS_ERROR",
-        message:
-          err instanceof Error
-            ? err.message
-            : "Failed to synthesize Bulbul v4 Flash spoken briefing.",
-        retryable: true,
-      });
-    }
-  };
-
-  const handleRunRiskGate = async () => {
-    lastActionRef.current = () => void handleRunRiskGate();
-    setApiError(null);
-    setIsRunningGate(true);
-
-    const activeCaseId = caseId || generateCaseUuid();
-    const activeCreatedIso = createdAtIso || new Date().toISOString();
-    setCaseId(activeCaseId);
-    setCreatedAtIso(activeCreatedIso);
-
-    const workingDoc = extractedDoc ?? createEmptyExtractedDoc();
-
-    try {
-      // 1. Deterministic cross-modal diff check
-      const flags = verifyCrossModalDiscrepancies(workingDoc, voiceTranscript);
-      setDiscrepancyFlags(flags);
-      setHasExecutedGate(true);
-
-      // 2. Statutory vector retrieval (embeddinggemma-2 + local cosine)
-      const queryParts = [
-        workingDoc.providerName ?? "",
-        workingDoc.documentType !== "other" ? workingDoc.documentType : "",
-        workingDoc.lineItems.map((i) => i.description).join(" "),
-        voiceTranscript.trim(),
-      ]
-        .filter(Boolean)
-        .join(" ")
-        .trim();
-
-      const queryText =
-        queryParts.length >= 2
-          ? queryParts.slice(0, 7500)
-          : "Indian consumer billing dispute grievance";
-
-      const retrieveRes = await fetch("/api/sarvam/retrieve", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          queryText,
-          categoryHint: workingDoc.documentType,
-        }),
-      });
-
-      if (!retrieveRes.ok) {
-        const errState = await parseSarvamHttpError(retrieveRes);
-        setApiError(errState);
-        setIsRunningGate(false);
-        return;
-      }
-
-      const retrieveJson = (await retrieveRes.json()) as {
-        rules: StatutoryRuleMatch[];
-        latencyMs: number;
-      };
-      const retrievedRules: NiptaaraCaseRecord["matchedRules"] = (
-        retrieveJson.rules ?? []
-      ).map((r) => ({
-        ruleId: r.ruleId,
-        authority: r.authority,
-        title: r.title,
-        clauseText: r.clauseText,
-        similarityScore: r.similarityScore,
-        evidenceChecklist: r.evidenceChecklist,
-      }));
-      setMatchedRules(retrievedRules);
-
-      const telemetryAfterRetrieve: Record<string, number> = {
-        ...telemetryMs,
-        retrieve: retrieveJson.latencyMs ?? 0,
-      };
-      setTelemetryMs(telemetryAfterRetrieve);
-
-      await persistRecord({
-        id: activeCaseId,
-        createdAtIso: activeCreatedIso,
-        status: "intake",
-        extractedDoc: workingDoc,
-        discrepancyFlags: flags,
-        matchedRules: retrievedRules,
-        telemetryMs: telemetryAfterRetrieve,
-      });
-
-      const runPrismOnly = async () => {
-        setApiError(null);
-        setIsRunningGate(true);
-        try {
-          const prismRes = await fetch("/api/sarvam/prism-gate", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              extractedDoc: workingDoc,
-              voiceIntent:
-                voiceTranscript.trim() ||
-                `Formal grievance review for ${workingDoc.providerName || "uploaded document"}`,
-              discrepancyFlags: flags,
-              matchedRules: retrievedRules,
-            }),
-          });
-
-          if (!prismRes.ok) {
-            const errState = await parseSarvamHttpError(prismRes);
-            setApiError(errState);
-            setIsRunningGate(false);
-            return;
-          }
-
-          const prismJson = (await prismRes.json()) as {
-            verdict: NonNullable<NiptaaraCaseRecord["prismResult"]>["verdict"];
-            decisions: NonNullable<NiptaaraCaseRecord["prismResult"]>["decisions"];
-            missingFields: string[];
-            evidenceCompleteProb: number;
-            executionRiskScore: number;
-            escalationTier: string;
-            readyForDispatchProb: number;
-            latencyMs: number;
-          };
-
-          const nextPrism: NiptaaraCaseRecord["prismResult"] = {
-            verdict: prismJson.verdict,
-            evidenceCompleteProb: prismJson.evidenceCompleteProb,
-            executionRiskScore: prismJson.executionRiskScore,
-            escalationTier: prismJson.escalationTier,
-            readyForDispatchProb: prismJson.readyForDispatchProb,
-            decisions: prismJson.decisions,
-            missingFields: prismJson.missingFields,
-          };
-
-          const nextTelemetry: Record<string, number> = {
-            ...telemetryAfterRetrieve,
-            prism: prismJson.latencyMs ?? 0,
-          };
-
-          setPrismResult(nextPrism);
-          setCaseStatus("gated");
-          setTelemetryMs(nextTelemetry);
-          setExecutionPacket(null);
-          setAuditResult(null);
-          setNativeBriefing(null);
-          setIsRunningGate(false);
-
-          await persistRecord({
-            id: activeCaseId,
-            createdAtIso: activeCreatedIso,
-            status: "gated",
-            extractedDoc: workingDoc,
-            discrepancyFlags: flags,
-            matchedRules: retrievedRules,
-            prismResult: nextPrism,
-            executionPacket: null,
-            auditResult: null,
-            nativeBriefing: null,
-            telemetryMs: nextTelemetry,
-          });
-        } catch (err) {
-          setIsRunningGate(false);
-          setApiError({
-            status: 502,
-            code: "PRISM_GATE_ERROR",
-            message:
-              err instanceof Error
-                ? err.message
-                : "Failed to run Sarvam Prism execution-risk gate.",
-            retryable: true,
-          });
-        }
-      };
-
-      lastActionRef.current = () => void runPrismOnly();
-      await runPrismOnly();
-    } catch (err) {
-      setIsRunningGate(false);
-      setApiError({
-        status: 502,
-        code: "RISK_GATE_ERROR",
-        message:
-          err instanceof Error
-            ? err.message
-            : "Failed to complete statutory retrieval and Prism gating.",
-        retryable: true,
-      });
-    }
-  };
-
-  const runAuditAndStage4 = async (
-    effectiveDoc: ExtractedDoc,
-    packet: ExecutionPacket,
-    rules: NiptaaraCaseRecord["matchedRules"],
-    clarifications: Record<string, string> | undefined,
-    telemetryAfterExec: Record<string, number>,
-    activeCaseId: string,
-    activeCreatedIso: string
-  ) => {
-    setApiError(null);
-    setIsAuditing(true);
-
-    try {
-      const auditRes = await fetch("/api/sarvam/audit", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          extractedDoc: effectiveDoc,
-          matchedRules: rules,
-          clarifications,
-          packet,
-        }),
-      });
-
-      if (!auditRes.ok) {
-        const errState = await parseSarvamHttpError(auditRes);
-        setApiError(errState);
-        setIsAuditing(false);
-        return;
-      }
-
-      const auditJson = (await auditRes.json()) as AuditResult;
-      const telemetryAfterAudit: Record<string, number> = {
-        ...telemetryAfterExec,
-        audit: auditJson.latencyMs ?? 0,
-      };
-      setAuditResult(auditJson);
-      setTelemetryMs(telemetryAfterAudit);
-      setIsAuditing(false);
-
-      await persistRecord({
-        id: activeCaseId,
-        createdAtIso: activeCreatedIso,
-        status: "packet_ready",
-        extractedDoc: effectiveDoc,
-        executionPacket: packet,
-        auditResult: auditJson,
-        telemetryMs: telemetryAfterAudit,
-      });
-
-      await runStage4LocalizationAndTts(
-        effectiveDoc,
-        packet,
-        rules,
-        auditJson,
-        languageCode,
-        telemetryAfterAudit,
-        activeCaseId,
-        activeCreatedIso
-      );
-    } catch (err) {
-      setIsAuditing(false);
-      setApiError({
-        status: 502,
-        code: "AUDIT_ERROR",
-        message:
-          err instanceof Error
-            ? err.message
-            : "Failed to run Token Factory cross-model audit.",
-        retryable: true,
-      });
-    }
-  };
-
-  const handleGeneratePacket = async (
-    clarifications?: Record<string, string>
-  ) => {
-    lastActionRef.current = () => void handleGeneratePacket(clarifications);
-    setApiError(null);
-    setIsGeneratingPacket(true);
-
-    const activeCaseId = caseId || generateCaseUuid();
-    const activeCreatedIso = createdAtIso || new Date().toISOString();
-    const baseDoc = extractedDoc ?? createEmptyExtractedDoc();
-    const effectiveDoc = applyClarificationsToDoc(baseDoc, clarifications);
-    setExtractedDoc(effectiveDoc);
-
-    try {
-      // 1. Draft grounded packet via sarvam-105b
-      const execRes = await fetch("/api/sarvam/execute", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          extractedDoc: effectiveDoc,
-          voiceTranscript:
-            voiceTranscript.trim() ||
-            `Billing or claim dispute regarding ${effectiveDoc.providerName || "document"}`,
-          matchedRules,
-          clarifications,
-          languageCode,
-        }),
-      });
-
-      if (!execRes.ok) {
-        const errState = await parseSarvamHttpError(execRes);
-        setApiError(errState);
-        setIsGeneratingPacket(false);
-        return;
-      }
-
-      const execJson = (await execRes.json()) as {
-        packet: ExecutionPacket;
-        latencyMs: number;
-      };
-
-      const packet = execJson.packet;
-      const telemetryAfterExec: Record<string, number> = {
-        ...telemetryMs,
-        execute: execJson.latencyMs ?? 0,
-      };
-      setExecutionPacket(packet);
-      setTelemetryMs(telemetryAfterExec);
-      setCaseStatus("packet_ready");
-      setIsGeneratingPacket(false);
-
-      await persistRecord({
-        id: activeCaseId,
-        createdAtIso: activeCreatedIso,
-        status: "packet_ready",
-        extractedDoc: effectiveDoc,
-        executionPacket: packet,
-        auditResult: null,
-        telemetryMs: telemetryAfterExec,
-      });
-
-      // 2. Cross-model factual audit on Token Factory + Stage 4 native briefing
-      lastActionRef.current = () =>
-        void runAuditAndStage4(
-          effectiveDoc,
-          packet,
-          matchedRules,
-          clarifications,
-          telemetryAfterExec,
-          activeCaseId,
-          activeCreatedIso
-        );
-
-      await runAuditAndStage4(
-        effectiveDoc,
-        packet,
-        matchedRules,
-        clarifications,
-        telemetryAfterExec,
-        activeCaseId,
-        activeCreatedIso
-      );
-    } catch (err) {
-      setIsGeneratingPacket(false);
-      setIsAuditing(false);
-      setApiError({
-        status: 502,
-        code: "EXECUTION_ERROR",
-        message:
-          err instanceof Error
-            ? err.message
-            : "Failed to draft or audit the execution packet.",
-        retryable: true,
-      });
-    }
-  };
-
-  const handleRegenerateAudio = async (targetLanguage: IndicLangCode) => {
-    if (!executionPacket) return;
-    const activeCaseId = caseId || generateCaseUuid();
-    const activeCreatedIso = createdAtIso || new Date().toISOString();
-    const doc = extractedDoc ?? createEmptyExtractedDoc();
-    await runStage4LocalizationAndTts(
-      doc,
-      executionPacket,
-      matchedRules,
-      auditResult,
-      targetLanguage,
-      telemetryMs,
-      activeCaseId,
-      activeCreatedIso
-    );
-  };
-
-  const handleMarkExported = () => {
-    setCaseStatus("exported");
-    void persistRecord({ status: "exported" });
-  };
-
-  const showEmptyPipeline = !hasExecutedGate && !isRunningGate;
 
   return (
-    <div className="mx-auto max-w-[1440px] px-4 py-7 sm:px-6 lg:px-8">
-      {/* Workbench Header Strip */}
-      <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
-        <div className="space-y-1.5">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="glass-badge badge-sapphire px-2.5 py-0.5 font-mono text-[11px] font-semibold">
-              8 Sarvam Engines
-            </span>
-            <span className="glass-badge badge-iris px-2.5 py-0.5 font-mono text-[11px] font-semibold">
-              10 Indic Languages
-            </span>
-            <span className="glass-badge badge-emerald px-2.5 py-0.5 font-mono text-[11px] font-semibold">
-              TRAI · RBI · IRDAI · CPA 2019
-            </span>
-          </div>
-          <h1 className="text-[clamp(1.75rem,2.6vw,2.3rem)] font-bold tracking-[-0.03em] text-[#0F172A] leading-[1.12]">
-            Resolution Workbench
-          </h1>
-          <p className="text-sm text-[#475569]">
-            Multimodal extraction, cross-modal verification, calibrated Prism
-            risk gate, and audited grievance dispatch.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {caseId && (
-            <span className="glass-badge border border-[#E2E8F0] bg-[#FFFFFF] px-2.5 py-1 font-mono text-xs text-[#334155] tabular-nums">
-              Case {caseId.slice(0, 8)}
-            </span>
-          )}
-          {savedNotice && (
-            <span className="glass-badge border border-[#A7F3D0] bg-[#ECFDF5] px-2.5 py-1 text-xs font-medium text-[#065F46]">
-              <Database className="mr-1.5 h-3.5 w-3.5" strokeWidth={1.75} />
-              {savedNotice}
-            </span>
-          )}
-          <Link
-            href="/cases"
-            className="glass-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#0F172A]"
+    <div
+      className={`v2-row ${selected ? "bg-[#F7F8FA]" : ""}`}
+    >
+      <div className="flex min-w-0 flex-1 items-start gap-3">
+        {task.skill === "checklist" && task.state !== "completed" && onQuickComplete && (
+          <button
+            type="button"
+            onClick={() => onQuickComplete(task)}
+            aria-label={`Mark "${task.title}" done`}
+            className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[6px] border border-[#CBD2DC] bg-[#FFFFFF] text-transparent hover:border-[#1749C6] hover:text-[#1749C6]"
           >
-            <FolderKanban className="h-3.5 w-3.5 text-[#0F4C81]" strokeWidth={1.75} />
-            <span>View Ledger</span>
-          </Link>
-          {(caseId || extractedDoc || voiceTranscript) && (
-            <button
-              type="button"
-              onClick={handleResetWorkspace}
-              className="glass-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#0F172A]"
+            <CheckCircle2 className="h-4 w-4" />
+          </button>
+        )}
+
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href={`/tasks/${task.id}`}
+              className="truncate text-[15.5px] font-semibold text-[#151C2B] hover:text-[#1749C6] no-underline"
             >
-              <RotateCcw className="h-3.5 w-3.5 text-[#0F4C81]" strokeWidth={1.75} />
-              <span>New Case</span>
-            </button>
-          )}
+              {task.title}
+            </Link>
+            {task.pinned && (
+              <Pin className="h-3.5 w-3.5 text-[#1749C6]" aria-label="Pinned" />
+            )}
+          </div>
+          <div className="mt-1 flex flex-wrap items-center gap-2 text-[13px] text-[#526071]">
+            <TaskStateBadge state={task.state} locale={locale} />
+            <OperatingModeLabel mode={task.mode} locale={locale} />
+            {task.dueDate && (
+              <span
+                className={`inline-flex items-center gap-1 font-medium ${
+                  isOverdue ? "text-[#B42318]" : "text-[#526071]"
+                }`}
+              >
+                <Calendar className="h-3.5 w-3.5" />
+                <span>
+                  {isOverdue ? "Overdue · " : ""}
+                  {formatShortDate(task.dueDate)}
+                </span>
+              </span>
+            )}
+            <span className="truncate text-[#526071]">{task.nextActionLabel}</span>
+          </div>
         </div>
       </div>
 
-      {isLoadingSavedCase ? (
-        <div className="glass-card rounded-[8px] p-8 text-center">
-          <Loader2
-            className="mx-auto h-6 w-6 animate-spin text-[#0F4C81]"
-            strokeWidth={1.75}
-          />
-          <p className="mt-2 text-sm font-medium text-[#334155]">
-            Loading saved case record from browser storage...
-          </p>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 gap-7 lg:grid-cols-[424px_1fr]">
-          {/* Left Rail: Intake Controls */}
-          <IntakePanel
-            extractedDoc={extractedDoc}
-            sourceFileName={sourceFileName}
-            docByteSize={docByteSize}
-            docPageCount={docPageCount}
-            voiceTranscript={voiceTranscript}
-            detectedVoiceLanguage={detectedVoiceLanguage}
-            telemetryMs={telemetryMs}
-            isRunningGate={isRunningGate}
-            apiError={null}
-            onDocumentExtracted={handleDocumentExtracted}
-            onClearDocument={handleClearDocument}
-            onTranscriptChange={setVoiceTranscript}
-            onVoiceTranscribed={handleVoiceTranscribed}
-            onRunRiskGate={() => void handleRunRiskGate()}
-            onError={setApiError}
-            onRetryLastAction={
-              lastActionRef.current ? () => lastActionRef.current?.() : undefined
-            }
-          />
-
-          {/* Right Column: Progressive 4-Stage Pipeline Canvas */}
-          <div className="min-w-0 space-y-6">
-            {apiError && (
-              <SarvamErrorBanner
-                error={apiError}
-                onDismiss={() => setApiError(null)}
-                onRetry={
-                  lastActionRef.current
-                    ? () => lastActionRef.current?.()
-                    : undefined
-                }
-              />
-            )}
-            {showEmptyPipeline ? (
-              <section className="glass-card glass-specular glass-accent-prism p-6 sm:p-8 space-y-7">
-                <div className="flex flex-col-reverse items-center justify-between gap-6 sm:flex-row">
-                  <div className="flex items-start gap-3.5">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] badge-sapphire shadow-sm">
-                      <FileSearch className="h-5 w-5" strokeWidth={1.85} />
-                    </div>
-                    <div className="space-y-2">
-                      <div className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#2563EB]">
-                        <span>Live 4-Stage Verification Engine</span>
-                      </div>
-                      <h2 className="text-[20px] sm:text-[22px] font-bold tracking-[-0.025em] text-[#0F172A]">
-                        Verification &amp; Execution Pipeline
-                      </h2>
-                      <p className="max-w-[54ch] text-sm leading-relaxed text-[#475569]">
-                        Upload an Indian bill, bank statement, or insurance
-                        claim, or load a real sample scenario on the left. Add
-                        your spoken or typed complaint, then run &quot;Verify
-                        &amp; Run Risk Gate&quot; to inspect live outputs across
-                        every stage.
-                      </p>
-                    </div>
-                  </div>
-
-                  <VoiceAiOrb
-                    size="lg"
-                    active={Boolean(extractedDoc || voiceTranscript.trim())}
-                    label="Niptaara Voice AI Core"
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  {[
-                    {
-                      step: "01",
-                      badge: "badge-sapphire",
-                      border: "hover:border-[#93C5FD]",
-                      dot: "bg-[#2563EB]",
-                      title: "Document AI & Cross-Modal Diff",
-                      desc: "Extracts structured amounts, account/policy IDs, dates, and nodal contacts; catches spoken contradictions.",
-                    },
-                    {
-                      step: "02",
-                      badge: "badge-amber",
-                      border: "hover:border-[#FCD34D]",
-                      dot: "bg-[#D97706]",
-                      title: "Sarvam Prism Execution-Risk Gate",
-                      desc: "Calibrates completeness, execution risk (1-5), escalation tier, and dispatch readiness before drafting.",
-                    },
-                    {
-                      step: "03",
-                      badge: "badge-emerald",
-                      border: "hover:border-[#6EE7B7]",
-                      dot: "bg-[#059669]",
-                      title: "Grounded Packet & Cross-Model Audit",
-                      desc: "Drafts formal escalation email, portal checklist, and timeline via Sarvam-105B, audited by Token Factory.",
-                    },
-                    {
-                      step: "04",
-                      badge: "badge-coral",
-                      border: "hover:border-[#F9A8D4]",
-                      dot: "bg-[#DB2777]",
-                      title: "Native Briefing & Spoken Approval",
-                      desc: "Translates summary via Mayura in 10 Indian scripts and synthesizes Bulbul v4 Flash MP3 audio.",
-                    },
-                  ].map((stage) => (
-                    <div
-                      key={stage.step}
-                      className={`glass-panel-sub glass-specular p-4.5 space-y-2 transition-all duration-200 ${stage.border}`}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span
-                          className={`glass-badge ${stage.badge} px-2 py-0.5 font-mono text-[11px] font-semibold`}
-                        >
-                          STAGE {stage.step}
-                        </span>
-                        <span
-                          aria-hidden="true"
-                          className={`h-2 w-2 rounded-full ${stage.dot} opacity-75`}
-                        />
-                      </div>
-                      <h3 className="text-[14.5px] font-semibold tracking-tight text-[#0F172A]">
-                        {stage.title}
-                      </h3>
-                      <p className="text-xs leading-relaxed text-[#475569]">
-                        {stage.desc}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-
-                {extractedDoc && (
-                  <div className="glass-panel-sub border border-[#A7F3D0] bg-[#ECFDF5]/85 px-4 py-3 text-xs font-medium text-[#065F46]">
-                    <div className="flex items-center gap-2">
-                      <ShieldCheck
-                        className="h-4 w-4 shrink-0"
-                        strokeWidth={1.85}
-                      />
-                      <span>
-                        Document extracted ({sourceFileName}). Click &quot;Verify
-                        &amp; Run Risk Gate&quot; on the left to continue to
-                        Stage 1 and Stage 2.
-                      </span>
-                    </div>
-                  </div>
-                )}
-              </section>
-            ) : (
-              <>
-                <VerificationPanel
-                  extractedDoc={extractedDoc}
-                  voiceTranscript={voiceTranscript}
-                  discrepancyFlags={discrepancyFlags}
-                  matchedRules={matchedRules}
-                  docLatencyMs={telemetryMs.docAi}
-                  retrieveLatencyMs={telemetryMs.retrieve}
-                  isLoadingRules={isRunningGate && matchedRules.length === 0}
-                />
-
-                {isRunningGate && !prismResult ? (
-                  <section className="glass-card rounded-[8px] p-5 space-y-3">
-                    <div className="flex items-center gap-2 text-sm font-medium text-[#0F4C81]">
-                      <Loader2
-                        className="h-4 w-4 animate-spin"
-                        strokeWidth={1.75}
-                      />
-                      <span>
-                        Running Sarvam Prism calibration and deterministic risk
-                        policy...
-                      </span>
-                    </div>
-                    <div className="h-12 animate-pulse rounded-[6px] bg-slate-200/80" />
-                    <div className="grid grid-cols-2 gap-3">
-                      <div className="h-14 animate-pulse rounded-[6px] bg-slate-200/80" />
-                      <div className="h-14 animate-pulse rounded-[6px] bg-slate-200/80" />
-                    </div>
-                  </section>
-                ) : (
-                  <PrismGateCard
-                    extractedDoc={extractedDoc}
-                    discrepancyFlags={discrepancyFlags}
-                    prismResult={prismResult}
-                    prismLatencyMs={telemetryMs.prism}
-                    isGeneratingPacket={isGeneratingPacket}
-                    hasGeneratedPacket={Boolean(executionPacket)}
-                    onGeneratePacket={(clarifications) =>
-                      void handleGeneratePacket(clarifications)
-                    }
-                  />
-                )}
-
-                {isGeneratingPacket && !executionPacket ? (
-                  <section className="glass-card rounded-[8px] p-5 space-y-3">
-                    <div className="flex items-center gap-2 text-sm font-medium text-[#0F4C81]">
-                      <Loader2
-                        className="h-4 w-4 animate-spin"
-                        strokeWidth={1.75}
-                      />
-                      <span>
-                        Drafting grounded escalation packet via Sarvam-105B...
-                      </span>
-                    </div>
-                    <div className="h-40 animate-pulse rounded-[6px] bg-slate-200/80" />
-                  </section>
-                ) : (
-                  <>
-                    <ExecutionPacketPanel
-                      packet={executionPacket}
-                      extractedDoc={extractedDoc}
-                      executeLatencyMs={telemetryMs.execute}
-                      onExported={handleMarkExported}
-                    />
-                    <AuditLogPanel
-                      auditResult={auditResult}
-                      isAuditing={isAuditing}
-                      auditLatencyMs={telemetryMs.audit}
-                    />
-                  </>
-                )}
-
-                <NativeAudioBrief
-                  briefing={nativeBriefing}
-                  telemetryMs={telemetryMs}
-                  isLocalizing={isLocalizing}
-                  isSynthesizingAudio={isSynthesizingAudio}
-                  onRegenerate={(lang) => void handleRegenerateAudio(lang)}
-                />
-              </>
-            )}
-          </div>
-        </div>
-      )}
+      <div className="flex shrink-0 items-center gap-2">
+        <button
+          type="button"
+          onClick={() => onInspect(task)}
+          aria-label={`Inspect ${task.title}`}
+          className="hidden xl:inline-flex min-h-[38px] items-center rounded-[8px] border border-[#E2E6EC] bg-[#FFFFFF] px-2.5 text-[12.5px] font-medium text-[#526071] hover:bg-[#F7F8FA] hover:text-[#151C2B]"
+        >
+          Inspect
+        </button>
+        <Link
+          href={`/tasks/${task.id}`}
+          className="inline-flex min-h-[40px] items-center gap-1 rounded-[10px] border border-[#E2E6EC] bg-[#FFFFFF] px-3 text-[13.5px] font-medium text-[#151C2B] hover:border-[#1749C6] hover:text-[#1749C6] no-underline"
+        >
+          <span>Open</span>
+          <ArrowRight className="h-3.5 w-3.5" />
+        </Link>
+      </div>
     </div>
   );
 }
 
-export default function WorkspacePage() {
-  return (
-    <Suspense
-      fallback={
-        <div className="mx-auto max-w-[1440px] px-6 py-10">
-          <div className="glass-card rounded-[8px] p-8 text-center text-sm text-[#334155]">
-            Initializing resolution workbench...
-          </div>
-        </div>
+export default function TodayWorkspacePage() {
+  const { languageCode } = useNiptaaraLanguage();
+  const {
+    authenticated,
+    activeSpace,
+    tasks,
+    devicePersistence,
+    toggleDevicePersistence,
+    legacyPreview,
+    importLegacyCases,
+    updateTask,
+  } = useNiptaaraV2();
+
+  const [inspectedTaskId, setInspectedTaskId] = useState<string | null>(null);
+  const [importingLegacy, setImportingLegacy] = useState(false);
+  const [legacyBannerMsg, setLegacyBannerMsg] = useState<string | null>(null);
+
+  const visibleTasks = useMemo(() => {
+    return tasks.filter(
+      (task) => !task.archived && (activeSpace.kind === "personal" || task.spaceId === activeSpace.id)
+    );
+  }, [tasks, activeSpace]);
+
+  const sections = useMemo(() => {
+    const needsYou: TaskRecord[] = [];
+    const upcoming: TaskRecord[] = [];
+    const waiting: TaskRecord[] = [];
+    const completed: TaskRecord[] = [];
+
+    for (const task of visibleTasks) {
+      if (task.state === "completed") {
+        completed.push(task);
+      } else if (task.state === "waiting" || task.state === "performed") {
+        waiting.push(task);
+      } else if (
+        task.state === "needs_input" ||
+        task.state === "review" ||
+        task.state === "uncertain" ||
+        task.state === "failed" ||
+        task.state === "action_pending"
+      ) {
+        needsYou.push(task);
+      } else if (task.state !== "cancelled") {
+        upcoming.push(task);
       }
-    >
-      <WorkspaceWorkbench />
-    </Suspense>
+    }
+
+    return {
+      needsYou,
+      upcoming,
+      waiting,
+      completed: completed.slice(0, 6),
+    };
+  }, [visibleTasks]);
+
+  const inspectedTask = useMemo(
+    () => visibleTasks.find((item) => item.id === inspectedTaskId) ?? null,
+    [visibleTasks, inspectedTaskId]
+  );
+
+  const handleImportLegacy = async () => {
+    setImportingLegacy(true);
+    setLegacyBannerMsg(null);
+    try {
+      const res = await importLegacyCases();
+      setLegacyBannerMsg(
+        `Imported ${res.importedTasks.length} archived bill case${
+          res.importedTasks.length === 1 ? "" : "s"
+        } into Personal as unverified drafts. Original records remain untouched.`
+      );
+    } finally {
+      setImportingLegacy(false);
+    }
+  };
+
+  const handleQuickComplete = async (task: TaskRecord) => {
+    await updateTask(task.id, {
+      expectedRevision: task.revision,
+      transitionTo: "completed",
+      explicitOwnerAction: true,
+      completionBasis: "user_confirmed",
+    });
+  };
+
+  return (
+    <div className="v2-workspace-body">
+      <div className="v2-main-col space-y-8">
+        {/* Main Editorial Task Composer */}
+        <TaskComposer />
+
+        {/* S09 · Live Conversational Voice AI Studio */}
+        <VoiceAiStudio defaultOpen={true} />
+
+        {/* Guest Persistence Opt-in Strip */}
+        {!authenticated && visibleTasks.length > 0 && (
+          <div className="v2-panel-muted flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-[13.5px]">
+            <div className="flex items-center gap-2.5 text-[#151C2B]">
+              <HardDrive className="h-4 w-4 text-[#526071]" />
+              <span>
+                {devicePersistence
+                  ? "Keeping your private tasks in this browser."
+                  : "Guest tasks stay in memory only until you turn on device storage or sign in."}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => void toggleDevicePersistence(!devicePersistence)}
+              className="v2-btn-secondary"
+            >
+              {devicePersistence ? "Stop saving on device" : "Keep on this device"}
+            </button>
+          </div>
+        )}
+
+        {/* Non-Destructive Legacy v1 Case Import Banner */}
+        {legacyPreview && legacyPreview.pendingCases.length > 0 && (
+          <div className="v2-panel flex flex-wrap items-center justify-between gap-3 px-4 py-3.5">
+            <div className="flex items-start gap-3">
+              <FolderInput className="mt-0.5 h-5 w-5 shrink-0 text-[#1749C6]" />
+              <div>
+                <p className="text-[14.5px] font-semibold text-[#151C2B]">
+                  {legacyPreview.pendingCases.length} archived bill case
+                  {legacyPreview.pendingCases.length === 1 ? "" : "s"} found on this device
+                </p>
+                <p className="text-[13px] text-[#526071]">
+                  Import non-destructively into Personal as bill-check tasks. Original records
+                  stay readable under Tasks.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              disabled={importingLegacy}
+              onClick={handleImportLegacy}
+              className="v2-btn-secondary"
+            >
+              {importingLegacy ? "Importing..." : "Import saved cases"}
+            </button>
+          </div>
+        )}
+
+        {legacyBannerMsg && (
+          <div
+            role="status"
+            className="rounded-[10px] border border-[#B7E1CD] bg-[#EAF6F0] px-4 py-3 text-[13.5px] text-[#116344]"
+          >
+            {legacyBannerMsg}
+          </div>
+        )}
+
+        {/* Clean Empty State (Zero pre-seeded fake tasks!) */}
+        {visibleTasks.length === 0 ? (
+          <section aria-label="How Niptaara works" className="space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="v2-section-title">Three ways to move a task forward</h2>
+              <span className="text-[13px] text-[#526071]">
+                Switch anytime inside any task
+              </span>
+            </div>
+            <div className="grid gap-3.5 sm:grid-cols-3">
+              <div className="v2-glass-card v2-accent-sapphire p-4.5">
+                <p className="text-[15px] font-semibold text-[#1D4ED8]">
+                  {t(languageCode, "modeDoForMe")}
+                </p>
+                <p className="mt-1.5 text-[13.5px] text-[#475569]">
+                  Prepare a client quotation, check a broadband bill, or draft a clear email for
+                  your review before anything is sent.
+                </p>
+              </div>
+              <div className="v2-glass-card v2-accent-rose p-4.5">
+                <p className="text-[15px] font-semibold text-[#E11D48]">
+                  {t(languageCode, "modeDoWithMe")}
+                </p>
+                <p className="mt-1.5 text-[13.5px] text-[#475569]">
+                  Practise a difficult call or interview in 3 short turns, or work through a plan
+                  side by side.
+                </p>
+              </div>
+              <div className="v2-glass-card v2-accent-emerald p-4.5">
+                <p className="text-[15px] font-semibold text-[#059669]">
+                  {t(languageCode, "modeHelpStart")}
+                </p>
+                <p className="mt-1.5 text-[13.5px] text-[#475569]">
+                  Break a stuck assignment into a 5-slide outline, one tiny first step, and a
+                  calm 5-minute start timer.
+                </p>
+              </div>
+            </div>
+          </section>
+        ) : (
+          <div className="space-y-7">
+            {/* 1. Needs You */}
+            {sections.needsYou.length > 0 && (
+              <section aria-labelledby="today-needs-you">
+                <div className="mb-2.5 flex items-center justify-between">
+                  <h2 id="today-needs-you" className="v2-section-title">
+                    Needs you
+                  </h2>
+                  <span className="text-[13px] text-[#526071]">
+                    {sections.needsYou.length} item{sections.needsYou.length === 1 ? "" : "s"}
+                  </span>
+                </div>
+                <div className="v2-panel overflow-hidden">
+                  {sections.needsYou.map((task) => (
+                    <TaskListRow
+                      key={task.id}
+                      task={task}
+                      locale={languageCode}
+                      selected={inspectedTask?.id === task.id}
+                      onInspect={(item) => setInspectedTaskId(item.id)}
+                      onQuickComplete={handleQuickComplete}
+                    />
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {/* 2. Urgent & Upcoming */}
+            {sections.upcoming.length > 0 && (
+              <section aria-labelledby="today-upcoming">
+                <div className="mb-2.5 flex items-center justify-between">
+                  <h2 id="today-upcoming" className="v2-section-title">
+                    Urgent &amp; upcoming
+                  </h2>
+                  <Link
+                    href="/cases"
+                    className="inline-flex items-center gap-1 text-[13px] font-medium text-[#1749C6] hover:underline"
+                  >
+                    <SlidersHorizontal className="h-3.5 w-3.5" />
+                    <span>All tasks</span>
+                  </Link>
+                </div>
+                <div className="v2-panel overflow-hidden">
+                  {sections.upcoming.map((task) => (
+                    <TaskListRow
+                      key={task.id}
+                      task={task}
+                      locale={languageCode}
+                      selected={inspectedTask?.id === task.id}
+                      onInspect={(item) => setInspectedTaskId(item.id)}
+                      onQuickComplete={handleQuickComplete}
+                    />
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {/* 3. Waiting */}
+            {sections.waiting.length > 0 && (
+              <section aria-labelledby="today-waiting">
+                <div className="mb-2.5 flex items-center justify-between">
+                  <h2 id="today-waiting" className="v2-section-title">
+                    Waiting
+                  </h2>
+                  <Link
+                    href="/follow-ups"
+                    className="inline-flex items-center gap-1 text-[13px] font-medium text-[#1749C6] hover:underline"
+                  >
+                    <Clock className="h-3.5 w-3.5" />
+                    <span>Follow-ups</span>
+                  </Link>
+                </div>
+                <div className="v2-panel overflow-hidden">
+                  {sections.waiting.map((task) => (
+                    <TaskListRow
+                      key={task.id}
+                      task={task}
+                      locale={languageCode}
+                      selected={inspectedTask?.id === task.id}
+                      onInspect={(item) => setInspectedTaskId(item.id)}
+                    />
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {/* 4. Recently Completed */}
+            {sections.completed.length > 0 && (
+              <section aria-labelledby="today-completed">
+                <div className="mb-2.5 flex items-center justify-between">
+                  <h2 id="today-completed" className="v2-section-title">
+                    Recently completed
+                  </h2>
+                  <span className="text-[13px] text-[#526071]">
+                    {sections.completed.length}
+                  </span>
+                </div>
+                <div className="v2-panel overflow-hidden">
+                  {sections.completed.map((task) => (
+                    <TaskListRow
+                      key={task.id}
+                      task={task}
+                      locale={languageCode}
+                      selected={inspectedTask?.id === task.id}
+                      onInspect={(item) => setInspectedTaskId(item.id)}
+                    />
+                  ))}
+                </div>
+              </section>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Optional 360px Desktop Inspector when a task is selected */}
+      {inspectedTask && (
+        <aside className="v2-inspector" aria-label="Task quick inspector">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <p className="text-[12px] font-semibold uppercase tracking-wide text-[#526071]">
+                Quick inspector · v{inspectedTask.revision}
+              </p>
+              <h2 className="mt-1 text-[18px] font-semibold text-[#151C2B]">
+                {inspectedTask.title}
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={() => setInspectedTaskId(null)}
+              aria-label="Close inspector"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] text-[#526071] hover:bg-[#F7F8FA]"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            <TaskStateBadge state={inspectedTask.state} locale={languageCode} />
+            <OperatingModeLabel mode={inspectedTask.mode} locale={languageCode} />
+            <SkillBadge skill={inspectedTask.skill} />
+          </div>
+
+          <div className="mt-4 space-y-3 border-t border-[#E2E6EC] pt-4 text-[13.5px]">
+            <div>
+              <p className="text-[12px] font-semibold text-[#526071]">Next step</p>
+              <p className="mt-0.5 text-[#151C2B]">{inspectedTask.nextActionLabel}</p>
+            </div>
+            <div>
+              <p className="text-[12px] font-semibold text-[#526071]">Due date</p>
+              <p className="mt-0.5 text-[#151C2B]">
+                {inspectedTask.dueDate
+                  ? `${formatShortDate(inspectedTask.dueDate)}${
+                      inspectedTask.dueReason ? ` (${inspectedTask.dueReason})` : ""
+                    }`
+                  : "No deadline set"}
+              </p>
+            </div>
+            {inspectedTask.sourceExcerpt && (
+              <div>
+                <p className="text-[12px] font-semibold text-[#526071]">Captured note</p>
+                <p className="mt-0.5 rounded-[8px] border border-[#E2E6EC] bg-[#F7F8FA] p-2.5 text-[13px] text-[#151C2B]">
+                  {inspectedTask.sourceExcerpt}
+                </p>
+              </div>
+            )}
+          </div>
+
+          <div className="mt-6 flex flex-col gap-2">
+            <Link
+              href={`/tasks/${inspectedTask.id}`}
+              className="v2-btn-primary w-full no-underline"
+            >
+              <span>Open task workbench</span>
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+        </aside>
+      )}
+    </div>
   );
 }

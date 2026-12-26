@@ -10,16 +10,16 @@ interface MetricItem {
 }
 
 const LANDING_METRICS: MetricItem[] = [
-  { glyph: "<", target: 10, label: "Indian Languages" },
-  { glyph: "%", target: 8, label: "Sarvam AI Engines" },
-  { glyph: "*", target: 30, label: "Verified Eval Cases" },
-  { glyph: "#", target: 4, label: "Regulatory Frameworks" },
+  { glyph: "<", target: 3, label: "Ways to Work" },
+  { glyph: "%", target: 6, label: "Guided Workflows" },
+  { glyph: "*", target: 4, label: "Space Types" },
+  { glyph: "#", target: 10, label: "Indian Languages" },
 ];
 
 const NAV_LINKS = [
   { href: "/", label: "Home", active: true },
   { href: "/workspace", label: "Workspace", active: false },
-  { href: "/cases", label: "Cases", active: false },
+  { href: "/cases", label: "Tasks", active: false },
   { href: "/evals", label: "Benchmarks", active: false },
 ];
 
@@ -185,7 +185,7 @@ export function HeroLanding() {
             <div className="trust-rings" aria-hidden="true">
               <div
                 className="trust-ring trust-ring--1"
-                title="Document verification"
+                title="Document checks"
               >
                 <span className="trust-ring-inner">
                   <i className="fa-solid fa-file-shield" />
@@ -193,7 +193,7 @@ export function HeroLanding() {
               </div>
               <div
                 className="trust-ring trust-ring--2"
-                title="Multilingual voice capture"
+                title="Voice capture"
               >
                 <span className="trust-ring-inner">
                   <i className="fa-solid fa-microphone-lines" />
@@ -201,7 +201,7 @@ export function HeroLanding() {
               </div>
               <div
                 className="trust-ring trust-ring--3"
-                title="Statutory rule checks"
+                title="Review before action"
               >
                 <span className="trust-ring-inner">
                   <i className="fa-solid fa-scale-balanced" />
@@ -209,23 +209,23 @@ export function HeroLanding() {
               </div>
             </div>
             <div className="trust-pill glass-hover">
-              <span>10 Indian Languages · TRAI, RBI &amp; IRDAI</span>
+              <span>Voice, text &amp; documents</span>
             </div>
           </div>
 
           <h1 className="hero-title">
-            <span className="hero-line-1">Admin Tasks</span>
-            <span className="hero-line-2">Cleared In Minutes</span>
+            <span className="hero-line-1">Less “Later.”</span>
+            <span className="hero-line-2">More “Done.”</span>
           </h1>
 
           <p className="hero-sub">
-            Upload Indian bills, notices, or claims and speak in your language to
-            verify facts, check rules, and generate ready-to-send escalations.
+            Tell Niptaara what you’ve been putting off. Get a first draft,
+            practise a call or share a task with someone who can help.
           </p>
 
           <div className="hero-cta-wrap">
             <Link href="/workspace" className="hero-cta glass-hover">
-              <span>Open Workspace</span>
+              <span>Start a Task</span>
             </Link>
           </div>
         </main>
@@ -233,7 +233,7 @@ export function HeroLanding() {
         <footer
           ref={footerRef}
           className="stats-footer"
-          aria-label="System telemetry summary"
+          aria-label="Niptaara features"
         >
           {LANDING_METRICS.map((metric, idx) => (
             <div key={metric.label} className="stat-tile glass-hover">

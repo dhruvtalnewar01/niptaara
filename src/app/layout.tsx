@@ -6,9 +6,9 @@ import { LiquidGlassTracker } from "@/components/ui/LiquidGlassTracker";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Niptaara | Admin Tasks Cleared In Minutes",
+  title: "Niptaara — Less “Later.” More “Done.”",
   description:
-    "Upload Indian bills, notices, or claims and speak in your language to verify facts, check rules, and generate ready-to-send escalations.",
+    "Turn a voice note or a few words into drafts, guided practice and shared tasks you can pick up again tomorrow.",
   icons: {
     icon: [
       { url: "/favicon.ico" },

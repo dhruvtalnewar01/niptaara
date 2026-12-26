@@ -24,12 +24,12 @@ const VALID_LANGS = new Set<IndicLangCode>([
 ]);
 
 const LanguageContext = createContext<LanguageContextValue>({
-  languageCode: "hi-IN",
+  languageCode: "en-IN",
   setLanguageCode: () => {},
 });
 
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
-  const [languageCode, setLanguageCodeState] = useState<IndicLangCode>("hi-IN");
+  const [languageCode, setLanguageCodeState] = useState<IndicLangCode>("en-IN");
 
   useEffect(() => {
     try {

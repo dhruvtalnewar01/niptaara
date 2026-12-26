@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 
 const TRACKER_SELECTOR =
-  ".niptaara-landing .glass-hover, .niptaara-app-bg .glass-specular";
+  ".niptaara-landing .glass-hover, .niptaara-app-bg .glass-specular, .niptaara-v2-shell .v2-glass-card";
 
 export function LiquidGlassTracker() {
   useEffect(() => {
@@ -42,6 +42,8 @@ export function LiquidGlassTracker() {
 
       glassEl.style.setProperty("--gx", `${xPct.toFixed(1)}%`);
       glassEl.style.setProperty("--gy", `${yPct.toFixed(1)}%`);
+      glassEl.style.setProperty("--mx", `${xPct.toFixed(1)}%`);
+      glassEl.style.setProperty("--my", `${yPct.toFixed(1)}%`);
     };
 
     const handlePointerMove = (event: PointerEvent) => {

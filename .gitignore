@@ -53,5 +53,9 @@ yarn-error.log*
 /antigravity_ide_rules_phased_prompts.md
 /niptaara Logo.jpg
 /Voice AI animation.gif
+/niptaara-v2/
+/docs/niptaara-v2/
+/docs/v2/
+/data/runtime/
 *.tsbuildinfo
 next-env.d.ts

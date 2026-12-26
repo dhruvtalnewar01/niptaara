@@ -1,4 +1,6 @@
-import { AppHeader } from "@/components/layout/AppHeader";
+import "./v2-shell.css";
+import { V2WorkspaceProvider } from "@/components/v2/V2WorkspaceProvider";
+import { AppShell } from "@/components/v2/AppShell";
 
 export default function AppShellLayout({
   children,
@@ -6,9 +8,8 @@ export default function AppShellLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <div className="niptaara-app-bg min-h-screen text-[#0F172A] flex flex-col">
-      <AppHeader />
-      <main className="flex-1 w-full">{children}</main>
-    </div>
+    <V2WorkspaceProvider>
+      <AppShell>{children}</AppShell>
+    </V2WorkspaceProvider>
   );
 }

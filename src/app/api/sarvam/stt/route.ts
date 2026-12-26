@@ -138,6 +138,7 @@ export async function POST(req: Request) {
       );
     }
 
+    const fastMode = formData.get("fastMode") !== "false";
     const client = createSarvamClient();
     const res = await withSarvamRetry(() =>
       client.speechToText.transcribe({
@@ -150,7 +151,7 @@ export async function POST(req: Request) {
         model: "saaras:v4",
         mode: "codemix",
         language_code: languageCode,
-        keyterms: DOMAIN_KEYTERMS,
+        ...(fastMode ? {} : { keyterms: DOMAIN_KEYTERMS }),
       })
     );
 

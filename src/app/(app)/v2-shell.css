@@ -1,0 +1,818 @@
+/* ==========================================================================
+   Niptaara 2.0 · White Liquid Glass & Refined Multicolor Studio Shell
+   Strictly scoped to .niptaara-v2-shell (Landing "/" Hero untouched!)
+   ========================================================================== */
+
+.niptaara-v2-shell {
+  --v2-canvas: #fafcff;
+  --v2-sidebar: rgba(255, 255, 255, 0.78);
+  --v2-surface-subtle: rgba(247, 250, 255, 0.72);
+  --v2-border: rgba(15, 23, 42, 0.08);
+  --v2-border-strong: rgba(15, 23, 42, 0.14);
+  --v2-ink: #0f172a;
+  --v2-ink-secondary: #475569;
+
+  /* Refined Multicolor Studio Palette (humanized jewel tones on white) */
+  --v2-action: #1d4ed8;
+  --v2-action-hover: #1e40af;
+  --v2-action-soft: rgba(37, 99, 235, 0.1);
+  --v2-emerald: #059669;
+  --v2-emerald-soft: rgba(16, 185, 129, 0.11);
+  --v2-violet: #6d28d9;
+  --v2-violet-soft: rgba(124, 58, 237, 0.1);
+  --v2-rose: #e11d48;
+  --v2-rose-soft: rgba(225, 29, 72, 0.1);
+  --v2-amber: #b45309;
+  --v2-amber-soft: rgba(245, 158, 11, 0.12);
+  --v2-teal: #0d9488;
+  --v2-teal-soft: rgba(13, 148, 136, 0.1);
+
+  --v2-success: #047857;
+  --v2-success-soft: rgba(16, 185, 129, 0.12);
+  --v2-waiting: #92400e;
+  --v2-waiting-soft: rgba(245, 158, 11, 0.14);
+  --v2-error: #b91c1c;
+  --v2-error-soft: rgba(239, 68, 68, 0.1);
+
+  /* Liquid Glass Elevation & Refraction */
+  --v2-glass-bg: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.92) 0%,
+    rgba(250, 252, 255, 0.78) 55%,
+    rgba(246, 250, 255, 0.84) 100%
+  );
+  --v2-glass-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.98),
+    inset 0 -1px 0 rgba(15, 23, 42, 0.03),
+    0 8px 28px -10px rgba(15, 23, 42, 0.08),
+    0 2px 6px -1px rgba(15, 23, 42, 0.04);
+  --v2-glass-shadow-hover:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 16px 38px -10px rgba(29, 78, 216, 0.14),
+    0 4px 14px -2px rgba(124, 58, 237, 0.09),
+    0 0 0 1px rgba(37, 99, 235, 0.18);
+
+  min-height: 100vh;
+  min-height: 100dvh;
+  color: var(--v2-ink);
+  font-family: var(--font-inter), "Inter", "Noto Sans", "Noto Sans Devanagari",
+    system-ui, -apple-system, sans-serif;
+  line-height: 1.5;
+
+  /* Sunlit Crisp White Canvas with Subtle Refractive Multicolor Mist */
+  background-color: #ffffff;
+  background-image:
+    radial-gradient(900px 560px at 6% -6%, rgba(59, 130, 246, 0.085), transparent 62%),
+    radial-gradient(760px 520px at 94% 4%, rgba(16, 185, 129, 0.075), transparent 60%),
+    radial-gradient(820px 540px at 56% 42%, rgba(139, 92, 246, 0.055), transparent 64%),
+    radial-gradient(780px 520px at 88% 92%, rgba(244, 63, 94, 0.055), transparent 62%),
+    radial-gradient(640px 460px at 14% 88%, rgba(245, 158, 11, 0.055), transparent 60%);
+  background-attachment: fixed;
+}
+
+.niptaara-v2-shell .v2-skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 8px;
+  z-index: 100;
+  background: var(--v2-action);
+  color: #ffffff;
+  padding: 10px 16px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.niptaara-v2-shell .v2-skip-link:focus {
+  left: 12px;
+  outline: 3px solid #0f172a;
+  outline-offset: 2px;
+}
+
+/* Focus visibility across all v2 controls */
+.niptaara-v2-shell a:focus-visible,
+.niptaara-v2-shell button:focus-visible,
+.niptaara-v2-shell input:focus-visible,
+.niptaara-v2-shell select:focus-visible,
+.niptaara-v2-shell textarea:focus-visible,
+.niptaara-v2-shell [tabindex]:focus-visible {
+  outline: 2px solid var(--v2-action);
+  outline-offset: 2px;
+}
+
+/* Responsive App Grid */
+.niptaara-v2-shell .v2-layout {
+  display: grid;
+  min-height: 100vh;
+  min-height: 100dvh;
+  grid-template-columns: 248px minmax(0, 1fr);
+}
+
+.niptaara-v2-shell .v2-rail {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.86) 0%,
+    rgba(248, 251, 255, 0.78) 100%
+  );
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border-right: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.85);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100dvh;
+  overflow-y: auto;
+  padding: 18px 14px;
+  z-index: 20;
+}
+
+.niptaara-v2-shell .v2-rail-label {
+  display: inline;
+}
+
+.niptaara-v2-shell .v2-mobile-bar {
+  display: none;
+}
+
+/* Interactive Nav Links with Glass Pill + Micro Zoom + Glow */
+.niptaara-v2-shell .v2-nav-link {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 11px;
+  border-radius: 12px;
+  padding: 0 12px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--v2-ink-secondary);
+  text-decoration: none;
+  border: 1px solid transparent;
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 200ms ease,
+    border-color 200ms ease,
+    box-shadow 220ms ease,
+    color 180ms ease;
+}
+
+.niptaara-v2-shell .v2-nav-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.72) 50%,
+    transparent 80%
+  );
+  transform: translateX(-130%);
+  transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.niptaara-v2-shell .v2-nav-link:hover {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: rgba(37, 99, 235, 0.16);
+  color: var(--v2-ink);
+  transform: translateX(3px) scale(1.015);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 6px 18px -6px rgba(29, 78, 216, 0.16);
+}
+
+.niptaara-v2-shell .v2-nav-link:hover::after {
+  transform: translateX(130%);
+}
+
+.niptaara-v2-shell .v2-nav-link.is-active {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.98), rgba(238, 244, 255, 0.9));
+  border-color: rgba(37, 99, 235, 0.24);
+  color: var(--v2-ink);
+  font-weight: 600;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 8px 20px -8px rgba(29, 78, 216, 0.22),
+    0 0 0 1px rgba(37, 99, 235, 0.08);
+}
+
+@media (max-width: 1199px) and (min-width: 900px) {
+  .niptaara-v2-shell .v2-layout {
+    grid-template-columns: 74px minmax(0, 1fr);
+  }
+
+  .niptaara-v2-shell .v2-rail {
+    padding: 16px 8px;
+    align-items: center;
+  }
+
+  .niptaara-v2-shell .v2-rail-label,
+  .niptaara-v2-shell .v2-rail-meta {
+    display: none;
+  }
+}
+
+@media (max-width: 899px) {
+  .niptaara-v2-shell .v2-layout {
+    grid-template-columns: minmax(0, 1fr);
+    padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .niptaara-v2-shell .v2-rail {
+    display: none;
+  }
+
+  .niptaara-v2-shell .v2-mobile-bar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    background: rgba(255, 255, 255, 0.86);
+    backdrop-filter: blur(22px) saturate(180%);
+    -webkit-backdrop-filter: blur(22px) saturate(180%);
+    border-top: 1px solid rgba(15, 23, 42, 0.08);
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+    box-shadow: 0 -8px 24px -10px rgba(15, 23, 42, 0.08);
+  }
+}
+
+/* Liquid Glass Utility Topbar */
+.niptaara-v2-shell .v2-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 15;
+  min-height: 66px;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.07);
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.85);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 24px;
+}
+
+@media (max-width: 639px) {
+  .niptaara-v2-shell .v2-topbar {
+    padding: 8px 14px;
+  }
+}
+
+/* Central Column + Optional 360px Inspector */
+.niptaara-v2-shell .v2-workspace-body {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  width: 100%;
+}
+
+@keyframes v2PageFadeIn {
+  from {
+    opacity: 0.01;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.niptaara-v2-shell .v2-main-col {
+  width: 100%;
+  max-width: 900px;
+  padding: 28px 24px 64px;
+  animation: v2PageFadeIn 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (max-width: 639px) {
+  .niptaara-v2-shell .v2-main-col {
+    padding: 18px 14px 44px;
+  }
+}
+
+.niptaara-v2-shell .v2-inspector {
+  width: 360px;
+  flex-shrink: 0;
+  border-left: 1px solid rgba(15, 23, 42, 0.08);
+  background: rgba(255, 255, 255, 0.8);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  min-height: calc(100vh - 66px);
+  padding: 24px 20px;
+}
+
+@media (max-width: 1279px) {
+  .niptaara-v2-shell .v2-inspector {
+    display: none;
+  }
+}
+
+/* Typography */
+.niptaara-v2-shell .v2-page-title {
+  font-size: 31px;
+  line-height: 39px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--v2-ink);
+}
+
+@media (max-width: 639px) {
+  .niptaara-v2-shell .v2-page-title {
+    font-size: 24px;
+    line-height: 32px;
+  }
+}
+
+.niptaara-v2-shell .v2-section-title {
+  font-size: 18px;
+  line-height: 26px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  color: var(--v2-ink);
+}
+
+/* Liquid Glass Composer */
+.niptaara-v2-shell .v2-composer {
+  position: relative;
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.94) 0%,
+    rgba(248, 251, 255, 0.84) 60%,
+    rgba(255, 255, 255, 0.92) 100%
+  );
+  backdrop-filter: blur(26px) saturate(190%);
+  -webkit-backdrop-filter: blur(26px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  border-radius: 22px;
+  padding: 20px 22px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 14px 36px -14px rgba(29, 78, 216, 0.14),
+    0 2px 8px -2px rgba(15, 23, 42, 0.05),
+    0 0 0 1px rgba(15, 23, 42, 0.08);
+  transition:
+    box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms ease,
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.niptaara-v2-shell .v2-composer:hover {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 20px 44px -14px rgba(29, 78, 216, 0.18),
+    0 6px 18px -6px rgba(124, 58, 237, 0.1),
+    0 0 0 1px rgba(37, 99, 235, 0.22);
+}
+
+.niptaara-v2-shell .v2-composer:focus-within {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 20px 46px -12px rgba(29, 78, 216, 0.22),
+    0 0 0 2px rgba(37, 99, 235, 0.34);
+}
+
+/* Liquid Glass Panels & Interactive Glow Cards */
+.niptaara-v2-shell .v2-panel {
+  position: relative;
+  background: var(--v2-glass-bg);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  border-radius: 18px;
+  box-shadow: var(--v2-glass-shadow);
+  transition:
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms ease;
+}
+
+.niptaara-v2-shell .v2-panel:hover {
+  box-shadow: var(--v2-glass-shadow-hover);
+  border-color: rgba(37, 99, 235, 0.22);
+}
+
+/* Interactive Lift/Zoom Cards (mode tiles, stat tiles, feature tiles) */
+.niptaara-v2-shell .v2-glass-card {
+  position: relative;
+  overflow: hidden;
+  background: var(--v2-glass-bg);
+  backdrop-filter: blur(22px) saturate(185%);
+  -webkit-backdrop-filter: blur(22px) saturate(185%);
+  border: 1px solid rgba(255, 255, 255, 0.94);
+  border-radius: 18px;
+  box-shadow: var(--v2-glass-shadow);
+  transition:
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms ease;
+}
+
+.niptaara-v2-shell .v2-glass-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    260px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(59, 130, 246, 0.14),
+    rgba(139, 92, 246, 0.08) 42%,
+    transparent 74%
+  );
+  transition: opacity 240ms ease;
+}
+
+.niptaara-v2-shell .v2-glass-card::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  pointer-events: none;
+  background: linear-gradient(
+    118deg,
+    transparent 24%,
+    rgba(255, 255, 255, 0.82) 48%,
+    transparent 72%
+  );
+  transform: translateX(-140%);
+  transition: transform 620ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.niptaara-v2-shell .v2-glass-card:hover {
+  transform: translateY(-3px) scale(1.015);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 20px 42px -12px rgba(29, 78, 216, 0.18),
+    0 8px 20px -8px rgba(124, 58, 237, 0.12),
+    0 0 0 1px rgba(37, 99, 235, 0.24);
+}
+
+.niptaara-v2-shell .v2-glass-card:hover::before {
+  opacity: 1;
+}
+
+.niptaara-v2-shell .v2-glass-card:hover::after {
+  transform: translateX(140%);
+}
+
+/* Chromatic Top Accent Hairlines for Multicolor Cards */
+.niptaara-v2-shell .v2-accent-sapphire {
+  border-top: 2.5px solid #2563eb;
+}
+
+.niptaara-v2-shell .v2-accent-emerald {
+  border-top: 2.5px solid #059669;
+}
+
+.niptaara-v2-shell .v2-accent-violet {
+  border-top: 2.5px solid #7c3aed;
+}
+
+.niptaara-v2-shell .v2-accent-rose {
+  border-top: 2.5px solid #e11d48;
+}
+
+.niptaara-v2-shell .v2-accent-amber {
+  border-top: 2.5px solid #d97706;
+}
+
+.niptaara-v2-shell .v2-accent-teal {
+  border-top: 2.5px solid #0d9488;
+}
+
+.niptaara-v2-shell .v2-panel-muted {
+  background: linear-gradient(145deg, rgba(248, 250, 255, 0.88), rgba(241, 245, 253, 0.72));
+  backdrop-filter: blur(18px) saturate(165%);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  border-radius: 16px;
+}
+
+/* Task Rows with Smooth Hover Highlight */
+.niptaara-v2-shell .v2-row {
+  position: relative;
+  min-height: 66px;
+  background-color: transparent;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 18px;
+  transition:
+    background-color 180ms ease,
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 200ms ease;
+}
+
+.niptaara-v2-shell .v2-row:last-child {
+  border-bottom: none;
+}
+
+.niptaara-v2-shell .v2-row:hover {
+  background: linear-gradient(90deg, rgba(239, 246, 255, 0.72), rgba(245, 243, 255, 0.55));
+  box-shadow: inset 3px 0 0 #2563eb;
+}
+
+/* Primary Liquid Glass Button with Glow, Spark & Micro-Zoom */
+.niptaara-v2-shell .v2-btn-primary {
+  position: relative;
+  overflow: hidden;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 55%, #4f46e5 100%);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.36),
+    0 8px 20px -6px rgba(37, 99, 235, 0.45);
+  font-size: 14px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 240ms ease,
+    filter 200ms ease;
+}
+
+.niptaara-v2-shell .v2-btn-primary::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.42) 50%,
+    transparent 80%
+  );
+  transform: translateX(-135%);
+  transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.niptaara-v2-shell .v2-btn-primary:hover:not(:disabled) {
+  transform: translateY(-2px) scale(1.022);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.48),
+    0 14px 28px -6px rgba(37, 99, 235, 0.55),
+    0 0 18px rgba(79, 70, 229, 0.28);
+  filter: brightness(1.04);
+}
+
+.niptaara-v2-shell .v2-btn-primary:hover:not(:disabled)::after {
+  transform: translateX(135%);
+}
+
+.niptaara-v2-shell .v2-btn-primary:active:not(:disabled) {
+  transform: translateY(0) scale(0.99);
+}
+
+/* Secondary Frosted Liquid Glass Button */
+.niptaara-v2-shell .v2-btn-secondary {
+  position: relative;
+  overflow: hidden;
+  min-height: 44px;
+  padding: 0 15px;
+  border-radius: 12px;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.95), rgba(244, 247, 254, 0.82));
+  backdrop-filter: blur(14px) saturate(165%);
+  -webkit-backdrop-filter: blur(14px) saturate(165%);
+  color: var(--v2-ink);
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 3px 10px -4px rgba(15, 23, 42, 0.08);
+  font-size: 14px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms ease,
+    border-color 200ms ease,
+    background-color 200ms ease;
+}
+
+.niptaara-v2-shell .v2-btn-secondary::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.85) 50%,
+    transparent 80%
+  );
+  transform: translateX(-135%);
+  transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.niptaara-v2-shell .v2-btn-secondary:hover:not(:disabled) {
+  transform: translateY(-2px) scale(1.02);
+  border-color: rgba(37, 99, 235, 0.32);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 10px 22px -8px rgba(37, 99, 235, 0.24),
+    0 0 12px rgba(124, 58, 237, 0.1);
+}
+
+.niptaara-v2-shell .v2-btn-secondary:hover:not(:disabled)::after {
+  transform: translateX(135%);
+}
+
+/* Danger Glass Button */
+.niptaara-v2-shell .v2-btn-danger {
+  position: relative;
+  overflow: hidden;
+  min-height: 44px;
+  padding: 0 15px;
+  border-radius: 12px;
+  background: linear-gradient(145deg, rgba(254, 242, 242, 0.94), rgba(254, 226, 226, 0.82));
+  color: var(--v2-error);
+  border: 1px solid rgba(220, 38, 38, 0.24);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  font-size: 14px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms ease;
+}
+
+.niptaara-v2-shell .v2-btn-danger:hover:not(:disabled) {
+  transform: translateY(-2px) scale(1.02);
+  box-shadow: 0 10px 20px -8px rgba(220, 38, 38, 0.28);
+}
+
+.niptaara-v2-shell .v2-btn-primary:disabled,
+.niptaara-v2-shell .v2-btn-secondary:disabled,
+.niptaara-v2-shell .v2-btn-danger:disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
+}
+
+/* Crisp Inputs (zero layout shift on focus/typing) */
+.niptaara-v2-shell .v2-input {
+  min-height: 44px;
+  border-radius: 12px;
+  border: 1px solid rgba(15, 23, 42, 0.13);
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--v2-ink);
+  padding: 8px 13px;
+  font-size: 15px;
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.03);
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.niptaara-v2-shell .v2-input:focus {
+  border-color: var(--v2-action);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+}
+
+/* Liquid Glass Badges */
+.niptaara-v2-shell .v2-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 600;
+  border: 1px solid transparent;
+  backdrop-filter: blur(10px);
+}
+
+.niptaara-v2-shell .v2-badge-neutral {
+  background: rgba(248, 250, 252, 0.9);
+  color: var(--v2-ink-secondary);
+  border-color: rgba(15, 23, 42, 0.1);
+}
+
+.niptaara-v2-shell .v2-badge-action {
+  background: rgba(239, 246, 255, 0.92);
+  color: #1d4ed8;
+  border-color: rgba(37, 99, 235, 0.24);
+}
+
+.niptaara-v2-shell .v2-badge-success {
+  background: rgba(236, 253, 245, 0.92);
+  color: #047857;
+  border-color: rgba(16, 185, 129, 0.26);
+}
+
+.niptaara-v2-shell .v2-badge-waiting {
+  background: rgba(255, 251, 235, 0.94);
+  color: #92400e;
+  border-color: rgba(245, 158, 11, 0.28);
+}
+
+.niptaara-v2-shell .v2-badge-error {
+  background: rgba(254, 242, 242, 0.94);
+  color: #b91c1c;
+  border-color: rgba(239, 68, 68, 0.26);
+}
+
+/* Natural Voice AI Animated Asset Stage (no cropping, smooth blending on white glass) */
+.niptaara-v2-shell .v2-voice-orb-stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 20px;
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 12px 32px -12px rgba(79, 70, 229, 0.18),
+    0 4px 12px -4px rgba(14, 165, 233, 0.12);
+  overflow: hidden;
+  transition:
+    transform 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 300ms ease;
+}
+
+.niptaara-v2-shell .v2-voice-orb-stage:hover {
+  transform: scale(1.03);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 18px 38px -10px rgba(37, 99, 235, 0.24),
+    0 0 24px rgba(124, 58, 237, 0.14);
+}
+
+.niptaara-v2-shell .v2-voice-orb-stage.is-listening {
+  box-shadow:
+    0 0 0 3px rgba(225, 29, 72, 0.22),
+    0 16px 36px -8px rgba(225, 29, 72, 0.26);
+}
+
+.niptaara-v2-shell .v2-voice-orb-stage.is-speaking {
+  box-shadow:
+    0 0 0 3px rgba(37, 99, 235, 0.24),
+    0 16px 36px -8px rgba(16, 185, 129, 0.26);
+}
+
+.niptaara-v2-shell .v2-voice-orb-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  mix-blend-mode: multiply;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .niptaara-v2-shell *,
+  .niptaara-v2-shell *::before,
+  .niptaara-v2-shell *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* Printable Quotation / Artifact Styles */
+@media print {
+  .niptaara-v2-shell {
+    background: #ffffff !important;
+  }
+
+  .niptaara-v2-shell .v2-rail,
+  .niptaara-v2-shell .v2-topbar,
+  .niptaara-v2-shell .v2-mobile-bar,
+  .niptaara-v2-shell .v2-no-print {
+    display: none !important;
+  }
+
+  .niptaara-v2-shell .v2-layout {
+    display: block !important;
+  }
+
+  .niptaara-v2-shell .v2-main-col {
+    max-width: 100% !important;
+    padding: 0 !important;
+  }
+}
