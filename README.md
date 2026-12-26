@@ -3,14 +3,18 @@
   <h1>Niptaara 2.0</h1>
   <p><strong>Less “later.” More “done.”</strong></p>
   <p>Say what you’ve been putting off. Pick one thing. Leave with a first draft, a plan or a conversation you’ve already practised.</p>
-  <p><a href="https://niptaara.vercel.app/workspace"><strong>Open Today</strong></a> · <a href="https://niptaara.vercel.app/assistant">Try the assistant</a> · <a href="https://niptaara.vercel.app/evals">Explore benchmarks</a> · <a href="#run-locally">Run locally</a></p>
+  <p><a href="https://niptaara.vercel.app/workspace"><strong>Open Today</strong></a> · <a href="https://niptaara.vercel.app/assistant">Try the assistant</a> · <a href="https://niptaara.vercel.app/follow-ups">View follow-ups</a> · <a href="#run-locally">Run locally</a></p>
 </div>
 
 ## The hard part is often the first sentence
 
-You owe a client a quote. You have a presentation tomorrow. Someone at home needs to book a dentist appointment. All three are still in your head.
+> “Kal presentation deni hai. Mira ko quotation bhejna hai.”
+>
+> I have a presentation tomorrow. I also owe Mira a quote.
 
-Niptaara lets you say them together in the language you use every day. Review the names and dates, choose one task and start the actual work. The rest can wait in **Tasks**. The workspace offers ten Indian language options plus English, with typing, voice and optional attachments.
+Only the presentation is due tomorrow. Niptaara separates the two requests so you can check the date, pick the quote and get to work. The presentation stays in **Tasks** for later.
+
+Type in **Today**, record a note or choose **Talk it out** for a conversation. Start with the details you have. Add a file when there's evidence to check. The workspace offers ten Indian languages and English. Check names, numbers and dates before accepting a draft, especially after dictation.
 
 ### Try it with a real number
 
@@ -21,6 +25,8 @@ Niptaara lets you say them together in the language you use every day. Review th
 | [![Today with the sample request typed into the task composer](docs/today.png)](docs/today.png) | [![Mira’s editable quotation, order discount and email draft](docs/quote.png)](docs/quote.png) |
 
 Choose **Sort my tasks**, check Mira’s name and open the quotation. Three posters cost ₹3,750. The discount applies once, so the total before tax is **₹3,500**. Change the quantity to four and the total becomes **₹4,750**. Review the new amount before opening your email app. You decide when to send.
+
+**Try a correction.** Say “Actually, four posters” while clarifying the order. Check that the new quantity replaces the old one. If a price changes after review, the updated draft needs another look.
 
 ## Six ways to get moving
 
@@ -57,43 +63,72 @@ flowchart TD
 ## How the workspace fits together
 
 ```mermaid
-flowchart LR
-  subgraph Browser
-    UI["React workspace"] --> Local["Local task split and review"]
-    UI --> Voice["Microphone and playback"]
-  end
-  subgraph Server
-    Tasks["Task, session and sharing routes"] --> Store["File store"]
-    Media["Speech and document routes"]
-    Draft["Interpretation and drafting routes"]
-  end
-  Local --> Tasks
-  Voice --> Media
-  UI --> Draft
-  UI --> Media
-  Media --> S["Sarvam APIs"]
-  Draft --> S
+flowchart TD
+  A["Today"] --> B["Type or record a note"]
+  A --> C["Talk it out"]
+  B --> D["Review tasks and dates"]
+  C --> D
+  D --> E["Task workbench"]
+  E --> F["Line items and totals"]
+  E --> G["Notes and rehearsal"]
+  E --> H["Document evidence"]
+  F --> I["Reviewed work"]
+  G --> I
+  H --> I
+  I --> J["Library and activity"]
+  I --> K["Follow-ups"]
+  K --> L["Draft for review"]
+```
+
+| Part of the app | Responsibility |
+| :--- | :--- |
+| [Voice Studio](src/components/v2/VoiceAiStudio.tsx) | Assistant mode can connect to a committed voice agent through the server. Other modes use individual [conversation turns](src/app/api/v2/voice-agent/turn/route.ts). |
+| [Task interpretation](src/lib/tasks/splitter.ts) | Split locally first. Choose **Refine split** to request a second pass. A local result remains available if the model cannot return usable tasks. |
+| [Quote engine](src/lib/tasks/quote-engine.ts) | Calculate in paise, distinguish per-item and order discounts, and keep an unspecified tax rate visible. |
+| [Server store](src/lib/server/store.ts) | Keep task history, permissions and reminders together. See the persistence limits below. |
+
+```mermaid
+sequenceDiagram
+    participant U as User
+    participant F as Follow-ups
+    participant S as Next.js server
+    participant M as Managed Agent
+    U->>F: Request a draft
+    F->>S: Submit selected reminder
+    S->>S: Check access and revision for saved reminders
+    alt Closed or cancelled
+        S-->>F: Skip
+    else Eligible and agent enabled
+        S->>M: Request a follow-up
+        M-->>S: Draft or review signal
+        S-->>F: Return result for review
+    else Agent disabled
+        S-->>F: Use configured model fallback if available
+    end
+    F-->>U: Review before sending
 ```
 
 Start with the [workspace provider](src/components/v2/V2WorkspaceProvider.tsx), [task workbenches](src/components/v2/skills) and [Next.js routes](src/app/api/v2). The first text split can run locally. Optional refinement, transcription and other provider-backed features send relevant input to the server for processing.
 
 ### Eleven Sarvam capabilities in the code
 
-Each link opens the implementation. Some features combine several services. The list describes the code paths, and does not certify eleven independent live transactions.
+These links trace the implementation. A configured route can be tested independently of the path a customer takes through the app.
 
-| Capability | What it contributes |
-| :--- | :--- |
-| [Sarvam 105B](src/app/api/v2/captures/interpret/route.ts) | Refines a mixed request into individual tasks |
-| [Token Factory](src/app/api/sarvam/retrieve/route.ts) | Retrieves related passages and supports a [draft audit](src/app/api/sarvam/audit/route.ts) |
-| [Prism](src/app/api/sarvam/prism-gate/route.ts) | Checks for ambiguity before preparing a grievance |
-| [Saaras](src/app/api/sarvam/stt/route.ts) | Transcribes short spoken requests |
-| [Bulbul](src/app/api/sarvam/tts/route.ts) | Reads a summary or reply aloud |
-| [Dictate](src/app/api/sarvam/dictate/route.ts) | Turns a longer recording into editable text |
-| [Mayura](src/app/api/sarvam/localize/route.ts) | Translates a briefing into the selected language |
-| [Document AI](src/app/api/sarvam/doc/start/route.ts) | Extracts information from a PDF or photo |
-| [Voice Agents](src/app/api/v2/voice-agent/broker/[[...path]]/route.ts) | Connects browser calls to the committed Sarvam Voice Agent via a restricted same-origin session broker, with a [conversational turn fallback](src/app/api/v2/voice-agent/turn/route.ts) |
-| [Dubbing](src/app/api/v2/dubbing/route.ts) | Prepares a translated version of a short practice clip with consent |
-| [Managed follow-ups](src/app/api/v2/cowork/draft/route.ts) | Runs the deployed Sarvam Managed Follow-up Agent with closed-task `SKIP` / `NEEDS_REVIEW` gating, idempotent scope checks, and optional translation alongside [app reminders](src/app/api/v2/reminders/route.ts) |
+| Sarvam product | Where it helps | What to check |
+| :--- | :--- | :--- |
+| [Sarvam 105B](src/app/api/v2/captures/interpret/route.ts) | Optional task refinement | Inspect `usedProvider`. A local fallback can also return a successful response. |
+| [Token Factory](src/app/api/sarvam/retrieve/route.ts) | Retrieve relevant rules and [audit drafts](src/app/api/sarvam/audit/route.ts) | Dedicated API routes. The quick bill check uses local comparisons. |
+| [Prism](src/app/api/sarvam/prism-gate/route.ts) | Assess whether a grievance has enough evidence | Inspect the decision and missing fields on the dedicated route. |
+| [Saaras](src/app/api/sarvam/stt/route.ts) | Transcribe short voice notes | Review the transcript before splitting. |
+| [Bulbul](src/app/api/sarvam/tts/route.ts) | Read a briefing aloud | Check the spoken amount and language. |
+| [Dictate](src/app/api/sarvam/dictate/route.ts) | Clean up longer recordings | Check job completion and the editable text. |
+| [Mayura / Translate](src/app/api/sarvam/localize/route.ts) | Translate summaries | Compare names, amounts and ticket numbers with the original. |
+| [Document AI](src/app/api/sarvam/doc/start/route.ts) | Extract facts from a statement | Upload a [sample PDF](public/samples/sample-telecom-bill.pdf) and inspect the [result](src/app/api/sarvam/doc/status/route.ts). |
+| [Voice Agents](src/app/api/v2/voice-agent/broker/%5B%5B...path%5D%5D/route.ts) | Talk through missing details in Assistant mode | A signed session starts the connection. Test microphone, reply and stop separately. |
+| [Content Studio](src/app/api/v2/dubbing/route.ts) | Prepare captions and optionally dub a rehearsal clip | Paid dubbing needs consent and plan access. A caption draft alone does not confirm a dub. |
+| [Cowork / Managed Agents](src/app/api/v2/cowork/draft/route.ts) | Prepare a reminder draft on demand | The application calls a deployed Managed Agent. Verify `providerUsed` and handle `SKIP` and `NEEDS_REVIEW` before showing text. |
+
+The follow-up agent prepares text for you to review. It does not send messages or run an unattended schedule.
 
 ### Before you use real data
 
@@ -111,7 +146,15 @@ cd niptaara
 npm ci
 ```
 
-Copy `.env.example` to `.env.local`. Set `SARVAM_API_KEY` (and `SARVAM_VOICE_API_KEY` plus the hosted agent IDs and feature flags if enabling hosted Voice Agents or Managed Follow-ups) there for live features. Keep the file out of Git. Start with `npm run dev` and open [localhost:3000](http://localhost:3000).
+Copy [`.env.example`](.env.example) to `.env.local`. Use a private `NIPTAARA_SESSION_SECRET` per environment. Start with `npm run dev` and open [localhost:3000](http://localhost:3000).
+
+| Feature | Server configuration |
+| :--- | :--- |
+| Speech, translation, document processing and models | `SARVAM_API_KEY` |
+| Hosted Assistant calls | `SARVAM_VOICE_API_KEY`, `SARVAM_VOICE_ORG_ID`, `SARVAM_VOICE_WORKSPACE_ID`, `SARVAM_VOICE_APP_ID` and a committed `SARVAM_VOICE_VERSION`. Set `NIPTAARA_VOICE_AGENTS_ENABLED=true`. |
+| On-demand agent drafts | `SARVAM_API_KEY` and a deployed `SARVAM_MANAGED_AGENT_ID`. Set `NIPTAARA_MANAGED_DRAFTS_ENABLED=true`. |
+
+Keep keys out of Git and client bundles. Configure hosted environments separately. See the [Voice Agents SDK](https://docs.sarvam.ai/voice-agents/deploy/sdks/web) and [Managed Agents setup](https://docs.sarvam.ai/managed-agents/quickstart).
 
 ### Verify a change
 
@@ -128,6 +171,6 @@ npm run build
 npm run test:e2e
 ```
 
-The [browser journeys](tests/v2-journeys.spec.ts) cover the six examples above with controlled inputs. The 30 routing fixtures exercise decisions on prepared fields. Measuring recognition accuracy requires a separate run with original files and independently checked answers.
+The [accuracy tests](tests/domain-accuracy.test.ts) cover corrections, fractional hours, discount scope, regional dates, timer state and damaged storage. The [browser journeys](tests/v2-journeys.spec.ts) cover the six examples above with controlled inputs. The 30 routing fixtures exercise decisions on prepared fields. Measuring recognition accuracy requires a separate run with original files and independently checked answers.
 
 Built for the **Stop Procrastinating** track at the [Sarvam Year-End Hackathon](https://www.sarvam.ai/year-end-hackathon).
