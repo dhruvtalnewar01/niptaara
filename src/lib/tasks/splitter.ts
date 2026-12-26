@@ -1054,6 +1054,7 @@ export function validateModelProposals(
   }
 
   let searchCursorCp = 0;
+  const usedSpanKeys = new Set<string>();
   const validated: TaskProposal[] = [];
   const ambiguousQuestions: string[] = [];
 
@@ -1078,15 +1079,27 @@ export function validateModelProposals(
     }
 
     if (!resolvedSpan && item.sourceExcerpt.trim()) {
-      resolvedSpan = findCodePointSpan(source, item.sourceExcerpt.trim(), searchCursorCp);
+      resolvedSpan =
+        findCodePointSpan(source, item.sourceExcerpt.trim(), searchCursorCp) ??
+        findCodePointSpan(source, item.sourceExcerpt.trim(), 0);
     }
 
     if (!resolvedSpan) {
       continue;
     }
 
-    searchCursorCp = resolvedSpan[1];
+    const spanKey = `${resolvedSpan[0]}:${resolvedSpan[1]}`;
+    if (usedSpanKeys.has(spanKey)) {
+      continue;
+    }
+
     const verifiedExcerpt = codePointSlice(source, resolvedSpan[0], resolvedSpan[1]);
+    if (isNegatedOrCompletedClause(verifiedExcerpt)) {
+      continue;
+    }
+
+    usedSpanKeys.add(spanKey);
+    searchCursorCp = Math.max(searchCursorCp, resolvedSpan[1]);
 
     // Guard against deadline transfer across unrelated clauses
     let safeDueDate: string | null = item.dueDate ?? null;
@@ -1114,6 +1127,28 @@ export function validateModelProposals(
       }
     }
 
+    // Ground quote fields deterministically from the verbatim excerpt so totals & corrections are exact
+    let enrichedHint: Record<string, unknown> | undefined = item.structuredHint
+      ? { ...item.structuredHint }
+      : undefined;
+    if (item.skill === "quote") {
+      const parsedQuote = parseQuotePrompt(verifiedExcerpt);
+      const clientName =
+        parsedQuote.clientName ||
+        extractCapitalizedRecipient(verifiedExcerpt) ||
+        (typeof enrichedHint?.clientName === "string" ? enrichedHint.clientName : undefined);
+      enrichedHint = {
+        ...(enrichedHint ?? {}),
+        ...(clientName ? { clientName } : {}),
+        ...(parsedQuote.items && parsedQuote.items.length > 0 ? { items: parsedQuote.items } : {}),
+        ...(typeof parsedQuote.orderDiscountPaise === "number"
+          ? { orderDiscountPaise: parsedQuote.orderDiscountPaise }
+          : {}),
+        ...(parsedQuote.taxMode ? { taxMode: parsedQuote.taxMode } : {}),
+        ...(parsedQuote.gstPercent !== undefined ? { gstPercent: parsedQuote.gstPercent } : {}),
+      };
+    }
+
     validated.push({
       id: `prop_${validated.length + 1}`,
       title: item.title.trim() || verifiedExcerpt,
@@ -1128,7 +1163,7 @@ export function validateModelProposals(
       nextQuestion: item.nextQuestion ?? null,
       duplicateOfTitle: null,
       selected: true,
-      ...(item.structuredHint ? { structuredHint: item.structuredHint } : {}),
+      ...(enrichedHint ? { structuredHint: enrichedHint } : {}),
     });
   }
 

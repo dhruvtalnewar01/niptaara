@@ -1,10 +1,5 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import {
-  createSarvamOpenAIClient,
-  extractJsonFromLlmText,
-  withSarvamRetry,
-} from "@/lib/sarvam/client";
 import { indicLangEnum } from "@/lib/sarvam/schemas";
 import {
   buildApiErrorResponse,
@@ -14,11 +9,7 @@ import {
   makeRequestId,
 } from "@/lib/server/auth";
 import { reserveQuota, settleQuota, StoreApiError } from "@/lib/server/store";
-import {
-  interpretCaptureDeterministic,
-  type RawModelProposalCandidate,
-  validateModelProposals,
-} from "@/lib/tasks/splitter";
+import { interpretCaptureWithLiveModel } from "@/lib/tasks/live-interpret";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -36,52 +27,6 @@ const interpretRequestSchema = z.object({
   clientRequestId: z.string().trim().max(120).optional(),
   useLiveModel: z.boolean().default(false),
 });
-
-const modelProposalSchema = z.object({
-  proposals: z
-    .array(
-      z.object({
-        title: z.string().trim().min(1).max(240),
-        mode: z.enum(["do_for_me", "do_with_me", "help_start"]),
-        skill: z.enum([
-          "quote",
-          "study_start",
-          "bill_dispute",
-          "rehearsal",
-          "general",
-          "checklist",
-        ]),
-        outcome: z.enum([
-          "accepted_artifact",
-          "external_handoff",
-          "practice_summary",
-          "started_progress",
-          "delegated_completion",
-          "simple_done",
-        ]),
-        dueDate: z.string().nullable().optional(),
-        dueReason: z.string().nullable().optional(),
-        sourceSpan: z.tuple([z.number().int().min(0), z.number().int().min(1)]).optional(),
-        sourceExcerpt: z.string().min(1).max(2000),
-        missingFields: z.array(z.string().max(80)).max(10).optional(),
-        nextQuestion: z.string().max(300).nullable().optional(),
-        structuredHint: z.record(z.string(), z.unknown()).optional(),
-      })
-    )
-    .min(1)
-    .max(20),
-});
-
-const SPLIT_SYSTEM_PROMPT = [
-  "You are Niptaara 2.0's private multilingual backlog interpreter.",
-  "Separate distinct actionable tasks from the user's input in English, Hindi, Hinglish, or Indic scripts.",
-  "STRICT RULES:",
-  "1. Keep a single cohesive request (such as a multi-item quote with a discount, or a topic + 'I haven't started') as ONE task.",
-  "2. Every proposal MUST quote its exact verbatim substring from the input in `sourceExcerpt`.",
-  "3. NEVER transfer a deadline ('Kal', 'tomorrow', 'today') from one clause to subsequent unrelated clauses.",
-  "4. Simple errands like 'add milk' must use skill='checklist' and outcome='simple_done'.",
-  "5. Return ONLY raw JSON matching: { \"proposals\": [{ \"title\", \"mode\", \"skill\", \"outcome\", \"dueDate\", \"dueReason\", \"sourceExcerpt\", \"missingFields\", \"nextQuestion\", \"structuredHint\" }] }",
-].join("\n");
 
 export async function POST(req: Request) {
   const requestId = makeRequestId();
@@ -117,85 +62,28 @@ export async function POST(req: Request) {
 
     const effectiveReqId = clientRequestId || requestId;
     const hasLiveKey = Boolean(process.env.SARVAM_API_KEY?.trim());
-
-    if (!useLiveModel || !hasLiveKey) {
-      const deterministic = interpretCaptureDeterministic(text, {
-        referenceDateIso,
-        timeZone,
-        existingTaskTitles,
-        requestId: effectiveReqId,
-      });
-      return NextResponse.json(deterministic);
-    }
-
-    const sessionUser = await getSessionUser(req);
+    const sessionUser = useLiveModel && hasLiveKey ? await getSessionUser(req) : null;
     const principalKey = getPrincipalQuotaKey(req, sessionUser);
-    const reservation = await reserveQuota(principalKey, "S01_interpret_capture", 4);
 
-    try {
-      const openai = createSarvamOpenAIClient();
-      const completion = await withSarvamRetry(
-        () =>
-          openai.chat.completions.create({
-            model: "sarvam-105b",
-            temperature: 0.1,
-            max_tokens: 1800,
-            messages: [
-              { role: "system", content: SPLIT_SYSTEM_PROMPT },
-              {
-                role: "user",
-                content: JSON.stringify({
-                  referenceDateIso: referenceDateIso ?? null,
-                  timeZone,
-                  source: text,
-                }),
-              },
-            ],
-          }),
-        1
-      );
+    const result = await interpretCaptureWithLiveModel({
+      text,
+      referenceDateIso,
+      timeZone,
+      existingTaskTitles,
+      requestId: effectiveReqId,
+      principalKey,
+      useLiveModel,
+      hasLiveKey,
+      reserveUnits: async (units) => {
+        const reservation = await reserveQuota(principalKey, "S01_interpret_capture", units);
+        return reservation.id;
+      },
+      settleUnits: async (reservationId, units, status) => {
+        await settleQuota(reservationId, units, status);
+      },
+    });
 
-      const choiceMsg = completion.choices[0]?.message as
-        | { content?: string | null; reasoning_content?: string | null }
-        | undefined;
-      const rawText = choiceMsg?.content || choiceMsg?.reasoning_content || "";
-
-      const extracted = extractJsonFromLlmText<unknown>(rawText);
-      const validatedJson = modelProposalSchema.safeParse(extracted);
-
-      if (!validatedJson.success) {
-        await settleQuota(reservation.id, 2, "settled");
-        const fallback = interpretCaptureDeterministic(text, {
-          referenceDateIso,
-          timeZone,
-          existingTaskTitles,
-          requestId: effectiveReqId,
-        });
-        return NextResponse.json(fallback);
-      }
-
-      await settleQuota(reservation.id, 4, "settled");
-      const guarded = validateModelProposals(
-        text,
-        validatedJson.data.proposals as RawModelProposalCandidate[],
-        {
-          referenceDateIso,
-          timeZone,
-          existingTaskTitles,
-          requestId: effectiveReqId,
-        }
-      );
-      return NextResponse.json(guarded);
-    } catch {
-      await settleQuota(reservation.id, 0, "released");
-      const fallback = interpretCaptureDeterministic(text, {
-        referenceDateIso,
-        timeZone,
-        existingTaskTitles,
-        requestId: effectiveReqId,
-      });
-      return NextResponse.json(fallback);
-    }
+    return NextResponse.json(result);
   } catch (err) {
     return buildApiErrorResponse(err, requestId);
   }

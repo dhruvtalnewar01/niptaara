@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
   AlertTriangle,
@@ -95,6 +95,16 @@ export function BillWorkbench({
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
+  const verifySeqRef = useRef(0);
+  const verifyAbortRef = useRef<AbortController | null>(null);
+  const latestClaimRef = useRef(bill.userClaimText);
+  latestClaimRef.current = bill.userClaimText;
+
+  useEffect(() => {
+    return () => {
+      verifyAbortRef.current?.abort();
+    };
+  }, []);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const suspectFraud = useMemo(
@@ -308,27 +318,121 @@ export function BillWorkbench({
   };
 
   const handleRecheckClaim = async () => {
+    const claimSnapshot = bill.userClaimText;
+    const revSnapshot = task.revision;
     const flags = bill.extractedDoc
-      ? verifyCrossModalDiscrepancies(bill.extractedDoc, bill.userClaimText)
+      ? verifyCrossModalDiscrepancies(bill.extractedDoc, claimSnapshot)
       : [];
     const blocking = flags.some((f) => f.severity === "blocking");
-    const updated: BillSkillData = {
+
+    // Always run instant local cross-modal comparison and save immediately
+    const localUpdated: BillSkillData = {
       ...bill,
       discrepancyFlags: flags,
-      suspectFraud: detectSuspectedFraud(bill.userClaimText),
+      suspectFraud: detectSuspectedFraud(claimSnapshot),
       verdict: blocking ? "HUMAN_ESCALATION_HOLD" : "AUTO_READY",
+      ...(blocking ? { executionPacket: null, auditResult: null } : {}),
     };
-    setBill(updated);
-    await onSaveBillData(updated, {
+    setBill(localUpdated);
+
+    if (!bill.extractedDoc) {
+      await onSaveBillData(localUpdated);
+      setStatusNotice("Upload a bill or load the sample bill to verify amounts.");
+      return;
+    }
+
+    if (blocking) {
+      await onSaveBillData(localUpdated, {
+        markdown: `# ${draftSubject}\n\n${draftBody}`,
+        subject: draftSubject,
+        body: draftBody,
+      });
+      setStatusNotice(
+        "Amount mismatch detected. External export is blocked until resolved."
+      );
+      return;
+    }
+
+    // Run full server-side verification (embeddings retrieval -> Prism gate -> grounded draft -> audit)
+    const seq = ++verifySeqRef.current;
+    verifyAbortRef.current?.abort();
+    const controller = new AbortController();
+    verifyAbortRef.current = controller;
+    setStatusNotice("Verifying bill facts, rules, and draft...");
+
+    try {
+      const res = await fetch("/api/v2/bills/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
+        body: JSON.stringify({
+          taskId: task.id,
+          taskRevision: revSnapshot,
+          extractedDoc: bill.extractedDoc,
+          userClaimText: claimSnapshot,
+          clarifications: bill.userClarifications,
+          languageCode: task.outputLanguage,
+        }),
+      });
+
+      // Discard late result if user edited the claim while verification was in flight
+      if (seq !== verifySeqRef.current || latestClaimRef.current !== claimSnapshot) {
+        return;
+      }
+
+      if (res.ok) {
+        const verified = (await res.json()) as {
+          discrepancyFlags: BillSkillData["discrepancyFlags"];
+          matchedRules: BillSkillData["matchedRules"];
+          verdict: BillSkillData["verdict"];
+          executionPacket: BillSkillData["executionPacket"];
+          auditResult: BillSkillData["auditResult"];
+        };
+
+        const merged: BillSkillData = {
+          ...localUpdated,
+          discrepancyFlags: verified.discrepancyFlags ?? flags,
+          matchedRules: verified.matchedRules ?? [],
+          verdict: verified.verdict ?? localUpdated.verdict,
+          executionPacket: verified.executionPacket ?? localUpdated.executionPacket,
+          auditResult: verified.auditResult ?? localUpdated.auditResult,
+        };
+
+        setBill(merged);
+        const finalSubject = merged.executionPacket?.emailSubject || draftSubject;
+        const finalBody = merged.executionPacket?.emailBody || draftBody;
+        await onSaveBillData(merged, {
+          markdown: `# ${finalSubject}\n\n${finalBody}`,
+          subject: finalSubject,
+          body: finalBody,
+        });
+
+        if (merged.verdict === "HUMAN_ESCALATION_HOLD") {
+          setStatusNotice(
+            "Verification paused external export due to unresolved risk or unsupported claims."
+          );
+        } else if (merged.verdict === "CLARIFY_REQUIRED") {
+          setStatusNotice(
+            "More details are needed before finalizing this dispute draft."
+          );
+        } else {
+          setStatusNotice("Facts verified. Draft ready. Nothing has been sent.");
+        }
+        return;
+      }
+    } catch {
+      if (controller.signal.aborted || seq !== verifySeqRef.current) {
+        return;
+      }
+    }
+
+    // Graceful fallback when live verification service is offline: keep local check & draft edits
+    await onSaveBillData(localUpdated, {
       markdown: `# ${draftSubject}\n\n${draftBody}`,
       subject: draftSubject,
       body: draftBody,
     });
-    setStatusNotice(
-      blocking
-        ? "Amount mismatch detected. External export is blocked until resolved."
-        : "Facts verified. Draft ready. Nothing has been sent."
-    );
+    setStatusNotice("Facts verified locally. Draft ready. Nothing has been sent.");
   };
 
   const handleParseReply = () => {
@@ -663,9 +767,11 @@ export function BillWorkbench({
         </div>
 
         <div className="rounded-[10px] border border-[#E2E6EC] bg-[#F7F8FA] p-4 text-[13.5px]">
-          <p className="font-semibold text-[#151C2B]">Subject: {draftSubject}</p>
+          <p className="font-semibold text-[#151C2B]">
+            Subject: {bill.executionPacket?.emailSubject || draftSubject}
+          </p>
           <pre className="mt-2 whitespace-pre-wrap font-sans leading-relaxed text-[#151C2B]">
-            {draftBody}
+            {bill.executionPacket?.emailBody || draftBody}
           </pre>
         </div>
       </section>

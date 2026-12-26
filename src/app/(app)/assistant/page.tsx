@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -51,6 +51,9 @@ export default function AssistantSplitPage() {
   const [loadingModel, setLoadingModel] = useState(false);
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const liveAbortRef = useRef<AbortController | null>(null);
+  const liveSeqRef = useRef(0);
+  const lastAutoSplitTextRef = useRef<string>("");
 
   const existingTitles = useMemo(
     () => tasks.filter((item) => !item.archived).map((item) => item.title),
@@ -82,16 +85,29 @@ export default function AssistantSplitPage() {
     [user?.timeZone, existingTitles]
   );
 
-  // Auto-run deterministic split (zero paid API cost) when landing with draft text
+  // Auto-run deterministic split (zero paid API cost) when landing with draft text or returning with new text
   useEffect(() => {
-    if (composerDraft.trim() && !result) {
-      runDeterministicSplit(composerDraft);
+    const trimmed = composerDraft.trim();
+    if (trimmed && (!result || (lastAutoSplitTextRef.current !== trimmed && result.source !== trimmed))) {
+      lastAutoSplitTextRef.current = trimmed;
+      runDeterministicSplit(trimmed);
     }
   }, [composerDraft, result, runDeterministicSplit]);
+
+  useEffect(() => {
+    return () => {
+      liveAbortRef.current?.abort();
+    };
+  }, []);
 
   const runLiveSarvamSplit = async () => {
     const trimmed = composerDraft.trim();
     if (!trimmed) return;
+    const seq = ++liveSeqRef.current;
+    liveAbortRef.current?.abort();
+    const controller = new AbortController();
+    liveAbortRef.current = controller;
+
     setLoadingModel(true);
     setErrorMsg(null);
     try {
@@ -99,6 +115,7 @@ export default function AssistantSplitPage() {
       const res = await fetch("/api/v2/captures/interpret", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
         body: JSON.stringify({
           text: trimmed,
           locale: languageCode,
@@ -108,6 +125,7 @@ export default function AssistantSplitPage() {
           useLiveModel: true,
         }),
       });
+      if (seq !== liveSeqRef.current) return;
       if (!res.ok) {
         const body = (await res.json().catch(() => null)) as {
           error?: { message?: string };
@@ -115,12 +133,15 @@ export default function AssistantSplitPage() {
         throw new Error(body?.error?.message ?? "Live refinement is currently unavailable.");
       }
       const data = (await res.json()) as InterpretCaptureResult;
+      if (seq !== liveSeqRef.current) return;
       const withSelection = data.proposals.map((p) => ({ ...p, selected: true }));
+      lastAutoSplitTextRef.current = trimmed;
       setResult(data);
       setProposals(withSelection);
       setUndoStack([]);
       setStartTaskId(withSelection[0]?.id ?? "");
     } catch (err) {
+      if (controller.signal.aborted || seq !== liveSeqRef.current) return;
       setErrorMsg(
         err instanceof Error
           ? `${err.message} Showing deterministic local split instead.`
@@ -128,7 +149,9 @@ export default function AssistantSplitPage() {
       );
       runDeterministicSplit(trimmed);
     } finally {
-      setLoadingModel(false);
+      if (seq === liveSeqRef.current) {
+        setLoadingModel(false);
+      }
     }
   };
 

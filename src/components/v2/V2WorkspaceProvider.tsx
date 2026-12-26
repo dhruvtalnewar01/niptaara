@@ -406,18 +406,29 @@ export function V2WorkspaceProvider({ children }: { children: React.ReactNode })
 
   const authenticatedRef = useRef(authenticated);
   authenticatedRef.current = authenticated;
+  const userIdRef = useRef<string | null>(null);
+  userIdRef.current = user?.id ?? null;
+  const draftTouchedByUserRef = useRef(false);
+  const initialDraftCheckedRef = useRef(false);
+  const refreshSeqRef = useRef(0);
+  const refreshAbortRef = useRef<AbortController | null>(null);
 
   const setComposerDraft = useCallback((value: string) => {
+    draftTouchedByUserRef.current = true;
     setComposerDraftState(value);
     if (typeof window !== "undefined") {
       try {
         if (value) {
-          window.sessionStorage.setItem(COMPOSER_DRAFT_KEY, value);
+          const ownerKey = userIdRef.current ?? "guest";
+          window.sessionStorage.setItem(
+            COMPOSER_DRAFT_KEY,
+            JSON.stringify({ text: value, ownerKey, updatedAtMs: Date.now() })
+          );
         } else {
           window.sessionStorage.removeItem(COMPOSER_DRAFT_KEY);
         }
       } catch {
-        // Ignore storage error
+        // Ignore storage error without restoring deleted text
       }
     }
   }, []);
@@ -507,31 +518,59 @@ export function V2WorkspaceProvider({ children }: { children: React.ReactNode })
   }, []);
 
   const refreshAll = useCallback(async () => {
+    const seq = ++refreshSeqRef.current;
+    refreshAbortRef.current?.abort();
+    const controller = new AbortController();
+    refreshAbortRef.current = controller;
+    const timeoutId =
+      typeof window !== "undefined"
+        ? window.setTimeout(() => controller.abort(), 8000)
+        : null;
+
     setLoading(true);
     try {
       const [sessionRes, capRes] = await Promise.all([
-        fetch("/api/v2/auth/session", { cache: "no-store" }).catch(() => null),
-        fetch("/api/v2/capabilities", { cache: "no-store" }).catch(() => null),
+        fetch("/api/v2/auth/session", { cache: "no-store", signal: controller.signal }).catch(
+          () => null
+        ),
+        fetch("/api/v2/capabilities", { cache: "no-store", signal: controller.signal }).catch(
+          () => null
+        ),
       ]);
 
+      if (seq !== refreshSeqRef.current) return;
+
       if (capRes?.ok) {
-        const capData = (await capRes.json()) as CapabilitiesPayload;
-        setCapabilities(capData);
+        const capData = (await capRes.json().catch(() => null)) as CapabilitiesPayload | null;
+        if (capData && seq === refreshSeqRef.current) {
+          setCapabilities(capData);
+        }
       }
 
       if (sessionRes?.ok) {
-        const sessionData = (await sessionRes.json()) as {
+        const sessionData = (await sessionRes.json().catch(() => null)) as {
           authenticated?: boolean;
           user?: UserProfile | null;
           spaces?: SpaceRecord[];
-        };
-        if (sessionData.authenticated && sessionData.user) {
+        } | null;
+        if (seq !== refreshSeqRef.current) return;
+
+        if (sessionData?.authenticated && sessionData.user) {
+          const prevOwner = userIdRef.current;
           setAuthenticated(true);
           setUser(sessionData.user);
+          // Do not allow an earlier guest or different user's unedited stored draft to bleed across owners
+          if (prevOwner && prevOwner !== sessionData.user.id && !draftTouchedByUserRef.current) {
+            setComposerDraftState("");
+          }
           await loadAuthenticatedState(sessionData.spaces ?? []);
         } else {
+          const prevOwner = userIdRef.current;
           setAuthenticated(false);
           setUser(null);
+          if (prevOwner && !draftTouchedByUserRef.current) {
+            setComposerDraftState("");
+          }
           await loadGuestState();
         }
       } else {
@@ -540,23 +579,59 @@ export function V2WorkspaceProvider({ children }: { children: React.ReactNode })
         await loadGuestState();
       }
 
-      await refreshLegacyPreview();
+      if (seq === refreshSeqRef.current) {
+        await refreshLegacyPreview();
+      }
     } finally {
-      setLoading(false);
-      setHydrated(true);
+      if (timeoutId !== null && typeof window !== "undefined") {
+        window.clearTimeout(timeoutId);
+      }
+      if (seq === refreshSeqRef.current) {
+        setLoading(false);
+        setHydrated(true);
+      }
     }
   }, [loadAuthenticatedState, loadGuestState, refreshLegacyPreview]);
 
+  // Restore saved session draft ONCE on cold mount only if the user has not already typed or cleared
   useEffect(() => {
-    if (typeof window !== "undefined") {
+    if (initialDraftCheckedRef.current) return;
+    initialDraftCheckedRef.current = true;
+    if (typeof window === "undefined" || draftTouchedByUserRef.current) return;
+    try {
+      const raw = window.sessionStorage.getItem(COMPOSER_DRAFT_KEY);
+      if (!raw) return;
+      let restoredText = "";
+      let ownerKey = "guest";
       try {
-        const savedDraft = window.sessionStorage.getItem(COMPOSER_DRAFT_KEY);
-        if (savedDraft) setComposerDraftState(savedDraft);
+        const parsed = JSON.parse(raw) as { text?: unknown; ownerKey?: unknown };
+        if (parsed && typeof parsed === "object" && typeof parsed.text === "string") {
+          restoredText = parsed.text;
+          ownerKey = typeof parsed.ownerKey === "string" ? parsed.ownerKey : "guest";
+        } else {
+          restoredText = raw;
+        }
       } catch {
-        // Ignore
+        restoredText = raw;
       }
+      const currentOwner = userIdRef.current ?? "guest";
+      if (
+        restoredText &&
+        (ownerKey === currentOwner || ownerKey === "guest") &&
+        !draftTouchedByUserRef.current
+      ) {
+        setComposerDraftState((prev) => (prev ? prev : restoredText));
+      }
+    } catch {
+      // Ignore storage access errors
     }
+  }, []);
+
+  useEffect(() => {
     void refreshAll();
+    return () => {
+      refreshAbortRef.current?.abort();
+    };
   }, [refreshAll]);
 
   const toggleDevicePersistence = useCallback(async (enabled: boolean) => {
@@ -1246,6 +1321,15 @@ export function V2WorkspaceProvider({ children }: { children: React.ReactNode })
       body: JSON.stringify({ action: "logout" }),
     });
     setGuestImportCandidate(null);
+    draftTouchedByUserRef.current = false;
+    setComposerDraftState("");
+    if (typeof window !== "undefined") {
+      try {
+        window.sessionStorage.removeItem(COMPOSER_DRAFT_KEY);
+      } catch {
+        // ignore
+      }
+    }
     await refreshAll();
   }, [refreshAll]);
 

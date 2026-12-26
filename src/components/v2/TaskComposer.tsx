@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   AlertCircle,
@@ -97,8 +97,22 @@ export function TaskComposer({
   } = useNiptaaraV2();
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const composingRef = useRef(false);
+  const submitLockRef = useRef(false);
   const [examplesOpen, setExamplesOpen] = useState(false);
   const [fileError, setFileError] = useState<string | null>(null);
+
+  // Rescue any text entered into the DOM textarea prior to React hydration
+  useEffect(() => {
+    const domVal = textareaRef.current?.value ?? "";
+    if (domVal && domVal !== composerDraft) {
+      setComposerDraft(domVal);
+    }
+    submitLockRef.current = false;
+    // Intentionally run once on mount to promote pre-hydration DOM input
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFileError(null);
@@ -135,16 +149,23 @@ export function TaskComposer({
   };
 
   const handleSort = () => {
-    const trimmed = composerDraft.trim();
+    if (submitLockRef.current || submitting) return;
+    const rawCurrent = textareaRef.current?.value ?? composerDraft;
+    const trimmed = rawCurrent.trim();
     if (!trimmed && !pendingAttachment) return;
+    if (rawCurrent !== composerDraft) {
+      setComposerDraft(rawCurrent);
+    }
     if (onSubmitCapture) {
       onSubmitCapture(trimmed || `Inspect attached document ${pendingAttachment?.name ?? ""}`);
       return;
     }
+    submitLockRef.current = true;
     router.push("/assistant");
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (composingRef.current) return;
     if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
       e.preventDefault();
       handleSort();
@@ -183,9 +204,17 @@ export function TaskComposer({
         {t(languageCode, "composerHeading")}
       </label>
       <textarea
+        ref={textareaRef}
         id="niptaara-task-composer-input"
         value={composerDraft}
         onChange={(e) => setComposerDraft(e.target.value)}
+        onCompositionStart={() => {
+          composingRef.current = true;
+        }}
+        onCompositionEnd={(e) => {
+          composingRef.current = false;
+          setComposerDraft(e.currentTarget.value);
+        }}
         onKeyDown={handleKeyDown}
         rows={compact ? 3 : 4}
         placeholder={t(languageCode, "composerPlaceholder")}
