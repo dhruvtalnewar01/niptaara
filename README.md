@@ -1,46 +1,100 @@
 ![Niptaara — Less later. More done.](docs/niptaara-banner.png)
 
-<div align="center">
+# Niptaara · Tell me what you’ve been putting off
 
-**Explain a bill in your own words. Check the numbers. Leave with a complaint you can use.**
+**A multilingual task assistant for work, study and everyday life.** Niptaara is designed to turn a messy voice note into something you can use, from a first slide or a client quotation to a conversation you’re ready to have.
 
-[**Try Niptaara →**](https://niptaara.vercel.app/workspace)　 · 　[Watch the demo](https://youtu.be/P7JGxLkVYq8)　 · 　[Explore benchmarks](https://niptaara.vercel.app/evals)
+[Try the live workspace](https://niptaara.vercel.app/workspace) · [Watch the first demo](https://youtu.be/P7JGxLkVYq8) · [Explore benchmarks](https://niptaara.vercel.app/evals) · [Run locally](#run-locally)
 
-[Sarvam Year-End Hackathon](https://www.sarvam.ai/year-end-hackathon) · Resolution 05 · Stop Procrastinating
+[Sarvam Year-End Hackathon](https://www.sarvam.ai/year-end-hackathon) · **Resolution 05 — Stop Procrastinating**
 
-</div>
+## What happens after “I’ll do it later”?
 
-## One number, two very different complaints
+You have a presentation tomorrow, a client waiting for a quote and a call you’ve put off twice. A reminder tells you all three are overdue. The useful question is different for each one. **Where do I start? What’s missing? What do I say?**
 
-A ₹4,299 bill includes a ₹999 plan. Say **“My total is ₹999”** and Niptaara flags a conflict. Say **“I dispute the ₹999 plan charge”** and it recognises the line item. That distinction matters when you're asking a provider to correct a bill.
+> “Kal presentation deni hai, Mira ko quotation bhejna hai aur dentist ka appointment lena hai.”
 
-**Try it in a minute.** Open the [workspace](https://niptaara.vercel.app/workspace), select **Bank Fee Mismatch** and choose **Verify & Run Risk Gate**. The sample complaint says ₹29,500. The statement says ₹18,450. Look for the **₹11,050 difference** and the pause for review. Selecting a sample starts live processing and may consume API credits.
+*I have to give a presentation tomorrow, send Mira a quotation and book a dentist appointment.*
 
-## From a voice note to a draft
+![V2 product design. Start the presentation, confirm the price for the quote and practise the appointment call.](docs/one-note.svg)
+
+Only the presentation is due tomorrow. Mira needs a price, and the dentist needs a time that works for you. The design keeps those details separate, even when you say them in one breath.
+
+**Release guide** · The three modes and shared spaces below describe Niptaara’s v2 product design. The [public build](#try-the-public-build) demonstrates multilingual document review, guided corrections and complaint drafting. Eight Sarvam products are integrated in this repository. Three more are part of the v2 design.
+
+## Three ways to move a task forward
+
+| Choose a mode | What Niptaara prepares | What stays with you |
+| --- | --- | --- |
+| **Help me start** | One manageable first step, a five-minute session and a place to resume | Choose the pace and decide when the work is finished |
+| **Do it for me** | A draft, calculation, checklist or document from the facts you supply | Check the result and approve any external action |
+| **Do it with me** | A guided conversation, one question at a time, with feedback and a second attempt | Decide what to say, change or share |
+
+Switch modes as the obstacle changes. Start with an outline, ask for a draft, then practise presenting it. The task keeps its context.
+
+## Who it’s for
+
+| Everyday context | What’s been sitting on the list | Useful next result in v2 |
+| --- | --- | --- |
+| Students and study groups | “We haven’t started our project.” | An outline, the first research question and sections teammates can accept |
+| Job seekers | “I’m avoiding the interview.” | A rehearsal based on the role and a stronger answer in your own words |
+| Employees and managers | “Nobody followed up after the meeting.” | Decisions, proposed owners and a draft recap for review |
+| Freelancers and small businesses | “I still owe the client a price.” | An itemised quote, checked arithmetic and a cover message |
+| Creators and educators | “My audience speaks another language.” | A short script, captions and a localised clip for review |
+| Developers and project teams | “I don’t know where to begin.” | A first implementation step, dependencies and a test checklist |
+| Families and caregivers | “Who’s arranging the appointment?” | A call script, agreed owner and reminder to confirm the booking |
+| Older adults and first-time digital users | “I can’t make sense of this notice.” | A spoken explanation and a guided list of questions |
+| Household and travel planning | “We keep forgetting renewals and errands.” | Recurring check-ins, packing lists and selected shared tasks |
+| Consumers and personal administration | “I’ve been meaning to challenge this charge.” | A comparison with the source, a reviewable request and a follow-up date |
+
+### From a thought to a result · v2 workflow
 
 ```mermaid
 flowchart TD
-    A["Add a bill or statement"] --> C["Compare the evidence"]
-    B["Speak or type the issue"] --> C
-    C --> D{"Do the facts agree?"}
-    D -->|Conflict| E["Pause and check the source"]
-    D -->|Missing detail| F["Answer a clarification"]
-    E --> G["Review corrections"]
-    F --> G
-    G --> H["Prepare a complaint draft"]
-    D -->|Ready| H
-    H --> I["Inspect audit findings and listen to a summary"]
-    I --> J{"Ready to use?"}
-    J -->|Revise| G
-    J -->|Yes| K["Export an email, portal checklist or reminder"]
-    K --> L["Submit through the provider yourself"]
-    classDef review fill:#fff1df,stroke:#d47d31,color:#522807
-    classDef outcome fill:#dcfce7,stroke:#219260,color:#10422b
-    class D,E,F,J review
-    class K,L outcome
+    A["Speak, type, paste or attach a file"] --> B["Review the private task list"]
+    B --> C["Select a task and define the finish line"]
+    C --> D{"What would help?"}
+    D -->|A first step| E["Start a five-minute session"]
+    D -->|A deliverable| F["Prepare and check a draft"]
+    D -->|Practice| G["Rehearse and revise"]
+    E --> H["Save progress and review"]
+    F --> H
+    G --> H
+    H --> I{"Has the requested outcome happened?"}
+    I -->|Confirmed| J["Record the result"]
+    I -->|Needs more work| D
+    I -->|Waiting on someone| K["Approve a handoff or set a check-in"]
+    K --> L["Resume with the reply or reminder"]
+    L --> H
+    classDef choice fill:#fff1df,stroke:#c98245,color:#4c270a
+    classDef finish fill:#dcfce7,stroke:#219260,color:#10422b
+    class D,I choice
+    class J finish
 ```
 
-A download is not proof of filing. Check the recipient, numbers and current provider guidance before sending. [Saved cases](https://niptaara.vercel.app/cases) stay in this browser.
+**What counts as done?** Three posters at ₹1,250 each, less ₹250 off the order, comes to **₹3,500 before tax**. Accepting that quotation can complete “prepare a quote.” For “send Mira the quote,” a download leaves the task open. A booking needs confirmation. A five-minute session saves progress.
+
+### One assistant, four spaces
+
+- **Personal** keeps the original voice note, private tasks and drafts together.
+- **Family** coordinates errands, appointments and renewals.
+- **Study** lets classmates accept their own sections and return work for review.
+- **Work** connects a team’s decisions to owners, deliverables and follow-ups.
+
+The sharing rule is simple. If you ask Riya for a meeting agenda and remind yourself to call the bank in the same recording, Riya should see only the agenda request. Preview the exact fields before sharing. Recipients can accept, decline or suggest a date.
+
+### Where the work lives
+
+**Today** surfaces the next decision. **Assistant** turns a conversation into editable tasks. **Tasks** holds the owner, deadline and current output. **Library** keeps versions. **Follow-ups** tracks promised replies and lets you pause reminders. **Activity** shows what was prepared, approved or confirmed. **Settings** controls language, privacy and quiet hours.
+
+## Try the public build
+
+The first working journey handles a common reason people delay paperwork. The evidence is in a document, the explanation comes naturally in a different language and a wrong number could change the entire request.
+
+1. Open [Workspace](https://niptaara.vercel.app/workspace) and choose **Bank Fee Mismatch**. This synthetic example starts live processing and may use API credits.
+2. Choose **Verify & Run Risk Gate**. The statement shows ₹18,450 and the complaint says ₹29,500. Inspect the **₹11,050 difference** and the pause for review.
+3. For a draft, try **Telecom Overcharge** separately. Review the source, answer questions and inspect audit findings before using an email draft, portal checklist or calendar reminder. Never submit a sample.
+4. Reopen [Cases](https://niptaara.vercel.app/cases) in the same browser. Filing and resolution happen outside the app.
 
 ## All 11 Sarvam products
 
@@ -62,7 +116,7 @@ A download is not proof of filing. Check the recipient, numbers and current prov
 
 Summary options include Hindi, Marathi, Tamil, Telugu, Kannada, Malayalam, Bengali, Gujarati, Punjabi and Odia, plus English. The interface includes English controls.
 
-## Architecture
+## Inside the live build
 
 ```mermaid
 flowchart TB
@@ -77,13 +131,13 @@ flowchart TB
         R[("Guidance and vectors")]
     end
     subgraph services["Sarvam services"]
-        IN["Document AI · Saaras · Dictate"]
+        INPUTS["Document AI · Saaras · Dictate"]
         CHECK["Prism · Token Factory"]
         OUT["105B · Translate · Bulbul"]
     end
     W <-->|"Files and text"| API
     V -->|"Flags via workspace"| API
-    API <--> IN
+    API <--> INPUTS
     API <--> CHECK
     API <--> OUT
     API <--> R
@@ -91,6 +145,10 @@ flowchart TB
 ```
 
 [Workspace](src/app/%28app%29/workspace/page.tsx) · [Verifier](src/lib/domain/diff-verifier.ts) · [Routing policy](src/lib/domain/routing-policy.ts) · [Exporters](src/lib/domain/exporters.ts) · [Storage](src/lib/storage/case-store.ts)
+
+### How we measure useful progress
+
+The v2 success measure is the share of chosen tasks that reach the requested outcome within seven days. Count abandoned tasks, exclude demos and report self-confirmed outcomes separately from provider receipts. Track time to the first useful result, corrections and reopened tasks alongside it. These are evaluation goals. The offline tests below cover the current verification logic.
 
 ## Run locally
 
@@ -133,11 +191,5 @@ Run the production build separately from the dev server to avoid competing write
 - Use redacted files up to 4 MB. Selected files, audio and text go through server routes to Sarvam. Browser storage can be cleared or accessed by others using the same profile.
 - Review audit warnings before exporting. Verify [guidance](data/rules_source.json), contact details and deadlines against current official sources. For suspected fraud contact your provider immediately through its verified channel.
 - Wider release requires consistent audit enforcement across exports, separate original and corrected evidence, and shared usage limits across server instances.
-
-## Next in v2
-
-“Kal presentation deni hai, Mira ko quotation bhejna hai aur dentist ka appointment lena hai.”
-
-One voice note, three private tasks. The plan is to help you **start** a presentation, **prepare** a quotation and **rehearse** an appointment call. Share only the task you choose. Keep the rest of the conversation private.
 
 Built by [Dhruv Talnewar](https://github.com/dhruvtalnewar01)

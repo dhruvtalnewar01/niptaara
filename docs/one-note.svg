@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="416" viewBox="0 0 1100 416" role="img" aria-labelledby="title desc">
+<title id="title">One voice note, three decisions</title>
+<desc id="desc">The Niptaara v2 design separates a presentation, a client quote and an appointment into private tasks.</desc>
+<rect width="1100" height="416" rx="24" fill="#fbf6ef"/>
+<g font-family="Arial, sans-serif" fill="#321525">
+<text x="40" y="50" font-size="16" font-weight="bold" letter-spacing="3">NIPTAARA   /   V2 PRODUCT DESIGN</text>
+<text x="40" y="104" font-size="38" font-weight="bold">One voice note. Three next steps.</text><g transform="translate(38 141)">
+<rect width="330" height="236" rx="18" fill="white" stroke="#e3d8cf"/>
+<circle cx="31" cy="36" r="6" fill="#963848"/>
+<text x="49" y="42" font-size="15" font-weight="bold" letter-spacing="1.3" fill="#963848">HELP ME START</text>
+<text x="25" y="99" font-size="28" font-weight="bold">Presentation</text>
+<text x="25" y="135" font-size="20" fill="#675c63">Due tomorrow</text>
+<path d="M25 162H305" stroke="#e6ded9"/>
+<text x="25" y="206" font-size="21" font-weight="bold" fill="#963848">Write the first slide</text></g><g transform="translate(384 141)">
+<rect width="330" height="236" rx="18" fill="white" stroke="#e3d8cf"/>
+<circle cx="31" cy="36" r="6" fill="#674690"/>
+<text x="49" y="42" font-size="15" font-weight="bold" letter-spacing="1.3" fill="#674690">DO IT FOR ME</text>
+<text x="25" y="99" font-size="28" font-weight="bold">Client quote</text>
+<text x="25" y="135" font-size="20" fill="#675c63">Price missing</text>
+<path d="M25 162H305" stroke="#e6ded9"/>
+<text x="25" y="206" font-size="21" font-weight="bold" fill="#674690">Confirm the rate</text></g><g transform="translate(730 141)">
+<rect width="330" height="236" rx="18" fill="white" stroke="#e3d8cf"/>
+<circle cx="31" cy="36" r="6" fill="#176754"/>
+<text x="49" y="42" font-size="15" font-weight="bold" letter-spacing="1.3" fill="#176754">DO IT WITH ME</text>
+<text x="25" y="99" font-size="28" font-weight="bold">Appointment</text>
+<text x="25" y="135" font-size="20" fill="#675c63">Time to be agreed</text>
+<path d="M25 162H305" stroke="#e6ded9"/>
+<text x="25" y="206" font-size="21" font-weight="bold" fill="#176754">Practise the call</text></g></g></svg>
