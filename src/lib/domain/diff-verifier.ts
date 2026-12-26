@@ -1,12 +1,22 @@
 import type { DiscrepancyFlag, ExtractedDoc } from "@/types/case";
 
-interface AmountCandidate {
+export type AmountRole =
+  | "current_total"
+  | "prior_total"
+  | "baseline"
+  | "disputed_portion"
+  | "line_charge"
+  | "unknown";
+
+export interface AmountCandidate {
   value: number;
+  paise: number;
   rawText: string;
   start: number;
   end: number;
   isExplicitCurrency: boolean;
   isBaselineContext: boolean;
+  role: AmountRole;
 }
 
 interface ParsedCalendarDate {
@@ -84,6 +94,18 @@ const BILLING_KEYWORD_REGEX =
 
 const BASELINE_CONTEXT_REGEX =
   /(?:approved|admissible|sanctioned|settled|undisputed|usually|normally|regular\s+plan|base\s+plan|monthly\s+plan|expected|should\s+be|instead\s+of|earlier\s+paid)/i;
+
+const PRIOR_TOTAL_CONTEXT_REGEX =
+  /(?:last\s+month|previous\s+month|prior\s+month|last\s+bill|previous\s+bill|earlier\s+bill|prior\s+period|last\s+cycle|pichle\s+mahine|pichla\s+bill|पिछले\s+महीने|पिछला\s+बिल)/iu;
+
+const CURRENT_TOTAL_CONTEXT_REGEX =
+  /(?:(?:my|the|current|full|whole|overall|net|grand)\s+(?:bill\s+)?total|(?:bill|invoice|statement)\s+total|total\s+(?:bill|amount|due|payable)|total\s+(?:is|was|comes\s+to|of)|bill\s+is\s+(?:rs\.?|inr|₹)?\s*$|कुल\s*बिल|पूरा\s*बिल|टोटल\s*बिल)/iu;
+
+const DISPUTED_PORTION_CONTEXT_REGEX =
+  /(?:i\s+dispute|disputing|disputed\s+(?:amount|charge|portion|fee|part)|questioning|contesting|overcharged\s+by|extra\s+charge\s+of|wrongly\s+added|unconsented\s+[\w\s-]{0,25}|disallowed)/iu;
+
+const LINE_CHARGE_AFTER_REGEX =
+  /^\s*(?:plan\s+charge|roaming\s+charge|addon|add-on|vas\s+charge|pack\s+charge|fee\s+charge|line\s+item|including\s+tax|plus\s+tax|before\s+tax|excluding\s+tax)/iu;
 
 const DUE_DATE_CONTEXT_REGEX =
   /(?:due\s*date|due\s+on|due\s+by|last\s+date|deadline|pay\s+by|payable\s+by|payment\s+date|respond\s+by|response\s+date|अंतिम\s+तिथि|देय\s+तिथि|ड्यू\s+डेट)/i;
@@ -334,17 +356,57 @@ function extractAmountsFromVoice(transcript: string): AmountCandidate[] {
     if (value === null || !Number.isFinite(value) || value <= 0) return;
     if (overlaps(start, end)) return;
 
-    const beforeCtx = normalized.slice(Math.max(0, start - 40), start);
+    const sentenceStart = Math.max(
+      0,
+      normalized.lastIndexOf(".", Math.max(0, start - 1)) + 1,
+      normalized.lastIndexOf("।", Math.max(0, start - 1)) + 1,
+      normalized.lastIndexOf("\n", Math.max(0, start - 1)) + 1
+    );
+    const sentenceEndCandidates = [
+      normalized.indexOf(".", end),
+      normalized.indexOf("।", end),
+      normalized.indexOf("\n", end),
+    ].filter((idx) => idx !== -1);
+    const sentenceEnd =
+      sentenceEndCandidates.length > 0
+        ? Math.min(...sentenceEndCandidates)
+        : normalized.length;
+
+    const beforeCtx = normalized.slice(Math.max(sentenceStart, start - 48), start);
+    const afterCtx = normalized.slice(end, Math.min(sentenceEnd, end + 36));
+    const clauseBefore = normalized.slice(sentenceStart, start);
+
     const isBaselineContext = BASELINE_CONTEXT_REGEX.test(beforeCtx);
+    let role: AmountRole = "unknown";
+
+    if (PRIOR_TOTAL_CONTEXT_REGEX.test(clauseBefore) || PRIOR_TOTAL_CONTEXT_REGEX.test(afterCtx)) {
+      role = "prior_total";
+    } else if (isBaselineContext) {
+      role = "baseline";
+    } else if (
+      DISPUTED_PORTION_CONTEXT_REGEX.test(beforeCtx) ||
+      LINE_CHARGE_AFTER_REGEX.test(afterCtx)
+    ) {
+      role = LINE_CHARGE_AFTER_REGEX.test(afterCtx) && !DISPUTED_PORTION_CONTEXT_REGEX.test(beforeCtx)
+        ? "line_charge"
+        : "disputed_portion";
+    } else if (
+      CURRENT_TOTAL_CONTEXT_REGEX.test(beforeCtx) ||
+      /(?:कुल\s*बिल|पूरा\s*बिल)/iu.test(clauseBefore)
+    ) {
+      role = "current_total";
+    }
 
     occupied.push([start, end]);
     candidates.push({
       value,
+      paise: Math.round(value * 100),
       rawText: rawText.trim(),
       start,
       end,
       isExplicitCurrency,
       isBaselineContext,
+      role,
     });
   };
 
@@ -559,10 +621,27 @@ function matchesAnyLineItem(
   return false;
 }
 
-function amountDiffersFromDoc(spokenAmount: number, docAmount: number): boolean {
+export function toPaise(amountInr: number): number {
+  return Math.round(amountInr * 100);
+}
+
+function amountDiffersFromDoc(
+  spokenAmount: number,
+  docAmount: number,
+  strictCurrentTotal = false
+): boolean {
+  const paiseDiff = Math.abs(toPaise(spokenAmount) - toPaise(docAmount));
+  if (strictCurrentTotal) {
+    // Explicit "my total is X" must match within 5 paise
+    return paiseDiff > 5;
+  }
   const absDiff = Math.abs(spokenAmount - docAmount);
   const relDiff = docAmount > 0 ? absDiff / docAmount : 1;
-  return relDiff > 0.01 || absDiff >= 10;
+  return relDiff > 0.01 || absDiff >= 1;
+}
+
+export function extractClassifiedAmounts(transcript: string): AmountCandidate[] {
+  return extractAmountsFromVoice(transcript);
 }
 
 /**
@@ -663,7 +742,9 @@ export function verifyCrossModalDiscrepancies(
     const spokenAmounts = extractAmountsFromVoice(transcript);
 
     const voiceConfirmedDocTotal = spokenAmounts.some(
-      (c) => !amountDiffersFromDoc(c.value, docAmount)
+      (c) =>
+        c.role !== "prior_total" &&
+        !amountDiffersFromDoc(c.value, docAmount, c.role === "current_total")
     );
 
     const conflictingTotals = spokenAmounts.filter((candidate) => {
@@ -675,7 +756,28 @@ export function verifyCrossModalDiscrepancies(
           return false;
         }
       }
-      if (!amountDiffersFromDoc(candidate.value, docAmount)) return false;
+
+      // Prior-period totals ("Last month it was Rs. 1,178.82") are never current total mismatches
+      if (candidate.role === "prior_total") {
+        return false;
+      }
+
+      // Explicit current-total claims ("My bill total is Rs. 999" or "My total is Rs. 4,300")
+      // MUST match doc.billedAmountInr strictly, even if equal to a single line item!
+      if (candidate.role === "current_total") {
+        return amountDiffersFromDoc(candidate.value, docAmount, true);
+      }
+
+      if (!amountDiffersFromDoc(candidate.value, docAmount, false)) return false;
+
+      // Explicit disputed subset or line charge when total is confirmed (or subset <= docAmount)
+      if (
+        (candidate.role === "disputed_portion" || candidate.role === "line_charge") &&
+        (voiceConfirmedDocTotal || matchesAnyLineItem(candidate.value, doc.lineItems))
+      ) {
+        return false;
+      }
+
       if (matchesAnyLineItem(candidate.value, doc.lineItems)) return false;
       if (candidate.isBaselineContext && voiceConfirmedDocTotal) return false;
       return true;
