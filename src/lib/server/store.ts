@@ -42,6 +42,10 @@ import {
   parseQuotePrompt,
 } from "@/lib/tasks/quote-engine";
 import {
+  isPostgresModeConfigured,
+  withPostgresStoreTransaction,
+} from "@/lib/server/postgres-store";
+import {
   computeContentDigest,
   defaultNextActionForState,
   markStaleArtifacts,
@@ -125,7 +129,7 @@ export interface StoredFollowUpDraftEntry {
   payload: Record<string, unknown>;
 }
 
-interface RuntimeStoreSchema {
+export interface RuntimeStoreSchema {
   version: 2;
   users: Record<string, StoredUserAccount>;
   spaces: Record<string, SpaceRecord>;
@@ -233,10 +237,76 @@ function persistStoreAtomically(filePath: string, serialized: string): void {
   }
 }
 
+export type StorageMode = "postgres" | "local_file" | "ephemeral_tmp" | "misconfigured_durable";
+
+export function getStorageModeInfo(): {
+  mode: StorageMode;
+  durable: boolean;
+  label: string;
+} {
+  const pg = isPostgresModeConfigured();
+  if (pg.strictDurable && !pg.hasDatabaseUrl) {
+    return {
+      mode: "misconfigured_durable",
+      durable: false,
+      label: "Durable storage enabled without DATABASE_URL",
+    };
+  }
+  if (pg.usePostgres) {
+    return {
+      mode: "postgres",
+      durable: true,
+      label: "Managed PostgreSQL",
+    };
+  }
+  if (process.env.VERCEL) {
+    return {
+      mode: "ephemeral_tmp",
+      durable: false,
+      label: "Ephemeral serverless tmp store",
+    };
+  }
+  return {
+    mode: "local_file",
+    durable: false,
+    label: "Local JSON development store",
+  };
+}
+
 async function withStoreTransaction<T>(
   mutating: boolean,
   fn: (store: RuntimeStoreSchema) => Promise<T> | T
 ): Promise<T> {
+  const pg = isPostgresModeConfigured();
+  if (pg.usePostgres) {
+    const connectionString = process.env.DATABASE_URL?.trim();
+    if (!connectionString) {
+      // NEVER silently fall back to /tmp when durable storage is required
+      throw new StoreApiError(
+        503,
+        "STORAGE_UNAVAILABLE",
+        "Durable database storage is enabled, but DATABASE_URL is not configured."
+      );
+    }
+    try {
+      return await withPostgresStoreTransaction({
+        connectionString,
+        mutating,
+        createEmptyStore,
+        fn,
+      });
+    } catch (err) {
+      if (err instanceof StoreApiError) {
+        throw err;
+      }
+      throw new StoreApiError(
+        503,
+        "STORAGE_UNAVAILABLE",
+        "Saved workspace database is temporarily unreachable. Existing data was preserved without overwriting."
+      );
+    }
+  }
+
   const previous = getGlobalMutex();
   let release!: () => void;
   setGlobalMutex(

@@ -41,10 +41,13 @@ export async function GET(req: Request) {
   const requestId = makeRequestId();
   try {
     const user = await requireSessionUser(req);
-    return NextResponse.json({
-      user,
-      requestId,
-    });
+    return NextResponse.json(
+      {
+        user,
+        requestId,
+      },
+      { headers: { "Cache-Control": "no-store, private" } }
+    );
   } catch (err) {
     return buildApiErrorResponse(err, requestId);
   }

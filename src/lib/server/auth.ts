@@ -14,8 +14,26 @@ interface SignedSessionClaims {
   v: 2;
 }
 
+const LOCAL_DEV_FALLBACK_SECRET = "niptaara-local-dev-hmac-secret-v2";
+
 function getSessionSecret(): string {
-  return process.env.NIPTAARA_SESSION_SECRET?.trim() || "niptaara-local-dev-hmac-secret-v2";
+  const configured = process.env.NIPTAARA_SESSION_SECRET?.trim();
+  const requirePrivateSecret =
+    Boolean(process.env.VERCEL) ||
+    process.env.NIPTAARA_REQUIRE_SESSION_SECRET?.trim().toLowerCase() === "true";
+
+  if (requirePrivateSecret) {
+    if (!configured || configured.length < 24 || configured === LOCAL_DEV_FALLBACK_SECRET) {
+      throw new StoreApiError(
+        500,
+        "SESSION_SECRET_MISSING",
+        "Server session signing secret is not configured for production."
+      );
+    }
+    return configured;
+  }
+
+  return configured || LOCAL_DEV_FALLBACK_SECRET;
 }
 
 function signPayloadBase64Url(payloadB64: string): string {
@@ -299,7 +317,11 @@ export function buildApiErrorResponse(
 
   const safeMsg =
     err instanceof Error && err.message
-      ? err.message.replace(/sk_[A-Za-z0-9_-]{8,}/g, "[REDACTED]")
+      ? err.message
+          .replace(/sk_[A-Za-z0-9_-]{8,}/g, "[REDACTED]")
+          .replace(/postgres(?:ql)?:\/\/[^\s"'`]+/gi, "[REDACTED_DSN]")
+          .replace(/wss?:\/\/[^\s"'`]+/gi, "[REDACTED_WS_URL]")
+          .replace(/Bearer\s+[A-Za-z0-9._-]+/gi, "Bearer [REDACTED]")
       : "Unexpected server error.";
 
   return NextResponse.json(

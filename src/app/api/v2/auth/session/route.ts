@@ -118,12 +118,15 @@ export async function GET(req: Request) {
   try {
     const user = await getSessionUser(req);
     const spaces = user ? await listUserSpaces(user.id) : [];
-    return NextResponse.json({
-      authenticated: Boolean(user),
-      user,
-      spaces,
-      requestId,
-    });
+    return NextResponse.json(
+      {
+        authenticated: Boolean(user),
+        user,
+        spaces,
+        requestId,
+      },
+      { headers: { "Cache-Control": "no-store, private" } }
+    );
   } catch (err) {
     return buildApiErrorResponse(err, requestId);
   }
