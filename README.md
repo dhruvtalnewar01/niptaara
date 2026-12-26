@@ -116,9 +116,9 @@ These links trace the implementation. A configured route can be tested independe
 
 | Sarvam product | Where it helps | What to check |
 | :--- | :--- | :--- |
-| [Sarvam 105B](src/app/api/v2/captures/interpret/route.ts) | Optional task refinement | Inspect `usedProvider`. A local fallback can also return a successful response. |
-| [Token Factory](src/app/api/sarvam/retrieve/route.ts) | Retrieve relevant rules and [audit drafts](src/app/api/sarvam/audit/route.ts) | Dedicated API routes. The quick bill check uses local comparisons. |
-| [Prism](src/app/api/sarvam/prism-gate/route.ts) | Assess whether a grievance has enough evidence | Inspect the decision and missing fields on the dedicated route. |
+| [Sarvam 105B](src/app/api/v2/captures/interpret/route.ts) | Optional task refinement and grounded bill drafting | Inspect `usedProvider` and `providerDiagnostics.reasonCode`. Calls base `sarvam-105b` with `reasoning_effort=null` and falls back cleanly if unavailable. |
+| [Token Factory](src/app/api/v2/bills/verify/route.ts) | Retrieve relevant statutory rules and audit bill drafts | Connected directly to `Verify facts & update draft` via `/api/v2/bills/verify` alongside standalone `/api/sarvam/retrieve` and `/api/sarvam/audit` routes. |
+| [Prism](src/app/api/v2/bills/verify/route.ts) | Assess whether a grievance has enough evidence | Runs inside `/api/v2/bills/verify` and `/api/sarvam/prism-gate`; deterministic contradiction rules retain final hard-block authority. |
 | [Saaras](src/app/api/sarvam/stt/route.ts) | Transcribe short voice notes | Review the transcript before splitting. |
 | [Bulbul](src/app/api/sarvam/tts/route.ts) | Read a briefing aloud | Check the spoken amount and language. |
 | [Dictate](src/app/api/sarvam/dictate/route.ts) | Clean up longer recordings | Check job completion and the editable text. |
@@ -133,7 +133,7 @@ The follow-up agent prepares text for you to review. It does not send messages o
 ### Before you use real data
 
 - Try the sample quote first. Check names, deadlines, amounts and recipients before sharing anything. Use recordings you have permission to process.
-- The [server store](src/lib/server/store.ts) uses temporary files on Vercel. Data can disappear or differ across instances. Export important work and use durable shared storage before relying on the hosted app for ongoing collaboration.
+- The [server store](src/lib/server/store.ts) supports managed PostgreSQL via `DATABASE_URL` and `NIPTAARA_DURABLE_STORE_ENABLED=true` (with idempotent migrations in `db/migrations/` and backup/restore scripts in `scripts/`). Without `DATABASE_URL`, Vercel falls back to temporary `/tmp` storage, so provision PostgreSQL and a private `NIPTAARA_SESSION_SECRET` before relying on hosted accounts or shared spaces.
 - Keep provider keys on the server. Check the [capability ledger](src/lib/sarvam/ledger.ts) alongside actual request results when diagnosing integrations.
 
 ## Run locally
@@ -161,15 +161,19 @@ Keep keys out of Git and client bundles. Configure hosted environments separatel
 Stop the development server before building in the same directory.
 
 ```sh
-npm run lint
-npm run typecheck
-npm run eval:all
-node --import tsx tests/domain-accuracy.test.ts
-node --import tsx evals/bill-amounts.test.ts
+npm run test:ci
 npx playwright install chromium
 npm run build
 npm run test:e2e
 ```
+
+To run the separate gated live provider verification suite against local credentials in `.env.local`:
+
+```sh
+npm run verify:live
+```
+
+Full verification evidence, PostgreSQL migration/rollback instructions, and a 60-second reviewer walkthrough are documented in [`docs/day3-verification.md`](docs/day3-verification.md).
 
 The [accuracy tests](tests/domain-accuracy.test.ts) cover corrections, fractional hours, discount scope, regional dates, timer state and damaged storage. The [browser journeys](tests/v2-journeys.spec.ts) cover the six examples above with controlled inputs. The 30 routing fixtures exercise decisions on prepared fields. Measuring recognition accuracy requires a separate run with original files and independently checked answers.
 
