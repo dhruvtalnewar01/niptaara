@@ -334,6 +334,7 @@ export async function POST(req: Request) {
           "x-ms-blob-type": "BlockBlob",
         },
         body: Buffer.from(submission.mediaBytes),
+        signal: AbortSignal.timeout(25_000),
       });
 
       if (!uploadRes.ok) {
@@ -508,7 +509,9 @@ export async function GET(req: Request) {
           downloadAudioUrl = item.download_url;
         } else if (exportKind === "srt" && !downloadedSrt) {
           try {
-            const srtRes = await fetch(item.download_url);
+            const srtRes = await fetch(item.download_url, {
+              signal: AbortSignal.timeout(10_000),
+            });
             if (srtRes.ok) {
               downloadedSrt = (await srtRes.text()).slice(0, 12_000);
             }

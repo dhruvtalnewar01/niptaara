@@ -250,7 +250,14 @@ export function VoiceAiStudio({
   }, [stopAudioPlayback, stopUtteranceRecorder]);
 
   useEffect(() => {
+    const handlePageHide = () => {
+      if (callActiveRef.current) {
+        endLiveCall();
+      }
+    };
+    window.addEventListener("pagehide", handlePageHide);
     return () => {
+      window.removeEventListener("pagehide", handlePageHide);
       endLiveCall();
     };
   }, [endLiveCall]);
@@ -542,8 +549,25 @@ export function VoiceAiStudio({
         hostedAgentRef.current = agent;
         callActiveRef.current = true;
         setCallActive(true);
-        await agent.start();
-        const connected = await agent.waitForConnect(15);
+        // Prevent third-party @sarvam/voice-agents-sdk debug logs from printing signed wss:// URLs to console
+        const originalConsoleLog = console.log;
+        console.log = (...args: unknown[]) => {
+          const joined = args.map((a) => (typeof a === "string" ? a : "")).join(" ");
+          if (
+            /\[SDK\]\s+(?:Got signed URL|Final WebSocket URL)/i.test(joined) ||
+            /wss?:\/\/[^\s]*(?:token|sig|signature|auth)=/i.test(joined)
+          ) {
+            return;
+          }
+          originalConsoleLog.apply(console, args);
+        };
+        let connected = false;
+        try {
+          await agent.start();
+          connected = await agent.waitForConnect(15);
+        } finally {
+          console.log = originalConsoleLog;
+        }
         if (!connected && callActiveRef.current) {
           throw new Error("Could not connect to the voice call right now.");
         }

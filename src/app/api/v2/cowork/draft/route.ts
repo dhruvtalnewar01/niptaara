@@ -25,6 +25,19 @@ export const maxDuration = 60;
 
 const MANAGED_AGENTS_BASE_URL = "https://chat.sarvamclaw.sarvam.ai";
 
+const GLOBAL_INFLIGHT_KEY = "__niptaaraFollowUpInflight";
+
+function getInFlightDraftMap(): Map<string, Promise<Record<string, unknown>>> {
+  const g = globalThis as unknown as Record<
+    string,
+    Map<string, Promise<Record<string, unknown>>> | undefined
+  >;
+  if (!g[GLOBAL_INFLIGHT_KEY]) {
+    g[GLOBAL_INFLIGHT_KEY] = new Map();
+  }
+  return g[GLOBAL_INFLIGHT_KEY]!;
+}
+
 const coworkDraftSchema = z.object({
   reminderId: z.string().trim().min(1).max(120).optional(),
   expectedRevision: z.number().int().min(1).optional(),
@@ -338,61 +351,154 @@ export async function POST(req: Request) {
       Boolean(apiKey) &&
       Boolean(managedAgentId);
 
-    let rawModelOutput = "";
-    let providerUsed: "managed_agents" | "sarvam_105b_conversations" = "sarvam_105b_conversations";
+    const executeDraftGeneration = async (): Promise<Record<string, unknown>> => {
+      let rawModelOutput = "";
+      let providerUsed: "managed_agents" | "sarvam_105b_conversations" = "sarvam_105b_conversations";
 
-    if (useManagedAgent && apiKey && managedAgentId) {
-      rawModelOutput = await runDeployedManagedFollowUpAgent({
-        apiKey,
-        agentId: managedAgentId,
-        prompt,
-      });
-      providerUsed = "managed_agents";
-    } else {
-      const openaiClient = createSarvamOpenAIClient();
-      const chatRes = await withSarvamRetry(() =>
-        openaiClient.chat.completions.create({
-          model: "sarvam-105b-conversations",
-          messages: [
-            {
-              role: "system",
-              content:
-                "You draft concise, respectful follow-up check-in messages for Niptaara. Never claim anything was sent automatically. Reply with exact word SKIP if the task is completed or cancelled, or exact word NEEDS_REVIEW if context is insufficient.",
-            },
-            { role: "user", content: prompt },
-          ],
-          temperature: 0.2,
-          max_tokens: 450,
-        })
-      );
-
-      rawModelOutput = (chatRes.choices?.[0]?.message?.content ?? "").trim();
-      if (!rawModelOutput) {
-        throw new SarvamGatewayError(
-          502,
-          "EMPTY_DRAFT",
-          "Sarvam model returned an empty follow-up draft. Please retry.",
-          true
+      if (useManagedAgent && apiKey && managedAgentId) {
+        rawModelOutput = await runDeployedManagedFollowUpAgent({
+          apiKey,
+          agentId: managedAgentId,
+          prompt,
+        });
+        providerUsed = "managed_agents";
+      } else {
+        const openaiClient = createSarvamOpenAIClient();
+        const chatRes = await withSarvamRetry(() =>
+          openaiClient.chat.completions.create({
+            model: "sarvam-105b-conversations",
+            messages: [
+              {
+                role: "system",
+                content:
+                  "You draft concise, respectful follow-up check-in messages for Niptaara. Never claim anything was sent automatically. Reply with exact word SKIP if the task is completed or cancelled, or exact word NEEDS_REVIEW if context is insufficient.",
+              },
+              { role: "user", content: prompt },
+            ],
+            temperature: 0.2,
+            max_tokens: 450,
+          })
         );
-      }
-      providerUsed = "sarvam_105b_conversations";
-    }
 
-    // Intercept structured SKIP / NEEDS_REVIEW signals before returning to UI
-    const signal = extractStatusSignal(rawModelOutput);
-    if (signal === "SKIP") {
-      const skipPayload = {
-        draftBody: "",
-        englishDraft: "",
-        statusSignal: "SKIP" as const,
-        skipped: true,
+        rawModelOutput = (chatRes.choices?.[0]?.message?.content ?? "").trim();
+        if (!rawModelOutput) {
+          throw new SarvamGatewayError(
+            502,
+            "EMPTY_DRAFT",
+            "Sarvam model returned an empty follow-up draft. Please retry.",
+            true
+          );
+        }
+        providerUsed = "sarvam_105b_conversations";
+      }
+
+      // Post-stream authorization & state re-check: catch tasks closed, edited, or revoked while stream ran
+      if (sessionUser && input.reminderId && authorizedScope) {
+        const freshScope = await resolveAuthorizedReminderForDraft(
+          sessionUser.id,
+          input.reminderId,
+          {
+            expectedRevision: authorizedScope.task.revision,
+            idempotencyKey: input.idempotencyKey,
+          }
+        );
+        if (freshScope.skipReason) {
+          return {
+            draftBody: "",
+            englishDraft: "",
+            statusSignal: "SKIP" as const,
+            skipped: true,
+            targetLanguage: freshScope.task.outputLanguage,
+            translatedByMayura: false,
+            followUpDateIso: freshScope.reminder.localDateIso,
+            providerUsed: "policy_guard" as const,
+            statusNotice: freshScope.skipReason,
+            latencyMs: Date.now() - startedAt,
+          };
+        }
+      }
+
+      // Intercept structured SKIP / NEEDS_REVIEW signals before returning to UI
+      const signal = extractStatusSignal(rawModelOutput);
+      if (signal === "SKIP") {
+        const skipPayload = {
+          draftBody: "",
+          englishDraft: "",
+          statusSignal: "SKIP" as const,
+          skipped: true,
+          targetLanguage: effectiveTargetLang,
+          translatedByMayura: false,
+          followUpDateIso: effectiveDateIso,
+          providerUsed,
+          statusNotice: "Follow-up skipped: this task is already closed or cancelled.",
+          latencyMs: Date.now() - startedAt,
+        };
+        if (sessionUser && authorizedScope) {
+          await saveFollowUpDraftCacheEntry(sessionUser.id, {
+            cacheKey: authorizedScope.cacheKey,
+            taskId: authorizedScope.task.id,
+            reminderId: authorizedScope.reminder.id,
+            contentRevision: authorizedScope.task.revision,
+            occurrenceKey: authorizedScope.reminder.occurrenceKey,
+            payload: skipPayload,
+          });
+        }
+        return skipPayload;
+      }
+
+      if (signal === "NEEDS_REVIEW") {
+        return {
+          draftBody: "",
+          englishDraft: "",
+          statusSignal: "NEEDS_REVIEW" as const,
+          needsReview: true,
+          targetLanguage: effectiveTargetLang,
+          translatedByMayura: false,
+          followUpDateIso: effectiveDateIso,
+          providerUsed,
+          statusNotice:
+            "More details are needed before preparing a follow-up draft. Add the recipient or context on the task first.",
+          latencyMs: Date.now() - startedAt,
+        };
+      }
+
+      const englishDraft = rawModelOutput;
+      let localizedDraft = englishDraft;
+      let translatedByMayura = false;
+
+      if (effectiveTargetLang !== "en-IN") {
+        try {
+          const client = createSarvamClient();
+          const transRes = await withSarvamRetry(() =>
+            client.text.translate({
+              input: englishDraft,
+              source_language_code: "en-IN",
+              target_language_code: effectiveTargetLang as SarvamAI.TranslateTargetLanguage,
+              model: "mayura:v1",
+              mode: "formal",
+            })
+          );
+          if (transRes.translated_text?.trim()) {
+            localizedDraft = transRes.translated_text.trim();
+            translatedByMayura = true;
+          }
+        } catch {
+          localizedDraft = englishDraft;
+        }
+      }
+
+      const responsePayload = {
+        draftBody: localizedDraft,
+        englishDraft,
+        statusSignal: null,
         targetLanguage: effectiveTargetLang,
-        translatedByMayura: false,
+        translatedByMayura,
         followUpDateIso: effectiveDateIso,
         providerUsed,
-        statusNotice: "Follow-up skipped: this task is already closed or cancelled.",
+        statusNotice: "Draft ready. Nothing has been sent.",
         latencyMs: Date.now() - startedAt,
       };
+
       if (sessionUser && authorizedScope) {
         await saveFollowUpDraftCacheEntry(sessionUser.id, {
           cacheKey: authorizedScope.cacheKey,
@@ -400,79 +506,37 @@ export async function POST(req: Request) {
           reminderId: authorizedScope.reminder.id,
           contentRevision: authorizedScope.task.revision,
           occurrenceKey: authorizedScope.reminder.occurrenceKey,
-          payload: skipPayload,
+          payload: responsePayload,
+          draftPreview: localizedDraft,
         });
       }
-      return NextResponse.json(skipPayload);
-    }
 
-    if (signal === "NEEDS_REVIEW") {
-      const reviewPayload = {
-        draftBody: "",
-        englishDraft: "",
-        statusSignal: "NEEDS_REVIEW" as const,
-        needsReview: true,
-        targetLanguage: effectiveTargetLang,
-        translatedByMayura: false,
-        followUpDateIso: effectiveDateIso,
-        providerUsed,
-        statusNotice:
-          "More details are needed before preparing a follow-up draft. Add the recipient or context on the task first.",
-        latencyMs: Date.now() - startedAt,
-      };
-      return NextResponse.json(reviewPayload);
-    }
-
-    const englishDraft = rawModelOutput;
-    let localizedDraft = englishDraft;
-    let translatedByMayura = false;
-
-    if (effectiveTargetLang !== "en-IN") {
-      try {
-        const client = createSarvamClient();
-        const transRes = await withSarvamRetry(() =>
-          client.text.translate({
-            input: englishDraft,
-            source_language_code: "en-IN",
-            target_language_code: effectiveTargetLang as SarvamAI.TranslateTargetLanguage,
-            model: "mayura:v1",
-            mode: "formal",
-          })
-        );
-        if (transRes.translated_text?.trim()) {
-          localizedDraft = transRes.translated_text.trim();
-          translatedByMayura = true;
-        }
-      } catch {
-        localizedDraft = englishDraft;
-      }
-    }
-
-    const responsePayload = {
-      draftBody: localizedDraft,
-      englishDraft,
-      statusSignal: null,
-      targetLanguage: effectiveTargetLang,
-      translatedByMayura,
-      followUpDateIso: effectiveDateIso,
-      providerUsed,
-      statusNotice: "Draft ready. Nothing has been sent.",
-      latencyMs: Date.now() - startedAt,
+      return responsePayload;
     };
 
     if (sessionUser && authorizedScope) {
-      await saveFollowUpDraftCacheEntry(sessionUser.id, {
-        cacheKey: authorizedScope.cacheKey,
-        taskId: authorizedScope.task.id,
-        reminderId: authorizedScope.reminder.id,
-        contentRevision: authorizedScope.task.revision,
-        occurrenceKey: authorizedScope.reminder.occurrenceKey,
-        payload: responsePayload,
-        draftPreview: localizedDraft,
-      });
+      const inflight = getInFlightDraftMap();
+      const existingPromise = inflight.get(authorizedScope.cacheKey);
+      if (existingPromise) {
+        const sharedPayload = await existingPromise;
+        return NextResponse.json({
+          ...sharedPayload,
+          idempotentHit: true,
+          latencyMs: Date.now() - startedAt,
+        });
+      }
+      const promise = executeDraftGeneration();
+      inflight.set(authorizedScope.cacheKey, promise);
+      try {
+        const resultPayload = await promise;
+        return NextResponse.json(resultPayload);
+      } finally {
+        inflight.delete(authorizedScope.cacheKey);
+      }
     }
 
-    return NextResponse.json(responsePayload);
+    const resultPayload = await executeDraftGeneration();
+    return NextResponse.json(resultPayload);
   } catch (err) {
     if (err instanceof StoreApiError) {
       return NextResponse.json(
