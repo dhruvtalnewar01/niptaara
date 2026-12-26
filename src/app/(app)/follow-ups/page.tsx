@@ -53,19 +53,38 @@ export default function FollowUpsPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          reminderId: rem.id,
+          expectedRevision: parentTask?.revision,
+          idempotencyKey: `${rem.id}:v${parentTask?.revision ?? 1}:${rem.occurrenceKey}`,
           taskTitle: rem.taskTitle,
           taskDescription: parentTask?.description ?? "",
+          taskState: parentTask?.state ?? "open",
           followUpDateIso: rem.localDateIso,
           ticketRef: parentTask?.billData?.replyRecord?.ticketRef ?? null,
+          recipientName: parentTask?.quoteData?.clientName || null,
           targetLanguage: parentTask?.outputLanguage ?? languageCode,
           tone: "polite_reminder",
         }),
       });
       const body = (await res.json().catch(() => null)) as {
         draftBody?: string;
+        statusSignal?: "SKIP" | "NEEDS_REVIEW" | null;
+        statusNotice?: string;
         error?: { message?: string };
       } | null;
-      if (!res.ok || !body?.draftBody) {
+      if (!res.ok) {
+        throw new Error(body?.error?.message ?? "Could not prepare follow-up draft.");
+      }
+      if (body?.statusSignal === "SKIP" || body?.statusSignal === "NEEDS_REVIEW") {
+        setCoworkError(
+          body.statusNotice ??
+            (body.statusSignal === "SKIP"
+              ? "Task is closed or cancelled; no follow-up draft is needed."
+              : "Add missing task details before preparing a follow-up draft.")
+        );
+        return;
+      }
+      if (!body?.draftBody) {
         throw new Error(body?.error?.message ?? "Could not prepare follow-up draft.");
       }
       setCoworkDrafts((prev) => ({ ...prev, [rem.id]: body.draftBody! }));

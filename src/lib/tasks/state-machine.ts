@@ -246,6 +246,16 @@ export function reopenTask(
   };
 }
 
+function stripTimerMetadata(
+  studyData: TaskRecord["studyData"]
+): Record<string, unknown> | null {
+  if (!studyData) return null;
+  const { timerElapsedMs: _e, timerStartedAtMs: _s, ...contentOnly } = studyData;
+  void _e;
+  void _s;
+  return contentOnly;
+}
+
 function serializeTaskInputsForChangeCheck(task: TaskRecord): string {
   return JSON.stringify({
     title: task.title,
@@ -257,7 +267,7 @@ function serializeTaskInputsForChangeCheck(task: TaskRecord): string {
     dueReason: task.dueReason,
     outputLanguage: task.outputLanguage,
     quoteData: task.quoteData ?? null,
-    studyData: task.studyData ?? null,
+    studyData: stripTimerMetadata(task.studyData),
     rehearsalData: task.rehearsalData ?? null,
     billData: task.billData ?? null,
     generalData: task.generalData ?? null,

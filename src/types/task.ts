@@ -466,6 +466,15 @@ export interface SarvamIntegrationEntry {
   notes: string;
 }
 
+export interface HostedVoiceAgentPublicConfig {
+  enabled: boolean;
+  brokerBaseUrl: string;
+  orgId: string;
+  workspaceId: string;
+  appId: string;
+  version: number;
+}
+
 export interface CapabilitiesPayload {
   authenticated: boolean;
   user: UserProfile | null;
@@ -475,7 +484,10 @@ export interface CapabilitiesPayload {
   paidLiveEnabled: boolean;
   cloudSpacesEnabled: boolean;
   voiceAgentRelayEnabled: boolean;
+  hostedVoiceAgentConfig?: HostedVoiceAgentPublicConfig | null;
   contentStudioDubbingEnabled: boolean;
   coworkScheduleEnabled: boolean;
+  managedFollowUpEnabled?: boolean;
+  schedulesEnabled?: boolean;
   integrations: SarvamIntegrationEntry[];
 }

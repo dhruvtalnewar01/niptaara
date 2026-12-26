@@ -91,9 +91,9 @@ Each link opens the implementation. Some features combine several services. The 
 | [Dictate](src/app/api/sarvam/dictate/route.ts) | Turns a longer recording into editable text |
 | [Mayura](src/app/api/sarvam/localize/route.ts) | Translates a briefing into the selected language |
 | [Document AI](src/app/api/sarvam/doc/start/route.ts) | Extracts information from a PDF or photo |
-| [Conversational voice](src/app/api/v2/voice-agent/turn/route.ts) | Combines speech recognition, a conversational model and spoken replies |
+| [Voice Agents](src/app/api/v2/voice-agent/broker/[[...path]]/route.ts) | Connects browser calls to the committed Sarvam Voice Agent via a restricted same-origin session broker, with a [conversational turn fallback](src/app/api/v2/voice-agent/turn/route.ts) |
 | [Dubbing](src/app/api/v2/dubbing/route.ts) | Prepares a translated version of a short practice clip with consent |
-| [Cowork follow-ups](src/app/api/v2/cowork/draft/route.ts) | Uses the conversational model and optional translation to draft a check-in alongside [app reminders](src/app/api/v2/reminders/route.ts) |
+| [Managed follow-ups](src/app/api/v2/cowork/draft/route.ts) | Runs the deployed Sarvam Managed Follow-up Agent with closed-task `SKIP` / `NEEDS_REVIEW` gating, idempotent scope checks, and optional translation alongside [app reminders](src/app/api/v2/reminders/route.ts) |
 
 ### Before you use real data
 
@@ -111,7 +111,7 @@ cd niptaara
 npm ci
 ```
 
-Copy `.env.example` to `.env.local`. Set `SARVAM_API_KEY` there for live features. Keep the file out of Git. Start with `npm run dev` and open [localhost:3000](http://localhost:3000).
+Copy `.env.example` to `.env.local`. Set `SARVAM_API_KEY` (and `SARVAM_VOICE_API_KEY` plus the hosted agent IDs and feature flags if enabling hosted Voice Agents or Managed Follow-ups) there for live features. Keep the file out of Git. Start with `npm run dev` and open [localhost:3000](http://localhost:3000).
 
 ### Verify a change
 
@@ -121,6 +121,7 @@ Stop the development server before building in the same directory.
 npm run lint
 npm run typecheck
 npm run eval:all
+node --import tsx tests/domain-accuracy.test.ts
 node --import tsx evals/bill-amounts.test.ts
 npx playwright install chromium
 npm run build

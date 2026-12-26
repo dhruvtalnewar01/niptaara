@@ -60,12 +60,104 @@ function capitalizeDescription(raw: string): string {
   return trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
 }
 
+const NUMBER_WORDS: Readonly<Record<string, number>> = {
+  one: 1,
+  two: 2,
+  three: 3,
+  four: 4,
+  five: 5,
+  six: 6,
+  seven: 7,
+  eight: 8,
+  nine: 9,
+  ten: 10,
+  eleven: 11,
+  twelve: 12,
+  thirteen: 13,
+  fourteen: 14,
+  fifteen: 15,
+  sixteen: 16,
+  seventeen: 17,
+  eighteen: 18,
+  nineteen: 19,
+  twenty: 20,
+};
+
+const INVALID_CLIENT_NAMES = new Set([
+  "for",
+  "me",
+  "client",
+  "customer",
+  "prepare",
+  "send",
+  "make",
+  "create",
+  "draft",
+  "bhejna",
+  "bhejni",
+  "dena",
+  "deni",
+  "karna",
+  "karni",
+  "hai",
+  "ko",
+  "to",
+  "the",
+  "a",
+  "an",
+  "my",
+  "our",
+  "this",
+  "that",
+  "kal",
+  "aaj",
+  "parso",
+  "parson",
+  "tomorrow",
+  "today",
+  "tonight",
+  "yesterday",
+  "please",
+  "monday",
+  "tuesday",
+  "wednesday",
+  "thursday",
+  "friday",
+  "saturday",
+  "sunday",
+]);
+
+function normalizeSpokenNumbers(raw: string): string {
+  let out = raw;
+  // Convert spoken hundreds like "twelve hundred" -> "1200"
+  out = out.replace(
+    /\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen)\s+hundred\b/gi,
+    (_m, word: string) => String((NUMBER_WORDS[word.toLowerCase()] ?? 0) * 100)
+  );
+  // Convert spoken quantities before nouns or corrections ("three posters", "actually four", "make it four")
+  out = out.replace(
+    /\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty)\b(?=\s+(?:posters?|logos?|flyers?|banners?|hours?|hrs?|days?|pages?|slides?|designs?|items?|units?|videos?|sessions?|shirts?|cards?|brochures?|websites?)\b|(?:\s*[.,!?]|$))/gi,
+    (m) => String(NUMBER_WORDS[m.toLowerCase()] ?? m)
+  );
+  return out;
+}
+
+function isValidClientCandidate(candidate: string): boolean {
+  const words = candidate.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0 || words.length > 3) return false;
+  return words.every((w) => !INVALID_CLIENT_NAMES.has(w.toLowerCase()));
+}
+
 /**
  * Parses natural-language quotation requests such as:
- * `"Quote Mira for 3 posters at ₹1,250 each, with ₹250 off the whole order"`
+ * - `"Quote Mira for 3 posters at ₹1,250 each, with ₹250 off the whole order"`
+ * - `"Mira ko quotation bhejna hai. Three posters at ₹1,200 each. Actually four."`
+ * - `"Quote Asha for 1.5 hours at ₹800 per hour"`
+ * - `"Quote Neha for 2 flyers at ₹500 each with 10% off"`
+ * - `"Quote Asha for 2 logos at ₹2,500 each with ₹100 off each"`
  */
 export function parseQuotePrompt(text: string): Partial<QuoteInputData> {
-  const normalized = text.trim();
+  const normalized = normalizeSpokenNumbers(text.trim());
   if (!normalized) {
     return {
       currency: "INR",
@@ -75,46 +167,69 @@ export function parseQuotePrompt(text: string): Partial<QuoteInputData> {
     };
   }
 
-  // Extract client name
+  // 1. Extract client name with strict Hinglish/English precedence
   let clientName: string | undefined;
-  const enClientMatch =
-    /\b(?:quote|quotation)\s+(?:for\s+|to\s+)?([A-Z][a-zA-Z]+(?:\s+[A-Z][a-zA-Z]+)?)(?=\s+(?:for|on|at|—|-|:|,)|$)/i.exec(
-      normalized
-    ) ?? /\b([A-Z][a-zA-Z]+)\s+ko\s+quotation\b/i.exec(normalized);
+  const clientPatterns: readonly RegExp[] = [
+    /\b([A-Z][a-zA-Z]+(?:\s+[A-Z][a-zA-Z]+)?)\s+ko\s+(?:quotation|quote)\b/i,
+    /\b([A-Z][a-zA-Z]+)\s+ko\s+(?:quotation|quote)\b/i,
+    /\b(?:quotation|quote)\s+(?:for|to)\s+([A-Z][a-zA-Z]+(?:\s+[A-Z][a-zA-Z]+)?)(?=(?:\s+(?:for|on|at|with|—|-|:|₹|rs\.?|inr|\d)|[.,;:]|$))/i,
+    /\b(?:quotation|quote)\s+(?:for|to)\s+([A-Z][a-zA-Z]+)(?=(?:\s+(?:for|on|at|with|—|-|:|₹|rs\.?|inr|\d)|[.,;:]|$))/i,
+    /\b(?:quote|quotation)\s+([A-Z][a-zA-Z]+(?:\s+[A-Z][a-zA-Z]+)?)(?=(?:\s+(?:for|on|at|with|—|-|:|₹|rs\.?|inr|\d)|[.,;:]|$))/i,
+    /\b(?:quote|quotation)\s+([A-Z][a-zA-Z]+)(?=(?:\s+(?:for|on|at|with|—|-|:|₹|rs\.?|inr|\d)|[.,;:]|$))/i,
+    /\b([A-Z][a-zA-Z]+)['’]s\s+(?:quotation|quote)\b/i,
+  ];
 
-  if (enClientMatch?.[1]) {
-    const candidate = enClientMatch[1].trim();
-    if (!/^(for|me|client|customer|prepare|send)$/i.test(candidate)) {
-      clientName = candidate;
+  for (const pattern of clientPatterns) {
+    const match = pattern.exec(normalized);
+    if (match?.[1] && isValidClientCandidate(match[1])) {
+      clientName = match[1].trim();
+      break;
     }
   }
 
-  // Extract whole-order discount (e.g. "with ₹250 off the whole order", "less Rs. 500 discount")
-  let orderDiscountPaise = 0;
-  const discountMatch =
-    /(?:with|less|minus)\s+(?:₹|rs\.?\s*|inr\s*)?([\d,]+(?:\.\d{1,2})?)\s*(?:off|discount)(?:\s+[^.,;]*)?/i.exec(
-      normalized
-    ) ??
-    /(?:₹|rs\.?\s*|inr\s*)([\d,]+(?:\.\d{1,2})?)\s*(?:off|discount)(?:\s+the\s+whole\s+order|\s+overall|\s+on\s+order)?/i.exec(
+  // 2. Detect discount clauses BEFORE line-item scanning
+  let wholeOrderDiscountPaise = 0;
+  let perUnitDiscountPaise = 0;
+  let percentDiscount: number | null = null;
+  let textWithoutDiscount = normalized;
+
+  const pctDiscountMatch =
+    /(?:with|less|minus)?\s*(\d{1,2}(?:\.\d{1,2})?)\s*%\s*(?:off|discount)(?:\s+(?:on\s+)?(?:the\s+)?(?:whole\s+order|order|total|each))?/i.exec(
       normalized
     );
-
-  if (discountMatch?.[1]) {
-    const parsedDiscount = parseInrToPaise(discountMatch[1]);
-    if (parsedDiscount !== null && parsedDiscount >= 0) {
-      orderDiscountPaise = parsedDiscount;
+  if (pctDiscountMatch?.[1]) {
+    const pct = Number(pctDiscountMatch[1]);
+    if (Number.isFinite(pct) && pct > 0 && pct <= 100) {
+      percentDiscount = pct;
+      textWithoutDiscount = textWithoutDiscount.replace(pctDiscountMatch[0], " ");
     }
   }
 
-  // Remove the discount phrase before scanning line items so discount amounts are not mistaken for item rates
-  const textWithoutDiscount = discountMatch
-    ? normalized.replace(discountMatch[0], " ")
-    : normalized;
+  const fixedDiscountMatch =
+    /(?:with|less|minus)\s+(?:₹|rs\.?\s*|inr\s*)?([\d,]+(?:\.\d{1,2})?)\s*(?:off|discount)(\s+(?:each|per\s+[a-zA-Z]+|apiece|the\s+whole\s+order|whole\s+order|overall|on\s+(?:the\s+)?order))?/i.exec(
+      textWithoutDiscount
+    ) ??
+    /(?:₹|rs\.?\s*|inr\s*)([\d,]+(?:\.\d{1,2})?)\s*(?:off|discount)(\s+(?:each|per\s+[a-zA-Z]+|apiece|the\s+whole\s+order|whole\s+order|overall|on\s+(?:the\s+)?order))?/i.exec(
+      textWithoutDiscount
+    );
 
-  // Extract line items like "3 posters at ₹1,250 each" or "2 banners @ Rs 1500"
+  if (fixedDiscountMatch?.[1]) {
+    const parsedDiscount = parseInrToPaise(fixedDiscountMatch[1]);
+    if (parsedDiscount !== null && parsedDiscount >= 0) {
+      const scope = (fixedDiscountMatch[2] ?? "").toLowerCase();
+      if (/\b(each|per\s+[a-z]+|apiece)\b/.test(scope)) {
+        perUnitDiscountPaise = parsedDiscount;
+      } else {
+        wholeOrderDiscountPaise = parsedDiscount;
+      }
+      textWithoutDiscount = textWithoutDiscount.replace(fixedDiscountMatch[0], " ");
+    }
+  }
+
+  // 3. Extract line items with decimal-safe boundaries (never matches trailing "5" in "1.5")
   const items: QuoteLineItem[] = [];
   const lineRegex =
-    /\b(\d+)\s+([a-zA-Z][a-zA-Z0-9\s/-]{1,42}?)\s+(?:at|@|for)\s+(?:₹|rs\.?\s*|inr\s*)?([\d,]+(?:\.\d{1,2})?)(?:\s+(each|per\s+[a-zA-Z]+|apiece))?\b/gi;
+    /(?<![.\d])(\d+(?:\.\d{1,2})?)\s+([a-zA-Z][a-zA-Z0-9\s/-]{1,42}?)\s+(?:at|@|for)\s+(?:₹|rs\.?\s*|inr\s*)?([\d,]+(?:\.\d{1,2})?)(?:\s+(each|per\s+[a-zA-Z]+|apiece))?\b/gi;
 
   for (const match of textWithoutDiscount.matchAll(lineRegex)) {
     const qty = Number(match[1]);
@@ -123,8 +238,9 @@ export function parseQuotePrompt(text: string): Partial<QuoteInputData> {
     const unitLabel = match[4]?.trim().toLowerCase();
 
     if (
-      Number.isSafeInteger(qty) &&
+      Number.isFinite(qty) &&
       qty > 0 &&
+      Math.round(qty * 100) > 0 &&
       rawDesc &&
       ratePaise !== null &&
       ratePaise >= 0
@@ -132,14 +248,98 @@ export function parseQuotePrompt(text: string): Partial<QuoteInputData> {
       items.push({
         id: `item-${items.length + 1}`,
         description: capitalizeDescription(rawDesc),
-        quantity: qty,
+        quantity: Number(qty.toFixed(2)),
         unitRatePaise: ratePaise,
         ...(unitLabel ? { unitLabel } : {}),
       });
     }
   }
 
-  // Check explicit GST percentage if stated in prompt (e.g., "plus 18% GST")
+  // 3b. Extract flat add-on items like "plus ₹750 delivery" or "plus 500 shipping"
+  const addonRegex =
+    /(?:plus|\+)\s+(?:₹|rs\.?\s*|inr\s*)?([\d,]+(?:\.\d{1,2})?)\s+(?:for\s+)?([a-zA-Z][a-zA-Z0-9\s/-]{1,36}?)(?=\s*(?:,|;|with|less|minus|and\s|plus|\+|\.|$))/gi;
+  for (const match of textWithoutDiscount.matchAll(addonRegex)) {
+    const ratePaise = parseInrToPaise(match[1] ?? "");
+    const rawDesc = (match[2] ?? "").trim();
+    if (
+      ratePaise !== null &&
+      ratePaise > 0 &&
+      rawDesc &&
+      !/^%?\s*gst\b/i.test(rawDesc) &&
+      !/^tax\b/i.test(rawDesc)
+    ) {
+      items.push({
+        id: `item-${items.length + 1}`,
+        description: capitalizeDescription(rawDesc),
+        quantity: 1,
+        unitRatePaise: ratePaise,
+      });
+    }
+  }
+
+  // 3c. Reverse phrasing like "₹1,000 for 1 audit" or "₹2,500 for logo design"
+  if (items.length === 0) {
+    const reverseRegex =
+      /(?:₹|rs\.?\s*|inr\s*)([\d,]+(?:\.\d{1,2})?)\s+for\s+(?:(\d+(?:\.\d{1,2})?)\s+)?([a-zA-Z][a-zA-Z0-9\s/-]{1,42}?)(?=\s*(?:,|;|with|less|minus|plus|\+|\.|$))/gi;
+    for (const match of textWithoutDiscount.matchAll(reverseRegex)) {
+      const ratePaise = parseInrToPaise(match[1] ?? "");
+      const qty = match[2] ? Number(match[2]) : 1;
+      const rawDesc = (match[3] ?? "").trim();
+      if (
+        Number.isFinite(qty) &&
+        qty > 0 &&
+        rawDesc &&
+        ratePaise !== null &&
+        ratePaise >= 0
+      ) {
+        items.push({
+          id: `item-${items.length + 1}`,
+          description: capitalizeDescription(rawDesc),
+          quantity: Number(qty.toFixed(2)),
+          unitRatePaise: ratePaise,
+        });
+      }
+    }
+  }
+
+  // 4. Apply latest user quantity corrections ("Actually four", "make it 4", "change quantity to 4")
+  if (items.length > 0) {
+    const correctionRegex =
+      /\b(?:actually|make\s+it|change(?:\s+(?:it|quantity|qty))?\s+to|instead\s+of\s+\d+(?:\.\d{1,2})?,?\s*(?:make\s+it|use)?|no,?\s*make\s+it|sorry,?\s*)\s*(\d+(?:\.\d{1,2})?)\b/gi;
+    let lastCorrectedQty: number | null = null;
+    for (const corr of normalized.matchAll(correctionRegex)) {
+      const q = Number(corr[1]);
+      if (Number.isFinite(q) && q > 0 && q <= 1_000_000) {
+        lastCorrectedQty = Number(q.toFixed(2));
+      }
+    }
+    if (lastCorrectedQty !== null) {
+      items[items.length - 1] = {
+        ...items[items.length - 1]!,
+        quantity: lastCorrectedQty,
+      };
+    }
+  }
+
+  // 5. Compute exact integer-paise orderDiscountPaise from per-unit, whole-order, or percentage discount
+  let subtotalPaise = 0;
+  let totalQtyHundredths = 0;
+  for (const item of items) {
+    const qtyHundredths = Math.round(item.quantity * 100);
+    totalQtyHundredths += qtyHundredths;
+    subtotalPaise += Math.round((qtyHundredths * item.unitRatePaise) / 100);
+  }
+
+  let orderDiscountPaise = wholeOrderDiscountPaise;
+  if (perUnitDiscountPaise > 0 && totalQtyHundredths > 0) {
+    orderDiscountPaise += Math.round((totalQtyHundredths * perUnitDiscountPaise) / 100);
+  }
+  if (percentDiscount !== null && subtotalPaise > 0) {
+    const pctBasisPoints = Math.round(percentDiscount * 100);
+    orderDiscountPaise += Math.round((subtotalPaise * pctBasisPoints) / 10_000);
+  }
+
+  // 6. Check explicit GST percentage if stated in prompt (e.g., "plus 18% GST")
   let taxMode: QuoteInputData["taxMode"] = "unspecified";
   let gstPercent: number | null = null;
   const gstMatch = /\b(\d{1,2}(?:\.\d{1,2})?)\s*%\s*gst\b/i.exec(normalized);
@@ -191,10 +391,16 @@ export function computeQuoteTotals(data: QuoteInputData): QuoteComputation {
     if (
       typeof item.quantity !== "number" ||
       !Number.isFinite(item.quantity) ||
-      !Number.isSafeInteger(item.quantity) ||
-      item.quantity <= 0
+      item.quantity <= 0 ||
+      item.quantity > 1_000_000
     ) {
-      validationErrors.push(`${label}: quantity must be a positive whole number.`);
+      validationErrors.push(`${label}: quantity must be a positive number.`);
+      continue;
+    }
+
+    const qtyHundredths = Math.round(item.quantity * 100);
+    if (Math.abs(item.quantity * 100 - qtyHundredths) > 1e-6 || qtyHundredths <= 0) {
+      validationErrors.push(`${label}: quantity supports at most 2 decimal places.`);
       continue;
     }
 
@@ -208,7 +414,12 @@ export function computeQuoteTotals(data: QuoteInputData): QuoteComputation {
       continue;
     }
 
-    const linePaise = item.quantity * item.unitRatePaise;
+    const scaledProduct = qtyHundredths * item.unitRatePaise;
+    if (!Number.isSafeInteger(scaledProduct)) {
+      validationErrors.push(`${label}: line total exceeds safe integer arithmetic bounds.`);
+      continue;
+    }
+    const linePaise = Math.round(scaledProduct / 100);
     if (!Number.isSafeInteger(linePaise) || !Number.isSafeInteger(subtotalPaise + linePaise)) {
       validationErrors.push(`${label}: line total exceeds safe integer arithmetic bounds.`);
       continue;
@@ -337,7 +548,7 @@ export function buildQuoteArtifact(
   ];
 
   for (const item of quote.items) {
-    const lineAmount = item.quantity * item.unitRatePaise;
+    const lineAmount = Math.round((Math.round(item.quantity * 100) * item.unitRatePaise) / 100);
     mdLines.push(
       `| ${item.description.replace(/\|/g, "\\|")} | ${item.quantity} | ${formatPaiseInr(item.unitRatePaise)} | ${formatPaiseInr(lineAmount)} |`
     );
@@ -361,7 +572,7 @@ export function buildQuoteArtifact(
   // 2. Escaped, accessible printable HTML (Indic font stack + tabular figures, zero scripts)
   const htmlRows = quote.items
     .map((item) => {
-      const lineAmount = item.quantity * item.unitRatePaise;
+      const lineAmount = Math.round((Math.round(item.quantity * 100) * item.unitRatePaise) / 100);
       return [
         "<tr>",
         `  <td>${escapeHtml(item.description)}</td>`,

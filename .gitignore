@@ -56,6 +56,7 @@ yarn-error.log*
 /niptaara-v2/
 /docs/niptaara-v2/
 /docs/v2/
+/Niptaara-*/
 /data/runtime/
 *.tsbuildinfo
 next-env.d.ts

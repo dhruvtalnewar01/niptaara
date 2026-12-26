@@ -241,7 +241,8 @@ export function QuoteWorkbench({
               </thead>
               <tbody className="divide-y divide-[#E2E6EC]">
                 {quote.items.map((item) => {
-                  const linePaise = item.quantity * item.unitRatePaise;
+                  const qtyHundredths = Math.round(item.quantity * 100);
+                  const linePaise = Math.round((qtyHundredths * item.unitRatePaise) / 100);
                   return (
                     <tr key={item.id}>
                       <td className="px-3 py-2">
@@ -259,13 +260,17 @@ export function QuoteWorkbench({
                       <td className="px-3 py-2">
                         <input
                           type="number"
-                          min={1}
-                          step={1}
+                          min={0.01}
+                          step="any"
                           disabled={!canEdit}
                           aria-label={`Quantity for ${item.description}`}
                           value={item.quantity}
                           onChange={(e) => {
-                            const nextQty = Math.max(1, Math.floor(Number(e.target.value) || 1));
+                            const parsedQty = Number(e.target.value);
+                            const nextQty =
+                              Number.isFinite(parsedQty) && parsedQty > 0
+                                ? Math.round(parsedQty * 100) / 100
+                                : 1;
                             updateItem(item.id, { quantity: nextQty });
                           }}
                           className="v2-input w-full tabular-nums"

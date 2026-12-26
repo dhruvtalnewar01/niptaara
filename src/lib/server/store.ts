@@ -114,6 +114,17 @@ export interface StoredDubJobRecord {
   job: ContentStudioDubJob;
 }
 
+export interface StoredFollowUpDraftEntry {
+  cacheKey: string;
+  ownerId: string;
+  taskId: string;
+  reminderId: string;
+  contentRevision: number;
+  occurrenceKey: string;
+  createdAtIso: string;
+  payload: Record<string, unknown>;
+}
+
 interface RuntimeStoreSchema {
   version: 2;
   users: Record<string, StoredUserAccount>;
@@ -131,6 +142,7 @@ interface RuntimeStoreSchema {
   guestImportLedger: Record<string, GuestImportLedgerEntry>;
   quotaReservations: Record<string, QuotaReservation>;
   dubJobs: Record<string, StoredDubJobRecord>;
+  followUpDraftCache?: Record<string, StoredFollowUpDraftEntry>;
 }
 
 const INVITE_TTL_MS = 48 * 60 * 60 * 1000; // 48 hours
@@ -153,6 +165,7 @@ function createEmptyStore(): RuntimeStoreSchema {
     guestImportLedger: {},
     quotaReservations: {},
     dubJobs: {},
+    followUpDraftCache: {},
   };
 }
 
@@ -238,20 +251,35 @@ async function withStoreTransaction<T>(
     let store: RuntimeStoreSchema;
 
     try {
-      if (fs.existsSync(filePath)) {
-        const raw = fs.readFileSync(filePath, "utf8");
-        const parsed = JSON.parse(raw) as Partial<RuntimeStoreSchema>;
-        store = {
-          ...createEmptyStore(),
-          ...parsed,
-          version: 2,
-          events: Array.isArray(parsed.events) ? parsed.events : [],
-        };
-      } else {
-        store = createEmptyStore();
+      const raw = fs.readFileSync(filePath, "utf8");
+      if (!raw.trim()) {
+        throw new SyntaxError("Empty store file");
       }
-    } catch {
-      store = createEmptyStore();
+      const parsed = JSON.parse(raw) as Partial<RuntimeStoreSchema>;
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        throw new SyntaxError("Store root must be a JSON object");
+      }
+      store = {
+        ...createEmptyStore(),
+        ...parsed,
+        version: 2,
+        events: Array.isArray(parsed.events) ? parsed.events : [],
+        followUpDraftCache:
+          parsed.followUpDraftCache && typeof parsed.followUpDraftCache === "object"
+            ? parsed.followUpDraftCache
+            : {},
+      };
+    } catch (readErr) {
+      const errCode = (readErr as NodeJS.ErrnoException | null)?.code;
+      if (errCode === "ENOENT") {
+        store = createEmptyStore();
+      } else {
+        throw new StoreApiError(
+          503,
+          "STORAGE_READ_ERROR",
+          "Saved workspace data could not be read cleanly. Existing data was preserved without overwriting."
+        );
+      }
     }
 
     const result = await fn(store);
@@ -2780,4 +2808,111 @@ export async function getDubbingJobRecordAuthorized(
     }
     return record.job;
   });
+}
+
+/* ========================================================================== *
+ * Authorized Follow-up Draft Scope & Idempotency Cache                       *
+ * ========================================================================== */
+
+export interface AuthorizedReminderDraftScope {
+  reminder: ReminderRecord;
+  task: TaskRecord;
+  cacheKey: string;
+  cachedPayload: Record<string, unknown> | null;
+  skipReason: string | null;
+}
+
+export async function resolveAuthorizedReminderForDraft(
+  userId: string,
+  reminderId: string,
+  options: {
+    expectedRevision?: number;
+    idempotencyKey?: string;
+  } = {}
+): Promise<AuthorizedReminderDraftScope> {
+  return withStoreTransaction(false, (store) => {
+    const reminder = store.reminders[reminderId];
+    if (!reminder || reminder.ownerId !== userId) {
+      throw new StoreApiError(404, "NOT_FOUND", "Follow-up reminder not found.");
+    }
+
+    const task = store.tasks[reminder.taskId];
+    const membership = task ? findMembership(store, task.spaceId, userId) : null;
+    if (!task || !membership) {
+      throw new StoreApiError(404, "NOT_FOUND", "Task for this follow-up was not found.");
+    }
+
+    if (
+      options.expectedRevision !== undefined &&
+      task.revision !== options.expectedRevision
+    ) {
+      throw new StoreApiError(
+        409,
+        "REVISION_CONFLICT",
+        `Task is at revision ${task.revision}, expected ${options.expectedRevision}. Refresh before drafting.`,
+        { details: { currentRevision: task.revision } }
+      );
+    }
+
+    const cacheKey = options.idempotencyKey?.trim()
+      ? `${userId}::${reminder.id}::${task.revision}::${options.idempotencyKey.trim()}`
+      : `${userId}::${task.id}::${reminder.id}::v${task.revision}::${reminder.occurrenceKey}`;
+
+    let skipReason: string | null = null;
+    if (task.archived || task.state === "completed" || task.state === "cancelled") {
+      skipReason = `Task is already ${task.archived ? "archived" : task.state}; no follow-up draft is needed.`;
+    } else if (reminder.status === "cancelled" || reminder.status === "completed") {
+      skipReason = `Follow-up reminder is ${reminder.status}; no draft is needed.`;
+    }
+
+    const cached = store.followUpDraftCache?.[cacheKey] ?? null;
+
+    return {
+      reminder,
+      task: projectTaskForViewer(task, userId),
+      cacheKey,
+      cachedPayload: cached ? cached.payload : null,
+      skipReason,
+    };
+  });
+}
+
+export async function saveFollowUpDraftCacheEntry(
+  userId: string,
+  entry: {
+    cacheKey: string;
+    taskId: string;
+    reminderId: string;
+    contentRevision: number;
+    occurrenceKey: string;
+    payload: Record<string, unknown>;
+    draftPreview?: string | null;
+  }
+): Promise<void> {
+  return withStoreTransaction(true, (store) => {
+    const reminder = store.reminders[entry.reminderId];
+    if (!reminder || reminder.ownerId !== userId) {
+      return;
+    }
+    if (!store.followUpDraftCache) {
+      store.followUpDraftCache = {};
+    }
+    store.followUpDraftCache[entry.cacheKey] = {
+      cacheKey: entry.cacheKey,
+      ownerId: userId,
+      taskId: entry.taskId,
+      reminderId: entry.reminderId,
+      contentRevision: entry.contentRevision,
+      occurrenceKey: entry.occurrenceKey,
+      createdAtIso: new Date().toISOString(),
+      payload: entry.payload,
+    };
+    if (entry.draftPreview) {
+      reminder.lastDraftPreview = entry.draftPreview.slice(0, 280);
+    }
+  });
+}
+
+export function resetRuntimeStorePathForTests(): void {
+  resolvedStorePath = null;
 }

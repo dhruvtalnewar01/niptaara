@@ -21,7 +21,7 @@ export const maxDuration = 60;
 const quoteLineItemSchema = z.object({
   id: z.string().trim().min(1).max(80),
   description: z.string().trim().min(1).max(240),
-  quantity: z.number().int().min(1).max(1_000_000),
+  quantity: z.number().positive().max(1_000_000),
   unitRatePaise: z.number().int().min(0).max(10_000_000_000),
   unitLabel: z.string().max(40).optional(),
 });

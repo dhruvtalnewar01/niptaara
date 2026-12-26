@@ -72,6 +72,42 @@ function base64ToAudioUrl(base64: string, mime = "audio/mpeg"): string {
   return URL.createObjectURL(new Blob([bytes], { type: mime }));
 }
 
+function mapIndicLangToVoiceAgentName(lang: IndicLangCode): string {
+  switch (lang) {
+    case "hi-IN":
+      return "Hindi";
+    case "bn-IN":
+      return "Bengali";
+    case "ta-IN":
+      return "Tamil";
+    case "te-IN":
+      return "Telugu";
+    case "mr-IN":
+      return "Marathi";
+    case "gu-IN":
+      return "Gujarati";
+    case "kn-IN":
+      return "Kannada";
+    case "ml-IN":
+      return "Malayalam";
+    case "pa-IN":
+      return "Punjabi";
+    case "od-IN":
+      return "Odia";
+    default:
+      return "English";
+  }
+}
+
+interface HostedAgentHandle {
+  stop: () => Promise<void>;
+}
+
+interface HostedAudioHandle {
+  setOutputGain: (gain: number) => void;
+  interrupt: () => void;
+}
+
 export interface VoiceAiStudioProps {
   defaultOpen?: boolean;
   defaultPersona?: VoiceAgentPersona;
@@ -89,7 +125,7 @@ export function VoiceAiStudio({
 }: VoiceAiStudioProps) {
   const router = useRouter();
   const { languageCode } = useNiptaaraLanguage();
-  const { setComposerDraft } = useNiptaaraV2();
+  const { setComposerDraft, capabilities } = useNiptaaraV2();
 
   const [expanded, setExpanded] = useState(defaultOpen);
   const [persona, setPersona] = useState<VoiceAgentPersona>(defaultPersona);
@@ -139,10 +175,16 @@ export function VoiceAiStudio({
   const audioUrlRef = useRef<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const transcriptEndRef = useRef<HTMLDivElement | null>(null);
+  const hostedAgentRef = useRef<HostedAgentHandle | null>(null);
+  const hostedAudioRef = useRef<HostedAudioHandle | null>(null);
 
   useEffect(() => {
     setVoiceLang(languageCode);
   }, [languageCode]);
+
+  useEffect(() => {
+    hostedAudioRef.current?.setOutputGain(autoSpeak ? 1.0 : 0.0);
+  }, [autoSpeak]);
 
   useEffect(() => {
     transcriptEndRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -190,6 +232,13 @@ export function VoiceAiStudio({
     abortRef.current?.abort();
     stopUtteranceRecorder(true);
     stopAudioPlayback();
+
+    const hostedAgent = hostedAgentRef.current;
+    hostedAgentRef.current = null;
+    hostedAudioRef.current = null;
+    if (hostedAgent) {
+      hostedAgent.stop().catch(() => {});
+    }
 
     if (vadRafRef.current !== null) {
       window.cancelAnimationFrame(vadRafRef.current);
@@ -412,6 +461,139 @@ export function VoiceAiStudio({
       return;
     }
 
+    // Hosted Sarvam Voice Agents path (same-origin broker, zero browser API keys, single mic owner)
+    const hostedCfg = capabilities?.hostedVoiceAgentConfig;
+    if (hostedCfg?.enabled && personaRef.current === "assistant") {
+      try {
+        setPhase("thinking");
+        const sdk = await import("@sarvam/voice-agents-sdk/browser");
+        const audioInterface = new sdk.BrowserAudioInterface(16000, {
+          outputGain: autoSpeakRef.current ? 1.0 : 0.0,
+        });
+        hostedAudioRef.current = audioInterface;
+
+        const pseudonymousUserId =
+          typeof globalThis.crypto !== "undefined" && "randomUUID" in globalThis.crypto
+            ? `niptaara_u_${globalThis.crypto.randomUUID().slice(0, 12)}`
+            : `niptaara_u_${Date.now().toString(36)}`;
+
+        const brokerBaseUrl = hostedCfg.brokerBaseUrl.endsWith("/")
+          ? hostedCfg.brokerBaseUrl
+          : `${hostedCfg.brokerBaseUrl}/`;
+
+        const agent = new sdk.ConversationAgent({
+          apiKey: "",
+          baseUrl: brokerBaseUrl,
+          platform: "browser",
+          audioInterface,
+          config: {
+            org_id: hostedCfg.orgId,
+            workspace_id: hostedCfg.workspaceId,
+            app_id: hostedCfg.appId,
+            version: hostedCfg.version,
+            interaction_type: sdk.InteractionType.CALL,
+            user_identifier_type: "custom",
+            user_identifier: pseudonymousUserId,
+            input_sample_rate: 16000,
+            output_sample_rate: 16000,
+            initial_language_name: mapIndicLangToVoiceAgentName(
+              voiceLangRef.current
+            ) as never,
+          },
+          audioLevelCallback: (level) => {
+            if (!callActiveRef.current) return;
+            setMicLevel(Math.min(1, level.rms * 10));
+          },
+          stateCallback: (nextState) => {
+            if (!callActiveRef.current) return;
+            if (nextState === sdk.AgentState.SPEAKING) {
+              setPhase("speaking");
+            } else if (
+              nextState === sdk.AgentState.LISTENING ||
+              nextState === sdk.AgentState.CONNECTED
+            ) {
+              setPhase("listening");
+            } else if (nextState === sdk.AgentState.CONNECTING) {
+              setPhase("thinking");
+            } else if (nextState === sdk.AgentState.ERROR) {
+              setErrorMsg(
+                "Hosted voice call disconnected unexpectedly. You can restart the call or type below."
+              );
+              endLiveCall();
+            } else if (nextState === sdk.AgentState.IDLE) {
+              callActiveRef.current = false;
+              setCallActive(false);
+              setPhase("idle");
+              setMicLevel(0);
+            }
+          },
+          eventCallback: async (event) => {
+            if (!callActiveRef.current) return;
+            const evtType = String((event as { type?: string }).type ?? "");
+            if (evtType === "server.event.user_speech_start") {
+              setPhase("capturing");
+            } else if (evtType === "server.event.user_speech_end") {
+              setPhase("thinking");
+            }
+          },
+          transcriptCallback: async (msg) => {
+            const cleaned = (msg.content ?? "").trim();
+            if (!cleaned) return;
+            const role: "user" | "assistant" =
+              String(msg.role).toLowerCase() === "user" ? "user" : "assistant";
+            setTurns((prev) => {
+              const last = prev[prev.length - 1];
+              if (last && last.role === role && last.text === cleaned) {
+                return prev;
+              }
+              return [
+                ...prev,
+                {
+                  id: `${role === "user" ? "u" : "a"}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`,
+                  role,
+                  text: cleaned,
+                },
+              ];
+            });
+          },
+          endCallback: async () => {
+            hostedAgentRef.current = null;
+            hostedAudioRef.current = null;
+            callActiveRef.current = false;
+            setCallActive(false);
+            setPhase("idle");
+            setMicLevel(0);
+          },
+        });
+
+        hostedAgentRef.current = agent;
+        callActiveRef.current = true;
+        setCallActive(true);
+        await agent.start();
+        const connected = await agent.waitForConnect(15);
+        if (!connected && callActiveRef.current) {
+          throw new Error("Could not connect to the hosted voice session within 15 seconds.");
+        }
+        if (callActiveRef.current) {
+          setPhase("listening");
+        }
+        return;
+      } catch (err) {
+        endLiveCall();
+        const msg = err instanceof Error ? err.message : "";
+        if (/notallowed|permission|denied/i.test(msg)) {
+          setErrorMsg(
+            "Microphone permission was denied. Allow mic access for live voice calls, or type below."
+          );
+        } else {
+          setErrorMsg(
+            msg || "Could not start the hosted voice call right now. Please retry or type below."
+          );
+        }
+        return;
+      }
+    }
+
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: {
@@ -616,7 +798,12 @@ export function VoiceAiStudio({
                   <button
                     key={opt.id}
                     type="button"
-                    onClick={() => setPersona(opt.id)}
+                    onClick={() => {
+                      if (callActiveRef.current) {
+                        endLiveCall();
+                      }
+                      setPersona(opt.id);
+                    }}
                     className={`min-h-[38px] rounded-[10px] border px-3 text-[13px] font-semibold transition-all ${
                       active
                         ? "border-[#2563EB] bg-[#EFF6FF] text-[#1D4ED8] shadow-xs"
@@ -697,7 +884,11 @@ export function VoiceAiStudio({
                     <button
                       type="button"
                       onClick={() => {
-                        stopAudioPlayback();
+                        if (hostedAudioRef.current) {
+                          hostedAudioRef.current.interrupt();
+                        } else {
+                          stopAudioPlayback();
+                        }
                         setPhase("listening");
                       }}
                       className="v2-btn-secondary w-full"

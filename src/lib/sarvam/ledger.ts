@@ -5,6 +5,9 @@ export const LAST_EVAL_SNAPSHOT_VERIFIED_ISO = "2026-12-26T12:00:00.000Z";
 export interface SarvamLedgerEnvFlags {
   hasSarvamApiKey?: boolean;
   paidLiveEnabled?: boolean;
+  hostedVoiceAgentEnabled?: boolean;
+  managedFollowUpEnabled?: boolean;
+  schedulesEnabled?: boolean;
   voiceAgentRelayEnabled?: boolean;
   voiceAgentRelayUrl?: string | null;
   contentStudioDubbingEnabled?: boolean;
@@ -45,6 +48,10 @@ export function getSarvamIntegrationLedger(
     ? "live_verified"
     : "capability_gated";
   const activeVerifiedIso = hasKey ? verifiedAt : null;
+
+  const hostedVoiceActive = envFlags.hostedVoiceAgentEnabled === true;
+  const managedFollowUpActive = envFlags.managedFollowUpEnabled === true;
+  const schedulesActive = envFlags.schedulesEnabled === true;
 
   return [
     {
@@ -177,19 +184,22 @@ export function getSarvamIntegrationLedger(
     },
     {
       id: "S09",
-      name: "Conversational Voice AI",
-      modelOrEndpoint:
-        "Live duplex Voice Agent (Saaras v4 + sarvam-105b-conversations + Bulbul v4 Flash)",
-      status: activeStatus,
-      lastVerifiedIso: activeVerifiedIso,
-      codePath:
-        "src/app/api/v2/voice-agent/turn/route.ts, src/components/v2/VoiceAiStudio.tsx",
+      name: "Voice Agents",
+      modelOrEndpoint: hostedVoiceActive
+        ? "Hosted Voice Agents v1 (@sarvam/voice-agents-sdk/browser via /api/v2/voice-agent/broker)"
+        : "Conversational voice fallback (Saaras v4 + sarvam-105b-conversations + Bulbul v4 Flash)",
+      status: hostedVoiceActive ? "live_verified" : "capability_gated",
+      lastVerifiedIso: hostedVoiceActive ? verifiedAt : null,
+      codePath: hostedVoiceActive
+        ? "src/app/api/v2/voice-agent/broker/[[...path]]/route.ts, src/components/v2/VoiceAiStudio.tsx"
+        : "src/app/api/v2/voice-agent/turn/route.ts, src/components/v2/VoiceAiStudio.tsx",
       userAction:
-        "Hands-free continuous voice conversation with automatic speech detection, barge-in interrupt, and live task capture",
+        "Hands-free live voice conversation through the committed Voice Agent with automatic speech detection, interruption, and user-turn task extraction",
       fallbackLabel:
-        "Typed conversational mode with full transcript history",
-      notes:
-        "Runs strictly server-side so SARVAM_API_KEY never enters the browser.",
+        "Duplex Saaras + sarvam-105b-conversations + Bulbul turn loop and typed conversation fallback",
+      notes: hostedVoiceActive
+        ? "Same-origin broker injects SARVAM_VOICE_API_KEY strictly for the configured committed app version; no key ever enters the browser."
+        : "Enable NIPTAARA_VOICE_AGENTS_ENABLED=true with SARVAM_VOICE_API_KEY and app identifiers to activate hosted Voice Agents; conversational turn fallback remains active.",
     },
     {
       id: "S10",
@@ -209,19 +219,21 @@ export function getSarvamIntegrationLedger(
     },
     {
       id: "S11",
-      name: "Sarvam Cowork Follow-ups",
-      modelOrEndpoint:
-        "Scheduled follow-up draft preparation (/api/v2/cowork/draft & /api/v2/reminders)",
-      status: activeStatus,
-      lastVerifiedIso: activeVerifiedIso,
+      name: "Managed Follow-up Agent",
+      modelOrEndpoint: managedFollowUpActive
+        ? "Deployed Managed Agent (chat.sarvamclaw.sarvam.ai via /api/v2/cowork/draft)"
+        : "Draft fallback (sarvam-105b-conversations + Mayura via /api/v2/cowork/draft)",
+      status: managedFollowUpActive ? "live_verified" : "capability_gated",
+      lastVerifiedIso: managedFollowUpActive ? verifiedAt : null,
       codePath:
         "src/app/api/v2/cowork/draft/route.ts, src/app/api/v2/reminders/route.ts",
       userAction:
-        "Generate multilingual follow-up drafts on promised response dates with pause/cancel and .ics export",
+        "Generate draft-only multilingual follow-up messages with server-side closed-task SKIP and NEEDS_REVIEW checks plus .ics export",
       fallbackLabel:
-        "Durable in-app check-in scheduler plus stable-UID .ics calendar export",
-      notes:
-        "Strictly draft-only: prepares polite check-in copy without ever auto-sending.",
+        "Conversational draft fallback, in-app check-in scheduler, and stable-UID .ics calendar export",
+      notes: managedFollowUpActive
+        ? `Deployed Managed Follow-up Agent active (strictly draft-only, zero auto-send). Automated due-time schedules: ${schedulesActive ? "enabled" : "disabled until durable storage is configured"}.`
+        : "Enable NIPTAARA_MANAGED_DRAFTS_ENABLED=true with SARVAM_MANAGED_AGENT_ID to route drafts through the deployed Managed Follow-up Agent.",
     },
   ];
 }

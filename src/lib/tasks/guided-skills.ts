@@ -122,11 +122,21 @@ export function buildInitialStudyData(prompt: string, title?: string): StudyStar
       ? "notes"
       : "slides";
 
+  const isRainwater = /rainwater\s+harvesting/i.test(topic);
+  const isMissingTopic =
+    !topic || /^presentation(\s+topic)?$|^assignment$|^study$/i.test(topic.trim());
+
+  const firstTinyAction = isRainwater
+    ? "Write one example from your neighbourhood."
+    : isMissingTopic
+      ? "Name the exact topic or subject you are preparing for."
+      : `Write one concrete example of ${topic} in your own words.`;
+
   return {
     topic,
     format,
     targetCount: 5,
-    firstTinyAction: "Write one example from your neighbourhood.",
+    firstTinyAction,
     outlineItems: buildFiveSlideOutline(topic),
     learnerNotes: "",
     timerDurationSec: 300,
