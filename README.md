@@ -1,127 +1,143 @@
+![Niptaara — Less later. More done.](docs/niptaara-banner.png)
+
 <div align="center">
 
-<img src="public/assets/logo.png" alt="" width="84">
+**Explain a bill in your own words. Check the numbers. Leave with a complaint you can use.**
 
-# Niptaara
-
-**Less “Later.” More “Done.”**
-
-A multilingual assistant for the work you keep putting off.
-
-[Try the workspace](https://niptaara.vercel.app/workspace) · [Day 1 video](https://youtu.be/P7JGxLkVYq8) · [Benchmarks](https://niptaara.vercel.app/evals)
+[**Try Niptaara →**](https://niptaara.vercel.app/workspace)　 · 　[Watch the demo](https://youtu.be/P7JGxLkVYq8)　 · 　[Explore benchmarks](https://niptaara.vercel.app/evals)
 
 [Sarvam Year-End Hackathon](https://www.sarvam.ai/year-end-hackathon) · Resolution 05 · Stop Procrastinating
 
 </div>
 
-## Start with a bill you’ve been avoiding
+## One number, two very different complaints
 
-A ₹4,299 phone bill lands in your inbox. You recognise the ₹999 plan, but the roaming charge looks wrong. You know what you want to ask in Hinglish. You keep putting off the formal complaint.
+A ₹4,299 bill includes a ₹999 plan. Say **“My total is ₹999”** and Niptaara flags a conflict. Say **“I dispute the ₹999 plan charge”** and it recognises the line item. That distinction matters when you're asking a provider to correct a bill.
 
-Niptaara lets you explain the problem in your own words, compare the amounts against the bill and prepare a request you can review. The first working version focuses on Indian consumer paperwork. **Version 2 is in development** and extends that experience to everyday tasks.
+**Try it in a minute.** Open the [workspace](https://niptaara.vercel.app/workspace), select **Bank Fee Mismatch** and choose **Verify & Run Risk Gate**. The sample complaint says ₹29,500. The statement says ₹18,450. Look for the **₹11,050 difference** and the pause for review. Selecting a sample starts live processing and may consume API credits.
 
-## Try a conflict in one minute
+## From a voice note to a draft
 
-1. Open the [workspace](https://niptaara.vercel.app/workspace) and select **Bank Fee Mismatch**. This synthetic sample starts live document processing and can use API credits.
-2. Compare the prefilled complaint of ₹29,500 with the statement amount of ₹18,450.
-3. Choose **Verify & Run Risk Gate**. Look for the ₹11,050 difference and a hold for review.
-4. Inspect the source before choosing a correction. Stop here for this demo. Sample addresses are illustrative.
+```mermaid
+flowchart TD
+    A["Add a bill or statement"] --> C["Compare the evidence"]
+    B["Speak or type the issue"] --> C
+    C --> D{"Do the facts agree?"}
+    D -->|Conflict| E["Pause and check the source"]
+    D -->|Missing detail| F["Answer a clarification"]
+    E --> G["Review corrections"]
+    F --> G
+    G --> H["Prepare a complaint draft"]
+    D -->|Ready| H
+    H --> I["Inspect audit findings and listen to a summary"]
+    I --> J{"Ready to use?"}
+    J -->|Revise| G
+    J -->|Yes| K["Export an email, portal checklist or reminder"]
+    K --> L["Submit through the provider yourself"]
+    classDef review fill:#fff1df,stroke:#d47d31,color:#522807
+    classDef outcome fill:#dcfce7,stroke:#219260,color:#10422b
+    class D,E,F,J review
+    class K,L outcome
+```
 
-For a drafting walkthrough, start a new case with **Telecom Overcharge**. Inspect the extracted fields, review any questions and check the resulting draft against the source. The workspace supports an email draft, portal checklist, calendar export and spoken summary. [Cases](https://niptaara.vercel.app/cases) shows records saved in this browser.
+A download is not proof of filing. Check the recipient, numbers and current provider guidance before sending. [Saved cases](https://niptaara.vercel.app/cases) stay in this browser.
 
-**A draft is not a filing receipt.** Opening an email client, exporting a reminder and resolving a complaint are different outcomes. Check the recipient, amounts and current provider guidance yourself before acting.
+## All 11 Sarvam products
 
-## Day 2 · Why ₹999 can be right and wrong
+**8 integrated in the public build · 3 targeted for v2.** Each implemented product links to the code that calls it. Short speech and long dictation are alternative inputs.
 
-The telecom fixture includes a ₹999 line item on a ₹4,299 bill. A simple search finds ₹999 in both of these statements.
-
-| What someone says | What the verifier should do |
-| --- | --- |
-| “My bill total is Rs. 999.” | Flag a conflicting current total, even though the plan costs ₹999 |
-| “I dispute the Rs. 999 plan charge.” | Recognise a line item and keep it separate from the total |
-| “My total is Rs. 4,299. Last month it was Rs. 1,178.82.” | Keep the previous period separate |
-| “My total is Rs. 4,300.” | Surface the ₹1 difference on an explicit total |
-
-The [amount verifier](src/lib/domain/diff-verifier.ts) uses context and integer paise for explicit total comparisons. It is heuristic. A matching amount alone cannot establish whether the customer authorised a charge. [Run the nine regression cases](evals/bill-amounts.test.ts) to see the exact scope.
-
-## Where v2 is going
-
-> “Kal presentation deni hai, Mira ko quotation bhejna hai aur dentist ka appointment lena hai.”
-
-The goal is to turn one voice note into three private tasks. Only the presentation has a stated deadline. The quote needs a price. The appointment needs availability and a confirmed booking before it can be marked booked.
-
-| Planned mode | First useful result | What counts as progress |
+| Product | What it does for the user | Public implementation |
 | --- | --- | --- |
-| Do it for me | A quotation with checked arithmetic | The user accepts the document. Sending remains separate |
-| Do it with me | A rehearsal for a difficult call | Save an opening line and the next question |
-| Help me start | A five-minute writing exercise | Save the first attempt and resume later |
+| **Document AI** | Reads bill lines and references | [Upload](src/app/api/sarvam/doc/start/route.ts) · [Results](src/app/api/sarvam/doc/status/route.ts) |
+| **Saaras** | Transcribes short, code-mixed complaints | [Speech input](src/app/api/sarvam/stt/route.ts) |
+| **Dictate** | Captures a longer account of what happened | [Long notes](src/app/api/sarvam/dictate/route.ts) |
+| **Token Factory** | Retrieves guidance and checks claims in the draft | [Retrieval](src/app/api/sarvam/retrieve/route.ts) · [Audit](src/app/api/sarvam/audit/route.ts) |
+| **Sarvam Prism** | Helps decide when to ask for clarification | [Risk assessment](src/app/api/sarvam/prism-gate/route.ts) |
+| **Sarvam 105B** | Writes the complaint and next steps | [Drafting](src/app/api/sarvam/execute/route.ts) |
+| **Mayura / Sarvam Translate** | Translates the summary | [Localisation](src/app/api/sarvam/localize/route.ts) |
+| **Bulbul** | Reads the summary aloud | [Audio](src/app/api/sarvam/tts/route.ts) |
+| **Voice Agents** | Rehearse a difficult call in real time | Planned · live session needed |
+| **Content Studio** | Dub a short walkthrough into another language | In development · playback pending |
+| **Cowork** | Prepare a follow-up draft on a chosen date | In development · scheduled run pending |
 
-Planned shared spaces will let people delegate one task without sharing the underlying conversation. Planned follow-ups will use a confirmed response date and distinguish preparation, handoff and resolution. These are design goals, not features to expect in the Day 1 demo.
+Summary options include Hindi, Marathi, Tamil, Telugu, Kannada, Malayalam, Bengali, Gujarati, Punjabi and Odia, plus English. The interface includes English controls.
 
-## How the current build works
+## Architecture
 
-Next.js App Router · React · TypeScript · Zod · Tailwind CSS · IndexedDB
+```mermaid
+flowchart TB
+    subgraph browser["Browser · React and TypeScript"]
+        W["Next.js workspace"] --> V["Amount and reference checks"]
+        W --> S[("IndexedDB / local fallback")]
+        W --> X["Email and calendar exports"]
+    end
+    subgraph server["Next.js route handlers"]
+        API["Zod validation · server credentials · retry limits"]
+        P["Routing policy"]
+        R[("Guidance and vectors")]
+    end
+    subgraph services["Sarvam services"]
+        IN["Document AI · Saaras · Dictate"]
+        CHECK["Prism · Token Factory"]
+        OUT["105B · Translate · Bulbul"]
+    end
+    W <-->|"Files and text"| API
+    V -->|"Flags via workspace"| API
+    API <--> IN
+    API <--> CHECK
+    API <--> OUT
+    API <--> R
+    API <--> P
+```
 
-1. The browser captures text, a voice note or a document. The [workspace](src/app/(app)/workspace/page.tsx) coordinates each stage.
-2. Server routes call Sarvam. The browser polls document jobs and presents the extracted evidence.
-3. [Deterministic checks](src/lib/domain/diff-verifier.ts) compare the complaint and document. The [routing policy](src/lib/domain/routing-policy.ts) combines flags, missing fields and Prism scores to decide whether to ask for clarification.
-4. The draft and audit are separate operations. Review the audit before using any export. The [exporters](src/lib/domain/exporters.ts) build local files and email links.
-
-### Sarvam integration map
-
-| Product | Role | Implementation |
-| --- | --- | --- |
-| Document AI | Parse document evidence | [Start](src/app/api/sarvam/doc/start/route.ts) · [Status](src/app/api/sarvam/doc/status/route.ts) |
-| Saaras | Transcribe short voice input | [Speech](src/app/api/sarvam/stt/route.ts) |
-| Dictate | Process longer notes | [Dictation](src/app/api/sarvam/dictate/route.ts) |
-| Token Factory | Retrieve guidance and check draft claims | [Retrieval](src/app/api/sarvam/retrieve/route.ts) · [Audit](src/app/api/sarvam/audit/route.ts) |
-| Prism | Assess uncertainty and readiness | [Decision](src/app/api/sarvam/prism-gate/route.ts) |
-| Sarvam 105B | Draft the request | [Generation](src/app/api/sarvam/execute/route.ts) |
-| Mayura / Translate | Localise summaries | [Translation](src/app/api/sarvam/localize/route.ts) |
-| Bulbul | Read summaries aloud | [Speech output](src/app/api/sarvam/tts/route.ts) |
-
-**Planned integrations** — Voice Agents for live rehearsal, Content Studio for multilingual walkthroughs and Cowork for opt-in follow-up drafts. Each needs a working, authorised run before it is counted as implemented.
-
-Summary language options include Hindi, Marathi, Tamil, Telugu, Kannada, Malayalam, Bengali, Gujarati, Punjabi and Odia, plus English. Coverage varies by feature. The current interface includes English controls.
+[Workspace](src/app/%28app%29/workspace/page.tsx) · [Verifier](src/lib/domain/diff-verifier.ts) · [Routing policy](src/lib/domain/routing-policy.ts) · [Exporters](src/lib/domain/exporters.ts) · [Storage](src/lib/storage/case-store.ts)
 
 ## Run locally
 
-Use Node.js 22 LTS, npm and a [Sarvam API key](https://indus.sarvam.ai/key-management) for live workflows. Offline tests can run without a key.
+Use Node.js 22 LTS and npm. Offline tests need no key.
 
-~~~sh
+```sh
 git clone https://github.com/dhruvtalnewar01/niptaara.git
 cd niptaara
 npm ci
-~~~
+```
 
-Copy [.env.example](.env.example) to a new .env.local file. Keep an existing local configuration if you already have one. Set SARVAM_API_KEY there, then run:
+For live workflows, copy [.env.example](.env.example) to a new `.env.local`, set `SARVAM_API_KEY` with a [Sarvam key](https://indus.sarvam.ai/key-management), then run `npm run dev`. Open [localhost:3000/workspace](http://localhost:3000/workspace). Keep credentials server-side.
 
-~~~sh
-npm run dev
-~~~
+## Reproduce the results
 
-Open [localhost:3000](http://localhost:3000/workspace). Keep the key server-side. For Vercel, import the repo using the Next.js preset and configure the key separately for the environments that need live access. Build in a clean checkout or stop the development process first to avoid overlapping writes to .next.
+| Day 2 offline run | Command | Scope |
+| --- | --- | --- |
+| **9/9 passed** | `node --import tsx evals/bill-amounts.test.ts` | [Current totals, charges and prior bills](evals/bill-amounts.test.ts) |
+| **30/30 passed** | `npm run eval:all` | [Routing verdicts with stored fields and simulated scores](evals/run-evals.ts) |
 
-## Verify the claims
+These tests measure specific examples. They do not establish live OCR accuracy or successful delivery. The [language snapshot](data/eval-snapshot.json) checks script and audio format. Human comprehension needs separate review.
 
-| Command | What it checks |
-| --- | --- |
-| npm run typecheck | TypeScript contracts |
-| npm run lint | Project lint rules |
-| node --import tsx evals/bill-amounts.test.ts | Nine targeted amount-role regressions |
-| npm run eval:all | Thirty offline routing and discrepancy fixtures |
-| npx playwright install chromium | One-time browser setup for smoke tests |
-| npm run test:e2e | Desktop and mobile rendering checks |
-| npm run build | Production compilation |
-| npm run eval:langs | **Paid live calls** for translation and speech checks |
+<details>
+<summary><strong>Development checks and deployment</strong></summary>
 
-Day 2 offline run — **9/9** amount checks and **30/30** routing verdicts passed. These are separate suites. The [routing harness](evals/run-evals.ts) uses stored fields and simulated scores. Its 99.28% field F1 measures fixture agreement, not live OCR accuracy. Zero ready decisions on ten adversarial fixtures does not measure delivery safety. The [language snapshot](data/eval-snapshot.json) checks script and audio output, not human comprehension.
+```sh
+npm run typecheck
+npm run lint
+npx playwright install chromium
+npm run test:e2e
+npm run build
+```
 
-## Privacy and release boundaries
+Run the production build separately from the dev server to avoid competing writes to `.next`. For Vercel use the Next.js preset and set the server key for each intended environment. The optional `npm run eval:langs` makes paid API calls.
 
-- Use synthetic or redacted examples. Uploads, speech and relevant text leave the device for processing through server routes. The current upload guard is 4 MB.
-- [Case storage](src/lib/storage/case-store.ts) uses browser storage with a local fallback. Avoid shared profiles for sensitive records. Clearing browser storage can remove history.
-- The [guidance corpus](data/rules_source.json) requires review against current official sources. Do not rely on generated deadlines, addresses or legal interpretations. For urgent suspected fraud contact the provider directly through its verified channel.
-- Before wider deployment, enforce audit approval on every export path, retain original evidence separately from corrections, validate contacts and introduce shared spend limits across server instances.
+</details>
 
-Built by [Dhruv Talnewar](https://github.com/dhruvtalnewar01).
+## Before using real records
+
+- Use redacted files up to 4 MB. Selected files, audio and text go through server routes to Sarvam. Browser storage can be cleared or accessed by others using the same profile.
+- Review audit warnings before exporting. Verify [guidance](data/rules_source.json), contact details and deadlines against current official sources. For suspected fraud contact your provider immediately through its verified channel.
+- Wider release requires consistent audit enforcement across exports, separate original and corrected evidence, and shared usage limits across server instances.
+
+## Next in v2
+
+“Kal presentation deni hai, Mira ko quotation bhejna hai aur dentist ka appointment lena hai.”
+
+One voice note, three private tasks. The plan is to help you **start** a presentation, **prepare** a quotation and **rehearse** an appointment call. Share only the task you choose. Keep the rest of the conversation private.
+
+Built by [Dhruv Talnewar](https://github.com/dhruvtalnewar01)
