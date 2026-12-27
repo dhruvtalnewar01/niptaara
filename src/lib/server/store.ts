@@ -1,3 +1,4 @@
+import { reminderInstant } from "@/lib/tasks/reminder-time";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
@@ -1452,7 +1453,7 @@ function initializeSkillDataIfMissing(
     };
   }
 
-  if (item.skill === "general") {
+  if (item.skill === "general" || item.skill === "checklist") {
     const rawSubKind = item.structuredHint?.subKind;
     const subKind: GeneralSkillData["subKind"] =
       rawSubKind === "appointment" ||
@@ -1461,7 +1462,7 @@ function initializeSkillDataIfMissing(
         ? rawSubKind
         : "general";
     return {
-      generalData: item.generalData ?? buildInitialGeneralData(promptBasis, subKind),
+      generalData: item.generalData ?? buildInitialGeneralData(promptBasis, subKind, item.structuredHint?.steps),
     };
   }
 
@@ -1569,7 +1570,7 @@ export async function createServerTasksBatch(
         archived: false,
         pinned: false,
         outputLanguage: outLang,
-        nextActionLabel: defaultNextActionForState("captured", item.skill),
+        nextActionLabel: skillDefaults.generalData?.steps[0]?.text || defaultNextActionForState("captured", item.skill),
         parentTaskId: null,
         sourceTaskId: null,
         isLegacyImported: false,
@@ -2045,7 +2046,8 @@ export async function runServerTaskSkill(
         } satisfies QuoteInputData);
       task = { ...task, quoteData: quote };
       artifact = buildQuoteArtifact(task, quote, nowIso).artifact;
-    } else if (task.skill === "study_start") {
+    } else if (task.skill === "study_start" ||
+      (task.mode === "help_start" && task.generalData && input.studyData)) {
       const study =
         task.studyData ??
         buildInitialStudyData(task.description || task.title, task.title);
@@ -2592,16 +2594,9 @@ export async function respondToAssignment(
  * Reminders & Space-Scoped Redacted Activity                                 *
  * ========================================================================== */
 
-function computeNextFireAtIso(localDateIso: string, localTimeHm: string): string {
-  const hmMatch = /^(\d{2}):(\d{2})$/.exec(localTimeHm.trim());
-  const hh = hmMatch?.[1] ?? "09";
-  const mm = hmMatch?.[2] ?? "00";
-  // Anchor default Asia/Kolkata (+05:30) or UTC fallback cleanly as valid ISO timestamp
-  const candidate = new Date(`${localDateIso}T${hh}:${mm}:00+05:30`);
-  if (Number.isNaN(candidate.getTime())) {
-    return new Date().toISOString();
-  }
-  return candidate.toISOString();
+function computeNextFireAtIso(day: string, time: string, zone: string) {
+  try { return reminderInstant(day, time, zone); }
+  catch { throw new StoreApiError(400, "INVALID_REMINDER_TIME", "Choose a valid date, time and time zone."); }
 }
 
 export async function listServerReminders(
@@ -2633,6 +2628,10 @@ export async function createServerReminder(
       throw new StoreApiError(404, "NOT_FOUND", "Task not found.");
     }
 
+    if (task.archived || task.state === "completed" || task.state === "cancelled") {
+      throw new StoreApiError(409, "TASK_CLOSED", "Choose an open task.");
+    }
+
     if (input.channel === "cowork_draft" && process.env.NIPTAARA_ENABLE_COWORK !== "true") {
       throw new StoreApiError(
         422,
@@ -2647,6 +2646,7 @@ export async function createServerReminder(
         r.ownerId === userId &&
         r.taskId === task.id &&
         r.occurrenceKey === occurrenceKey &&
+        r.timeZone === (input.timeZone?.trim() || task.timeZone) &&
         r.status !== "cancelled"
     );
     if (duplicate) {
@@ -2666,7 +2666,7 @@ export async function createServerReminder(
       timeZone: input.timeZone?.trim() || task.timeZone,
       channel: input.channel,
       status: "scheduled",
-      nextFireAtIso: computeNextFireAtIso(input.localDateIso, input.localTimeHm),
+      nextFireAtIso: computeNextFireAtIso(input.localDateIso, input.localTimeHm, input.timeZone?.trim() || task.timeZone),
       lastFiredAtIso: null,
       occurrenceKey,
       externalJobId: null,
@@ -2718,7 +2718,8 @@ export async function updateServerReminder(
     }
     reminder.nextFireAtIso = computeNextFireAtIso(
       reminder.localDateIso,
-      reminder.localTimeHm
+      reminder.localTimeHm,
+      reminder.timeZone
     );
 
     return reminder;

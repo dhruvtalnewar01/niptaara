@@ -1,3 +1,4 @@
+import { everydayPlan } from "./everyday";
 import type { IndicLangCode } from "@/types/case";
 import type {
   BillReplyRecord,
@@ -198,7 +199,7 @@ export function buildStudyMarkdownArtifact(
     `# ${data.topic}: ${data.targetCount}-${data.format === "slides" ? "Slide" : "Part"} Working Outline`,
     "",
     `**First 5-minute action:** ${data.firstTinyAction}`,
-    `**First step confirmed by learner:** ${data.firstStepConfirmed ? "Yes" : "In progress"}`,
+    `**First step confirmed:** ${data.firstStepConfirmed ? "Yes" : "In progress"}`,
     "",
     "## Editable Outline",
     "",
@@ -224,7 +225,7 @@ export function buildStudyMarkdownArtifact(
 
   const contentMarkdown = lines.join("\n");
   const validationNotes: string[] = [
-    "No academic citations were fabricated. Verify factual figures from your course material.",
+    task.skill === "study_start" ? "Verify figures against your course material." : "Check the steps against your own plans.",
   ];
 
   return {
@@ -618,9 +619,12 @@ export function detectSuspectedFraud(text: string): boolean {
 
 export function buildInitialGeneralData(
   prompt: string,
-  subKind: GeneralSkillData["subKind"] = "general"
+  subKind: GeneralSkillData["subKind"] = "general",
+  suggestions?: unknown
 ): GeneralSkillData {
   const cleaned = prompt.trim();
+  if (/\b(passport|visa|scholarship|licen[cs]e|permit|certificate|aadhaar)\b/i.test(cleaned)) return everydayPlan(cleaned, suggestions);
+  if (subKind === "general" && /\b(applying for jobs?|job application|internship|cover letter)\b/i.test(cleaned)) subKind = "job_application";
 
   if (subKind === "appointment") {
     return {
@@ -678,17 +682,7 @@ export function buildInitialGeneralData(
     };
   }
 
-  return {
-    subKind: "general",
-    desiredOutcome: cleaned || "Define a clear outcome and complete the first small step",
-    mainObstacle: "Unclear starting point",
-    backgroundNotes: "",
-    steps: [
-      { id: "step-1", text: "Clarify what 'done' looks like in one sentence", done: false },
-      { id: "step-2", text: "Complete one 5-minute preparation step", done: false },
-      { id: "step-3", text: "Review output or schedule a follow-up check-in", done: false },
-    ],
-  };
+  return everydayPlan(cleaned, suggestions);
 }
 
 export function buildGeneralArtifact(
@@ -767,8 +761,14 @@ export function buildGeneralArtifact(
       ...data.steps.map((s) => `- [${s.done ? "x" : " "}] ${s.text}`),
     ].join("\n");
   } else {
+    const outreach = /\b(call|ring|message|phone|text|catch up)\b/i.test(data.desiredOutcome);
+    const repair = /\b(plumber|electrician|repair|leak)\b/i.test(data.desiredOutcome);
+    const opener = repair
+      ? "Hi, could you let me know when you’re available and what a visit would cost?"
+      : outreach ? "Hi, is now a good time to talk?" : "";
     contentMarkdown = [
-      `# ${task.title}: Action Plan`,
+      "# " + task.title,
+      ...(opener ? ["", "## Suggested opening", "", opener] : []),
       "",
       `**Desired outcome:** ${data.desiredOutcome}`,
       `**Main obstacle:** ${data.mainObstacle}`,
@@ -795,5 +795,17 @@ export function buildGeneralArtifact(
     validationNotes,
     reviewStatus: "pending",
     createdAtIso: nowIso,
+  };
+}
+
+export function everydayStarter(task: TaskRecord): StudyStartData {
+  const plan = task.generalData ?? everydayPlan(task.description || task.title);
+  const steps = plan.steps.filter(step => !step.done);
+  const pending = steps.length ? steps : plan.steps;
+  return {
+    ...buildInitialStudyData(task.title), topic: task.title, format: "notes",
+    targetCount: pending.length, firstTinyAction: pending[0]?.text || "Review your notes",
+    outlineItems: pending.map(step => ({ id: step.id, heading: step.text, prompt: "" })),
+    learnerNotes: plan.backgroundNotes
   };
 }

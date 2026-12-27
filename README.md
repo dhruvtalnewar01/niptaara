@@ -6,15 +6,19 @@
   <p><a href="https://niptaara.vercel.app/workspace"><strong>Open Today</strong></a> · <a href="https://niptaara.vercel.app/assistant">Try the assistant</a> · <a href="https://niptaara.vercel.app/follow-ups">View follow-ups</a> · <a href="#run-locally">Run locally</a></p>
 </div>
 
-**Day 3 · V3.1**  ·  [Try a 60-second walkthrough](docs/day3-verification.md#6-60-second-reviewer-walkthrough)  ·  [Check the evidence](docs/day3-verification.md)  ·  [See the 11 integrations](#eleven-sarvam-capabilities-in-the-code)
+**Day 4 · Everyday tasks**  ·  [Try a mixed day](docs/day4-verification.md)  ·  [Day 3 walkthrough](docs/day3-verification.md#6-60-second-reviewer-walkthrough)  ·  [Day 3 evidence](docs/day3-verification.md)  ·  [See the 11 integrations](#eleven-sarvam-capabilities-in-the-code)
+
+[42 browser tests](docs/day4-verification.md#local-release-check) · [20 mixed-task journeys](docs/day4-verification.md#local-release-check) · [15 everyday guides](src/lib/tasks/everyday.ts)
 
 ## The hard part is often the first sentence
 
-> “Kal presentation deni hai. Mira ko quotation bhejna hai.”
->
-> I have a presentation tomorrow. I also owe Mira a quote.
+> “Call Mum tomorrow. Buy milk, rice and eggs. Pack for my trip. Go for a walk tonight.”
 
-Only the presentation is due tomorrow. Niptaara separates the two requests so you can check the date, pick the quote and get to work. The presentation stays in **Tasks** for later.
+Choose **Try an example** in Today and pick **Make time for everyday things**. You can review four tasks, each with its own date. Tick off milk while you shop, or choose **Help me start** on the trip to check your departure details. Only the walk belongs to tonight.
+
+For a routine, try “Remind me to call Mum every Sunday at 5 pm.” Open **Follow-ups**, select the call, check the suggested time and save. Import the calendar file to use it in your own calendar. Nothing is sent to Mum.
+
+**Coming back later?** Private guest tasks disappear on a full reload. Enable device storage under Settings on a trusted device before leaving, or use an account.
 
 Type in **Today**, record a note or choose **Talk it out** for a conversation. Start with the details you have. Add a file when there's evidence to check. The workspace offers ten Indian languages and English. Check names, numbers and dates before accepting a draft, especially after dictation.
 
@@ -26,7 +30,7 @@ Type in **Today**, record a note or choose **Talk it out** for a conversation. S
 | :--- | :--- |
 | [![Today with the sample request typed into the task composer](docs/today.png)](docs/today.png) | [![Mira’s editable quotation, order discount and email draft](docs/quote.png)](docs/quote.png) |
 
-Choose **Sort my tasks**, check Mira’s name and open the quotation. Three posters cost ₹3,750. The discount applies once, so the total before tax is **₹3,500**. Change the quantity to four and the total becomes **₹4,750**. Review the new amount before opening your email app. You decide when to send.
+Choose **Sort my tasks**, check Mira’s name and open the quotation. Three posters cost ₹3,750. The discount applies once, so the total before tax is **₹3,500**. Change the quantity to four and the total becomes **₹4,750**. Update the draft, confirm the tax treatment and approve that version before opening your email app. You decide when to send.
 
 **Try a correction.** Accept the draft, then change the quantity. The price updates and the previous approval clears. If the discount is 10% instead of a flat ₹250, the new total for four posters is ₹4,500.
 

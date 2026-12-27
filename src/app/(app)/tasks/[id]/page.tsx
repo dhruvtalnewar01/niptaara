@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import {
@@ -73,12 +73,26 @@ export default function TaskDetailPage() {
   const [generalDraft, setGeneralDraft] = useState<GeneralSkillData | null>(null);
   const [counterDates, setCounterDates] = useState<Record<string, string>>({});
 
+  const attempt = useRef(0);
+  const [readFailed, setReadFailed] = useState(false);
   const loadDetail = useCallback(
     async (silent = false) => {
       if (!taskId) return;
       if (!silent) setLoading(true);
       setConflictMsg(null);
-      const data = await getTaskDetail(taskId);
+      const request = ++attempt.current;
+      setReadFailed(false);
+      let data: TaskDetailPayload | null;
+      try {
+        data = await getTaskDetail(taskId);
+      } catch {
+        if (request === attempt.current) {
+          setReadFailed(true);
+          setLoading(false);
+        }
+        return;
+      }
+      if (request !== attempt.current) return;
       if (!data) {
         setDetail(null);
         setNotFound(true);
@@ -129,6 +143,17 @@ export default function TaskDetailPage() {
           <div className="v2-panel p-8 text-[14.5px] text-[#526071]">
             Loading task...
           </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (readFailed) {
+    return (
+      <div className="v2-workspace-body">
+        <div className="v2-panel p-8 space-y-3" role="alert">
+          <p>We couldn’t load this task. Check your connection and try again.</p>
+          <button className="v2-btn-secondary" onClick={() => void loadDetail()}>Try again</button>
         </div>
       </div>
     );
@@ -372,6 +397,7 @@ export default function TaskDetailPage() {
                 </button>
               ) : (
                 canEdit &&
+                task.skill !== "quote" &&
                 (task.skill === "checklist" || task.state === "review" || task.state === "waiting") && (
                   <button
                     type="button"
@@ -827,13 +853,13 @@ export default function TaskDetailPage() {
                         type="checkbox"
                         disabled={!canEdit}
                         checked={step.done}
-                        onChange={(e) =>
+                        onChange={({ target: { checked } }) =>
                           setGeneralDraft((p) =>
                             p
                               ? {
                                   ...p,
                                   steps: p.steps.map((s) =>
-                                    s.id === step.id ? { ...s, done: e.target.checked } : s
+                                    s.id === step.id ? { ...s, done: checked } : s
                                   ),
                                 }
                               : p

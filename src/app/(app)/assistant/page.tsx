@@ -245,8 +245,10 @@ export default function AssistantSplitPage() {
     [proposals]
   );
 
+  const commitLock = useRef(false);
   const handleCommitTasks = async () => {
-    if (selectedProposals.length === 0) return;
+    if (commitLock.current || selectedProposals.length === 0) return;
+    commitLock.current = true;
     setSaving(true);
     setErrorMsg(null);
     try {
@@ -265,7 +267,7 @@ export default function AssistantSplitPage() {
       }
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Could not save tasks.");
-    } finally {
+      commitLock.current = false;
       setSaving(false);
     }
   };

@@ -1,3 +1,4 @@
+import { reminderInstant } from "@/lib/tasks/reminder-time";
 import type { ExecutionPacket, ExtractedDoc } from "@/types/case";
 
 const MAX_MAILTO_LENGTH = 1800;
@@ -334,4 +335,27 @@ export function buildMailtoHref(
   }
 
   return `${basePrefix}${encodeURIComponent(best)}`;
+}
+
+/** A task reminder is independent of the statutory bill escalation schedule. */
+export function taskCalendar(rem: import("@/types/task").ReminderRecord, now = new Date()) {
+  if (!["scheduled", "due"].includes(rem.status)) throw new Error("This reminder is inactive.");
+  const start = new Date(reminderInstant(rem.localDateIso, rem.localTimeHm, rem.timeZone));
+  const weekly = rem.scheduleKind === "weekly";
+  const title = sanitizeHeaderValue(rem.taskTitle);
+  const zone = new Intl.DateTimeFormat("en", { timeZone: rem.timeZone }).resolvedOptions().timeZone;
+  const local = rem.localDateIso.replaceAll("-", "") + "T" + rem.localTimeHm.replace(":", "") + "00";
+  const lines = [
+    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Niptaara//Task reminders//EN", "CALSCALE:GREGORIAN",
+    "BEGIN:VEVENT", "UID:reminder-" + encodeURIComponent(rem.id) + "@niptaara.local",
+    "DTSTAMP:" + formatIcsUtcStamp(now),
+    weekly && !["Asia/Calcutta", "Asia/Kolkata", "UTC"].includes(zone)
+      ? "DTSTART;TZID=" + zone + ":" + local : "DTSTART:" + formatIcsUtcStamp(start),
+    "DURATION:PT30M", ...(weekly ? ["RRULE:FREQ=WEEKLY"] : []),
+    "SUMMARY:" + escapeIcsText("Follow-up: " + title),
+    "DESCRIPTION:" + escapeIcsText([title, rem.localTimeHm, zone, rem.scheduleKind].join(" · ")),
+    "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:" + escapeIcsText(title),
+    "TRIGGER:PT0S", "END:VALARM", "END:VEVENT", "END:VCALENDAR"
+  ];
+  return lines.map(foldIcsLine).join("\r\n") + "\r\n";
 }

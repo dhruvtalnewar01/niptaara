@@ -18,8 +18,9 @@ import { useNiptaaraLanguage } from "@/components/layout/LanguageContext";
 import { t } from "@/lib/i18n/messages";
 import { useNiptaaraV2 } from "@/components/v2/V2WorkspaceProvider";
 import { formatShortDate } from "@/components/v2/TaskStatusBadge";
-import { buildIcsContent } from "@/lib/domain/exporters";
-import { addDaysIso, getLocalDateIsoInZone } from "@/lib/tasks/splitter";
+import { taskCalendar } from "@/lib/domain/exporters";
+import { reminderDefaults } from "@/lib/tasks/reminder-time";
+import { getLocalDateIsoInZone } from "@/lib/tasks/splitter";
 
 export default function FollowUpsPage() {
   const { languageCode } = useNiptaaraLanguage();
@@ -31,13 +32,18 @@ export default function FollowUpsPage() {
     deleteReminder,
   } = useNiptaaraV2();
 
-  const openTasks = tasks.filter((item) => !item.archived && item.state !== "completed");
-  const defaultDate = addDaysIso(getLocalDateIsoInZone("Asia/Kolkata"), 3);
+  const openTasks = tasks.filter((item) => !item.archived && item.state !== "completed" && item.state !== "cancelled");
+
 
   const [selectedTaskId, setSelectedTaskId] = useState<string>("");
-  const [dateIso, setDateIso] = useState<string>(defaultDate);
-  const [timeHm, setTimeHm] = useState<string>("09:00");
-  const [scheduleKind, setScheduleKind] = useState<"once" | "weekly">("once");
+  const chosen = openTasks.find(task => task.id === selectedTaskId) ?? openTasks[0];
+  const defaults = reminderDefaults(chosen?.sourceExcerpt || chosen?.title || "",
+    getLocalDateIsoInZone(chosen?.timeZone || "Asia/Kolkata"), chosen?.dueDate);
+  const [edits, setEdits] = useState<{id?: string; date?: string; time?: string; weekly?: boolean}>({});
+  const values = edits.id === chosen?.id ? edits : {};
+  const dateIso = values.date ?? defaults.date;
+  const timeHm = values.time ?? defaults.time;
+  const scheduleKind = (values.weekly ?? defaults.weekly) ? "weekly" : "once";
   const [saving, setSaving] = useState(false);
   const [draftingId, setDraftingId] = useState<string | null>(null);
   const [coworkDrafts, setCoworkDrafts] = useState<Record<string, string>>({});
@@ -97,10 +103,11 @@ export default function FollowUpsPage() {
   const handleAddReminder = async (e: React.FormEvent) => {
     e.preventDefault();
     const target = openTasks.find((item) => item.id === selectedTaskId) ?? openTasks[0];
-    if (!target || !dateIso) return;
+    if (!target || saving || !dateIso || !timeHm) return;
+    setCoworkError(null);
     setSaving(true);
     try {
-      await createReminder({
+      const saved = await createReminder({
         taskId: target.id,
         taskTitle: target.title,
         scheduleKind,
@@ -109,37 +116,23 @@ export default function FollowUpsPage() {
         timeZone: target.timeZone || "Asia/Kolkata",
         channel: "in_app",
       });
+      if (!saved) setCoworkError("Couldn’t save this reminder. Check that the task is still open.");
+    } catch {
+      setCoworkError("Check the date and time, then try saving again.");
     } finally {
       setSaving(false);
     }
   };
 
   const handleDownloadIcs = (rem: ReminderRecord) => {
-    const ics = buildIcsContent(
-      {
-        emailSubject: `Check-in: ${rem.taskTitle}`,
-        recipientGuidance: "In-app Niptaara follow-up reminder",
-        emailBody: `Scheduled check-in (${rem.scheduleKind}) at ${rem.localTimeHm} ${rem.timeZone}`,
-        portalFields: [],
-        escalationSchedule: [
-          {
-            dayOffset: 1,
-            action: `Check in on ${rem.taskTitle}`,
-            authority: "Niptaara Check-in",
-          },
-        ],
-        icsMeta: {
-          summary: `Follow-up: ${rem.taskTitle}`,
-          description: `Scheduled check-in (${rem.scheduleKind}) at ${rem.localTimeHm} ${rem.timeZone}`,
-          followUpDays: 1,
-        },
-      },
-      null,
-      {
-        stableUidSeed: `${rem.taskId}-${rem.id}`,
-        followUpDateIso: rem.localDateIso,
-      }
-    );
+    let ics: string;
+    try {
+      ics = taskCalendar(rem);
+      setCoworkError(null);
+    } catch {
+      setCoworkError("Check the time and make sure this reminder is active.");
+      return;
+    }
     const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -192,7 +185,7 @@ export default function FollowUpsPage() {
                   type="date"
                   required
                   value={dateIso}
-                  onChange={(e) => setDateIso(e.target.value)}
+                  onChange={(e) => setEdits({...values,id:chosen.id,date:e.target.value})}
                   className="v2-input mt-1 w-full"
                 />
               </div>
@@ -204,7 +197,7 @@ export default function FollowUpsPage() {
                   <select
                     id="rem-cadence"
                     value={scheduleKind}
-                    onChange={(e) => setScheduleKind(e.target.value as "once" | "weekly")}
+                    onChange={(e) => setEdits({...values,id:chosen.id,weekly:e.target.value === "weekly"})}
                     className="v2-input w-full text-[13px]"
                   >
                     <option value="once">Once</option>
@@ -214,7 +207,7 @@ export default function FollowUpsPage() {
                     type="time"
                     aria-label="Reminder time"
                     value={timeHm}
-                    onChange={(e) => setTimeHm(e.target.value)}
+                    onChange={(e) => setEdits({...values,id:chosen.id,time:e.target.value})}
                     className="v2-input w-[112px] text-[13px]"
                   />
                 </div>
@@ -296,6 +289,7 @@ export default function FollowUpsPage() {
                     </button>
                     <button
                       type="button"
+                      disabled={!(["scheduled", "due"].includes(rem.status))}
                       onClick={() => handleDownloadIcs(rem)}
                       className="v2-btn-secondary"
                     >

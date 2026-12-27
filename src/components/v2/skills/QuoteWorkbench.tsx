@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import type { QuoteInputData, QuoteLineItem, TaskArtifact, TaskRecord } from "@/types/task";
 import {
-  buildQuoteArtifact,
+  buildQuoteArtifact, approvedQuote,
   computeQuoteTotals,
   formatPaiseInr,
   parseInrToPaise,
@@ -91,8 +91,13 @@ export function QuoteWorkbench({
     [quote, initialQuote]
   );
 
-  const isCurrentAccepted =
-    task.approvedRevision === task.revision && !isDirty && latestArtifact?.reviewStatus === "accepted";
+  const isCurrentAccepted = !isDirty && approvedQuote(task, latestArtifact);
+  const ready = canEdit && !saving && isCurrentAccepted && !computation.validationErrors.length;
+
+  useEffect(() => {
+    setCopiedMsg(null);
+    setHandoffOpened(false);
+  }, [task.id, task.revision, isDirty]);
 
   const hasValidRecipient = isVerifiedExternalEmail(quote.clientEmail ?? "");
 
@@ -130,8 +135,9 @@ export function QuoteWorkbench({
   };
 
   const handleCopyEmail = async () => {
-    const emailText = `Subject: ${livePreview.artifact.emailSubject ?? ""}\n\n${
-      livePreview.artifact.emailBody ?? ""
+    if (!ready || !latestArtifact) return;
+    const emailText = `Subject: ${latestArtifact.emailSubject ?? ""}\n\n${
+      latestArtifact.emailBody ?? ""
     }`;
     await navigator.clipboard.writeText(emailText);
     setCopiedMsg("Copied quotation email text. Nothing has been sent.");
@@ -139,7 +145,8 @@ export function QuoteWorkbench({
   };
 
   const handleDownloadHtml = () => {
-    const html = latestArtifact?.contentHtml ?? livePreview.artifact.contentHtml ?? "";
+    if (!ready || !latestArtifact?.contentHtml) return;
+    const html = latestArtifact.contentHtml;
     const blob = new Blob([html], { type: "text/html;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -151,8 +158,9 @@ export function QuoteWorkbench({
   };
 
   const handleOpenMailto = () => {
-    const subject = encodeURIComponent(livePreview.artifact.emailSubject ?? `Quotation for ${quote.clientName}`);
-    const body = encodeURIComponent(livePreview.artifact.emailBody ?? "");
+    if (!ready || !latestArtifact || (quote.clientEmail?.trim() && !hasValidRecipient)) return;
+    const subject = encodeURIComponent(latestArtifact.emailSubject ?? `Quotation for ${quote.clientName}`);
+    const body = encodeURIComponent(latestArtifact.emailBody ?? "");
     const to = hasValidRecipient ? encodeURIComponent(quote.clientEmail!.trim()) : "";
     window.location.href = `mailto:${to}?subject=${subject}&body=${body}`;
     setHandoffOpened(true);
@@ -516,13 +524,15 @@ export function QuoteWorkbench({
             </p>
           </div>
           <div className="flex flex-wrap gap-2 v2-no-print">
-            <button type="button" onClick={handleDownloadHtml} className="v2-btn-secondary">
+            <button type="button" disabled={!ready} onClick={handleDownloadHtml} className="v2-btn-secondary">
               <Download className="h-4 w-4" />
               <span>Download HTML</span>
             </button>
             <button
               type="button"
+              disabled={!ready}
               onClick={() => {
+                if (!ready) return;
                 setHandoffOpened(true);
                 window.print();
               }}
@@ -531,13 +541,13 @@ export function QuoteWorkbench({
               <Printer className="h-4 w-4" />
               <span>Print / PDF</span>
             </button>
-            <button type="button" onClick={handleCopyEmail} className="v2-btn-secondary">
+            <button type="button" disabled={!ready} onClick={handleCopyEmail} className="v2-btn-secondary">
               <Copy className="h-4 w-4" />
               <span>Copy email</span>
             </button>
             <button
               type="button"
-              onClick={handleOpenMailto}
+              disabled={!ready || (!!quote.clientEmail?.trim() && !hasValidRecipient)} onClick={handleOpenMailto}
               className="v2-btn-primary"
             >
               <Mail className="h-4 w-4" />
@@ -568,8 +578,8 @@ export function QuoteWorkbench({
             </span>
             <button
               type="button"
-              disabled={saving || isDirty || quote.taxMode === "unspecified"}
-              onClick={onMarkSent}
+              disabled={!ready}
+              onClick={() => ready && onMarkSent()}
               className="v2-btn-primary"
             >
               Mark quotation as sent

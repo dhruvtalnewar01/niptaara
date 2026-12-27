@@ -157,7 +157,9 @@ function isValidClientCandidate(candidate: string): boolean {
  * - `"Quote Asha for 2 logos at ₹2,500 each with ₹100 off each"`
  */
 export function parseQuotePrompt(text: string): Partial<QuoteInputData> {
-  const normalized = normalizeSpokenNumbers(text.trim());
+  const normalized = normalizeSpokenNumbers(text.trim()).replace(
+    /\b(\d+),?\s+actually(?=\s*[.!?]|$)/gi, "actually $1"
+  );
   if (!normalized) {
     return {
       currency: "INR",
@@ -302,6 +304,14 @@ export function parseQuotePrompt(text: string): Partial<QuoteInputData> {
     }
   }
 
+  // Keep a spoken quantity even when the user has not given a price yet.
+  if (!items.length) {
+    const partial = /\b(\d{1,5})\s+(posters?|flyers?|banners?|logos?|designs?|videos?|sessions?|shirts?|brochures?|websites?)\b/i.exec(normalized);
+    if (partial && Number(partial[1]) > 0) {
+      items.push({ id:"item-1", description:capitalizeDescription(partial[2]), quantity:Number(partial[1]), unitRatePaise:0 });
+    }
+  }
+
   // 4. Apply latest user quantity corrections ("Actually four", "make it 4", "change quantity to 4")
   if (items.length > 0) {
     const correctionRegex =
@@ -422,9 +432,9 @@ export function computeQuoteTotals(data: QuoteInputData): QuoteComputation {
       typeof item.unitRatePaise !== "number" ||
       !Number.isFinite(item.unitRatePaise) ||
       !Number.isSafeInteger(item.unitRatePaise) ||
-      item.unitRatePaise < 0
+      item.unitRatePaise <= 0
     ) {
-      validationErrors.push(`${label}: unit rate must be a non-negative integer in paise.`);
+      validationErrors.push(`${label}: enter a rate above zero before approving.`);
       continue;
     }
 
@@ -748,4 +758,12 @@ export function buildQuoteArtifact(
   };
 
   return { artifact, computation };
+}
+
+export function approvedQuote(task?: TaskRecord, artifact?: TaskArtifact | null) {
+  return !!task && !!artifact && artifact.kind === "quote_document" &&
+    artifact.taskId === task.id && artifact.revision === task.revision &&
+    task.approvedRevision === task.revision && artifact.reviewStatus === "accepted" &&
+    artifact.validationPassed && !!task.quoteData && task.quoteData.taxMode !== "unspecified" &&
+    !!artifact.contentHtml && !!artifact.emailBody && !!artifact.emailSubject;
 }

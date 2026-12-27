@@ -1,4 +1,6 @@
 "use client";
+import { reminderInstant } from "@/lib/tasks/reminder-time";
+
 
 import React, {
   createContext,
@@ -269,7 +271,7 @@ function inferGeneralSubKind(text: string): GeneralSkillData["subKind"] {
   if (/\b(dentist|doctor|clinic|appointment|salon|checkup|hospital)\b/i.test(text)) {
     return "appointment";
   }
-  if (/\b(intern|internship|job|resume|cv|apply|application|cover letter)\b/i.test(text)) {
+  if (/\b(intern|internship|jobs?|resume|cv|cover letter)\b/i.test(text)) {
     return "job_application";
   }
   if (/\b(agenda|meeting|sync|standup)\b/i.test(text)) {
@@ -321,9 +323,12 @@ function buildLocalTaskFromProposal(
     };
     initialState = "needs_input";
   } else if (proposal.skill === "general") {
-    generalData = buildInitialGeneralData(promptText, inferGeneralSubKind(promptText));
+    const kind = proposal.structuredHint?.subKind;
+    generalData = buildInitialGeneralData(promptText,
+      kind === "appointment" || kind === "job_application" || kind === "meeting_agenda" ? kind : inferGeneralSubKind(promptText), proposal.structuredHint?.steps);
     initialState = "review";
   } else {
+    generalData = buildInitialGeneralData(promptText, "general", proposal.structuredHint?.steps);
     initialState = "captured";
   }
 
@@ -352,7 +357,7 @@ function buildLocalTaskFromProposal(
     pinned: false,
     outputLanguage,
     nextActionLabel:
-      proposal.nextQuestion ||
+      generalData?.steps[0]?.text || proposal.nextQuestion ||
       (proposal.skill === "study_start"
         ? studyData?.firstTinyAction ?? defaultNextActionForState(initialState, proposal.skill)
         : defaultNextActionForState(initialState, proposal.skill)),
@@ -724,12 +729,14 @@ export function V2WorkspaceProvider({ children }: { children: React.ReactNode })
   const getTaskDetail = useCallback(
     async (taskId: string): Promise<TaskDetailPayload | null> => {
       if (authenticatedRef.current) {
-        const res = await fetch(`/api/v2/tasks/${encodeURIComponent(taskId)}`, {
+        const read = () => fetch(`/api/v2/tasks/${encodeURIComponent(taskId)}`, {
           cache: "no-store",
+          signal: AbortSignal.timeout(8000),
         });
-        if (!res.ok) {
-          return null;
-        }
+        let res = await read().catch(() => null);
+        if (!res || res.status >= 500) res = await read();
+        if ([401, 403, 404].includes(res.status)) return null;
+        if (!res.ok) throw new Error("Cannot load task.");
         const data = (await res.json()) as {
           task: TaskRecord;
           role?: "owner" | "editor" | "viewer";
@@ -1056,7 +1063,7 @@ export function V2WorkspaceProvider({ children }: { children: React.ReactNode })
           updated.quoteData.taxMode === "unspecified"
             ? "Confirm tax (0% or GST %) before finalizing quotation"
             : "Review quotation totals and accept draft";
-      } else if (updated.skill === "study_start" && updated.studyData) {
+      } else if (updated.studyData && (updated.skill === "study_start" || (updated.mode === "help_start" && updated.generalData && input.studyData))) {
         newArtifact = buildStudyMarkdownArtifact(updated, updated.studyData, nowIso);
         updated.state = "review";
       } else if (updated.skill === "rehearsal" && updated.rehearsalData) {
@@ -1170,6 +1177,14 @@ export function V2WorkspaceProvider({ children }: { children: React.ReactNode })
 
       const nowIso = new Date().toISOString();
       const timeHm = input.localTimeHm ?? "09:00";
+      const task = await getLocalTask(input.taskId);
+      if (!task || task.archived || task.state === "completed" || task.state === "cancelled") return null;
+      const duplicate = (await listLocalReminders(input.taskId)).find(rem =>
+        rem.status !== "cancelled" && rem.localDateIso === input.localDateIso &&
+        rem.localTimeHm === timeHm && rem.timeZone === (input.timeZone ?? "Asia/Kolkata") &&
+        rem.scheduleKind === (input.scheduleKind ?? "once") && rem.channel === (input.channel ?? "in_app")
+      );
+      if (duplicate) return duplicate;
       const reminder: ReminderRecord = {
         id: makeLocalId("rem"),
         taskId: input.taskId,
@@ -1182,7 +1197,7 @@ export function V2WorkspaceProvider({ children }: { children: React.ReactNode })
         timeZone: input.timeZone ?? "Asia/Kolkata",
         channel: input.channel ?? "in_app",
         status: "scheduled",
-        nextFireAtIso: `${input.localDateIso}T${timeHm}:00+05:30`,
+        nextFireAtIso: reminderInstant(input.localDateIso, timeHm, input.timeZone || "Asia/Kolkata"),
         lastFiredAtIso: null,
         occurrenceKey: `${input.taskId}:${input.localDateIso}:${timeHm}`,
         createdAtIso: nowIso,

@@ -165,6 +165,10 @@ export function transitionTask(
   options: TransitionOptions = {}
 ): TaskRecord {
   const nowIso = options.nowIso ?? new Date().toISOString();
+  if (to === "completed" && task.skill === "quote" &&
+      (task.approvedRevision !== task.revision || !task.quoteData || task.quoteData.taxMode === "unspecified")) {
+    throw new TaskStateError("APPROVAL_REQUIRED", "Approve this version before marking it sent.");
+  }
   const effectiveBasis: CompletionBasis | undefined =
     to === "completed"
       ? (options.completionBasis ??

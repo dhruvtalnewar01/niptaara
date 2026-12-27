@@ -30,8 +30,22 @@ interface ExamplePrompt {
 
 const EXAMPLE_PROMPTS: readonly ExamplePrompt[] = [
   {
+    id: "daily",
+    label: "Make time for everyday things",
+    subtitle: "Family, groceries, a trip and a walk",
+    tagColor: "bg-[#047857]",
+    text: "Call Mum tomorrow. Buy milk, rice and eggs. Pack for my trip. Go for a walk tonight.",
+  },
+  {
+    id: "home",
+    label: "Get a few things off my mind",
+    subtitle: "Repairs, paperwork, writing and a new skill",
+    tagColor: "bg-[#2563EB]",
+    text: "Book a plumber. Renew my passport. Write a newsletter. Practice guitar for ten minutes.",
+  },
+  {
     id: "j1-backlog",
-    label: "Split a Hinglish backlog (5 tasks)",
+    label: "Plan a busy day",
     subtitle: "Presentation tomorrow + Mira quote + bill + internship + dentist",
     tagColor: "bg-[#2563EB]",
     text: "Kal presentation deni hai. Mira ko quotation bhejna hai, bill check karna hai, internship apply karni hai aur dentist ka appointment lena hai.",
@@ -45,7 +59,7 @@ const EXAMPLE_PROMPTS: readonly ExamplePrompt[] = [
   },
   {
     id: "j3-quote",
-    label: "Prepare a client quotation",
+    label: "Work out a client quote",
     subtitle: "3 posters at ₹1,250 each, ₹250 off order",
     tagColor: "bg-[#0D9488]",
     text: "Quote Mira for 3 posters at ₹1,250 each, with ₹250 off the whole order.",
@@ -211,6 +225,7 @@ export function TaskComposer({
       </label>
       <textarea
         ref={textareaRef}
+        onFocus={() => { if (!onSubmitCapture) router.prefetch("/assistant"); }}
         id="niptaara-task-composer-input"
         defaultValue={composerDraft}
         onInput={(e) => setComposerDraft(e.currentTarget.value)}
@@ -316,7 +331,7 @@ export function TaskComposer({
             {examplesOpen && (
               <div
                 role="menu"
-                className="v2-panel absolute left-0 top-[calc(100%+8px)] z-30 w-[340px] max-w-[90vw] p-2 shadow-xl"
+                className="v2-panel absolute left-0 top-[calc(100%+8px)] z-30 w-[340px] max-w-[90vw] max-h-[55vh] overflow-y-auto p-2 shadow-xl"
               >
                 <div className="px-2.5 py-1.5 text-[12px] font-medium text-[#475569]">
                   Fills the box below. Nothing is sent until you click Sort.

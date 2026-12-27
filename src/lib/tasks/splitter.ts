@@ -155,6 +155,7 @@ function trimSegmentBounds(source: string, u16Start: number, u16End: number): Ra
 }
 
 const ACTION_VERB_PATTERNS: readonly RegExp[] = [
+  /^(?:please\s+)?(?:pack|cook|walk|collect|pick up|water|practice|learn|visit|wash|organize|organise|return|post|read|plan|feed|declutter|clean|drop off)\b/i,
   // English task action verbs
   /\b(quote|prepare|send|email|write|draft|present|study|start|outline|check|dispute|verify|review|investigate|apply|submit|file|update|upload|confirm|reply|share|book|schedule|call|phone|ring|ask|tell|invite|delegate|remind|rehearse|practise|practice|add|buy|get|pay|renew|fix|clean|order|cancel|follow\s+up|need\s+to|have\s+to|must)\b/i,
   // Hinglish obligation & action patterns
@@ -335,6 +336,7 @@ function splitCoordinatedClauses(source: string, sentence: RawSpanSegment): RawS
       .slice(delimEnd, nextDelim?.index ?? text.length)
       .trim();
     const remainingRightText = text.slice(delimEnd).trim();
+    if (/^(?:buy|bring|get|pick up)\b/i.test(leftText) && !hasActionIntent(immediateRightText)) continue;
 
     if (
       leftText.length >= 3 &&
@@ -625,7 +627,7 @@ function classifyClause(clause: string): ClassifiedClause {
   // 1. Quotation / invoice / estimate (J1 #2 & J3)
   if (
     /\b(quote|quotation|estimate|proforma)\b/i.test(trimmed) ||
-    /(कोटेशन|कोटेसन|दरपत्रक)/u.test(trimmed)
+    /(कोटेशन|कोटेसन|விலைப்புள்ளி|கொட்டேஷன்|दरपत्रक)/u.test(trimmed)
   ) {
     const parsedQuote = parseQuotePrompt(trimmed);
     const clientName = parsedQuote.clientName || extractCapitalizedRecipient(trimmed);
@@ -668,7 +670,7 @@ function classifyClause(clause: string): ClassifiedClause {
     /\b(presentation|present\s+on|slides|assignment|essay|homework|exam|thesis|lecture|study)\b/i.test(
       trimmed
     ) ||
-    /(प्रेजेंटेशन|प्रस्तुति|असाइनमेंट|पढ़ाई)/u.test(trimmed)
+    /(प्रेज़?ेंटेशन|விளக்கக்காட்சி|প্রেজেন্টেশন|ప్రెజెంటేషన్|પ્રેઝન્ટેશન|ਪੇਸ਼ਕਾਰੀ|പ്രസന്റേഷൻ|ಪ್ರಸ್ತುತಿ|ଉପସ୍ଥାପନା|प्रस्तुति|असाइनमेंट|पढ़ाई)/u.test(trimmed)
   ) {
     const onTopicMatch = /\b(?:present|presentation|essay|slides|assignment)\s+(?:on|about)\s+([^.,;।]+)/i.exec(
       trimmed
@@ -733,7 +735,7 @@ function classifyClause(clause: string): ClassifiedClause {
 
   // 4. Rehearsal / mock interview / practise call (J5)
   if (
-    /\b(rehearse|rehearsal|practise|practice|mock\s+interview|difficult\s+call|nervous\s+to\s+call|roleplay)\b/i.test(
+    /\b(help me (?:open|start) (?:the |a |my )?(?:call|conversation)|rehearse|rehearsal|practise (?!guitar|piano|coding|drawing|yoga)|practice (?:(?:a|an|my) )?(?:customer call|call|interview|conversation|speech|pitch)|mock\s+interview|difficult\s+call|nervous\s+to\s+call|roleplay)\b/i.test(
       trimmed
     ) ||
     /(अभ्यास|इंटरव्यू\s*की\s*तैयारी)/u.test(trimmed)
@@ -752,9 +754,9 @@ function classifyClause(clause: string): ClassifiedClause {
 
   // 5. Internship / job application (J1 #4)
   if (
-    /\b(internship|job\s+application|apply\s+for|cover\s+letter|resume|cv)\b/i.test(trimmed) ||
+    /\b(internship|job\s+application|apply(?:ing)?\s+for\s+(?:an?\s+)?(?:jobs?|roles?|positions?|internships?)|cover\s+letter|resume|cv)\b/i.test(trimmed) ||
     (/\bapply\b/i.test(trimmed) && /\b(intern|role|position|job)\b/i.test(trimmed)) ||
-    /(इंटर्नशिप|नौकरी|आवेदन)/u.test(trimmed)
+    /(इंटर्नशिप|नौकरी|रोजगार)/u.test(trimmed)
   ) {
     const isInternship = /\binternship\b/i.test(trimmed) || /इंटर्नशिप/u.test(trimmed);
     return {
@@ -834,11 +836,15 @@ function classifyClause(clause: string): ClassifiedClause {
   }
 
   // 9. Simple short checklist item (e.g. "add milk", "buy milk", "water plants", <= 5 words without complex deliverable)
+  if (/\b(?:apply for|renew|passport|visa|scholarship|permit|licen[cs]e|appointment form)\b/i.test(trimmed)) {
+    return {title: trimmed, topicLabel:"application", skill:"general", mode:"do_with_me",
+      outcome:"accepted_artifact", missingFields:[], nextQuestion:null, structuredHint:{subKind:"general"}};
+  }
   const wordCount = trimmed.split(/\s+/).filter(Boolean).length;
   const isChecklistVerb = /^(add|buy|pick\s+up|bring|grab|water|take\s+out|pack|charge|lock|wash|feed|milk)\b/i.test(
     lower
   );
-  if (isChecklistVerb || wordCount <= 3) {
+  if (!/\bmeeting\s+agenda\b/i.test(trimmed) && (isChecklistVerb || wordCount <= 3)) {
     const cleanTitle = trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
     return {
       title: cleanTitle,
@@ -960,8 +966,30 @@ export function interpretCaptureDeterministic(
     }
   }
 
-  const cappedClauses = allClauses.slice(0, MAX_SPLIT_PROPOSALS);
-  const overflowFirst = allClauses[MAX_SPLIT_PROPOSALS];
+  // Attach context only across adjacent spans. Keep the original source intact.
+  const joined: RawSpanSegment[] = [];
+  for (const part of allClauses) {
+    const previous = joined.at(-1);
+    const fragment = part.text.trim();
+    const attach = previous && (
+      /^(?:i (?:only )?have |i['’]ve got |just )?(?:\d{1,3}|five|ten|fifteen|twenty|thirty) (?:minutes?|mins?) (?:free|left|available)$/i.test(fragment) ||
+      /^i (?:only )?have (?:\d{1,3}|five|ten|fifteen|twenty|thirty) (?:minutes?|mins?)$/i.test(fragment) ||
+      (/^(?:by |on )?(?:today|tomorrow|monday|tuesday|wednesday|thursday|friday|saturday|sunday|20\d\d-\d\d-\d\d)$/i.test(fragment)
+        && joined.length === 1 && !clauseContainsTemporalToken(previous.text)) ||
+      (/^(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten),?\s+actually$/i.test(fragment)
+        && /\b(?:quote|quotation|estimate)\b/i.test(previous.text)) ||
+      (/^help me (?:open|start|practise|practice|rehearse) (?:the |a |my )?(?:call|conversation)\b/i.test(fragment)
+        && /^(?:i am|i['’]m|we are|we['’]re)\b/i.test(previous.text)) ||
+      (/\b(?:help me open|rehearse|practise|practice)\b.*\b(?:client|call)\b/i.test(previous.text)
+        && /^[A-Z][a-z]{1,24}$/.test(fragment) && !hasActionIntent(fragment) && !clauseContainsTemporalToken(fragment))
+    );
+    if (previous && attach && /^[\s.,;।!?]*$/.test(rawSource.slice(previous.u16End, part.u16Start))) {
+      previous.u16End = part.u16End;
+      previous.text = rawSource.slice(previous.u16Start, part.u16End);
+    } else joined.push(part);
+  }
+  const cappedClauses = joined.slice(0, MAX_SPLIT_PROPOSALS);
+  const overflowFirst = joined[MAX_SPLIT_PROPOSALS];
   const overflowRemainderText = overflowFirst
     ? rawSource.slice(overflowFirst.u16Start).trim() || null
     : null;
@@ -1132,13 +1160,12 @@ export function validateModelProposals(
       ? { ...item.structuredHint }
       : undefined;
     if (item.skill === "quote") {
+      // Never accept model-only amounts, recipients or tax choices.
       const parsedQuote = parseQuotePrompt(verifiedExcerpt);
       const clientName =
         parsedQuote.clientName ||
-        extractCapitalizedRecipient(verifiedExcerpt) ||
-        (typeof enrichedHint?.clientName === "string" ? enrichedHint.clientName : undefined);
+        extractCapitalizedRecipient(verifiedExcerpt);
       enrichedHint = {
-        ...(enrichedHint ?? {}),
         ...(clientName ? { clientName } : {}),
         ...(parsedQuote.items && parsedQuote.items.length > 0 ? { items: parsedQuote.items } : {}),
         ...(typeof parsedQuote.orderDiscountPaise === "number"

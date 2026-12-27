@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { approvedQuote } from "@/lib/tasks/quote-engine";
 import { Copy, Download, ExternalLink, FileText, Trash2 } from "lucide-react";
 import type { TaskArtifact } from "@/types/task";
 import { useNiptaaraLanguage } from "@/components/layout/LanguageContext";
@@ -18,6 +19,7 @@ export default function LibraryPage() {
 
   // Lazy-load artifacts only when an authenticated user visits /library (zero lag on other tabs)
   useEffect(() => {
+    setServerArtifacts([]);
     if (!authenticated || tasks.length === 0) return;
     let cancelled = false;
     void Promise.all(
@@ -99,6 +101,7 @@ export default function LibraryPage() {
         ) : (
           <div className="space-y-3">
             {displayedArtifacts.map((art) => {
+              const blocked = art.kind === "quote_document" && !approvedQuote(tasks.find(t => t.id === art.taskId), art);
               const expanded = expandedId === art.id;
               const statusClass =
                 art.reviewStatus === "accepted"
@@ -140,7 +143,9 @@ export default function LibraryPage() {
                       </button>
                       <button
                         type="button"
+                        disabled={blocked}
                         onClick={async () => {
+                          if (blocked) return;
                           await navigator.clipboard.writeText(art.contentMarkdown);
                           setCopiedId(art.id);
                         }}
@@ -151,7 +156,7 @@ export default function LibraryPage() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => handleDownload(art)}
+                        disabled={blocked} onClick={() => !blocked && handleDownload(art)}
                         className="v2-btn-secondary"
                       >
                         <Download className="h-4 w-4" />

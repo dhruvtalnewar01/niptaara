@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import type { StudyOutlineItem, StudyStartData, TaskRecord } from "@/types/task";
 import {
-  buildInitialStudyData,
+  buildInitialStudyData, everydayStarter,
   buildStudyMarkdownArtifact,
   getEffectiveTimerElapsedMs,
   pauseStudyTimer,
@@ -43,8 +43,8 @@ export function StudyWorkbench({
   onConfirmFirstStep,
 }: StudyWorkbenchProps) {
   const initialStudy: StudyStartData = useMemo(
-    () => task.studyData ?? buildInitialStudyData(task.description, task.title),
-    [task.studyData, task.description, task.title]
+    () => task.studyData ?? (task.skill === "study_start" ? buildInitialStudyData(task.description, task.title) : everydayStarter(task)),
+    [task]
   );
 
   const [study, setStudy] = useState<StudyStartData>(initialStudy);
@@ -117,7 +117,7 @@ export function StudyWorkbench({
     URL.revokeObjectURL(url);
   };
 
-  const spokenSummary = `Guided start for ${study.topic}. Your first five-minute step is: ${study.firstTinyAction}. You have ${study.outlineItems.length} editable slides ready.`;
+  const spokenSummary = `Guided start for ${study.topic}. Your first five-minute step is: ${study.firstTinyAction}. You have ${study.outlineItems.length} editable steps ready.`;
 
   return (
     <div className="space-y-6">
@@ -133,7 +133,7 @@ export function StudyWorkbench({
             </h3>
             <p className="text-[13.5px] text-[#526071]">
               Focus on one small concrete start. Reaching 00:00 will ask you to confirm, and it
-              never marks the assignment finished automatically.
+              never marks the task finished automatically.
             </p>
           </div>
 
@@ -216,7 +216,7 @@ export function StudyWorkbench({
             htmlFor="study-learner-notes"
             className="block text-[13.5px] font-semibold text-[#151C2B]"
           >
-            Your notes &amp; neighbourhood example
+            Your notes
           </label>
           <textarea
             id="study-learner-notes"
@@ -280,7 +280,7 @@ export function StudyWorkbench({
       <section className="v2-panel p-5 space-y-3" aria-label="Editable outline">
         <div className="flex items-center justify-between">
           <h3 className="v2-section-title">
-            Editable {study.outlineItems.length}-slide outline: {study.topic}
+            Editable {study.outlineItems.length}-{study.format === "slides" ? "slide" : "step"} outline: {study.topic}
           </h3>
           <span className="text-[12.5px] text-[#526071]">
             Edit any heading or prompt directly
