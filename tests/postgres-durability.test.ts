@@ -53,7 +53,9 @@ async function main() {
   let embeddedServer: PGLiteSocketServer | null = null;
   let tempDataDir: string | null = null;
 
-  let databaseUrl = process.env.DATABASE_URL?.trim();
+  // This suite restores a backup. Never inherit the application database as the test target.
+  let databaseUrl = process.env.NIPTAARA_TEST_DATABASE_URL?.trim();
+  if (databaseUrl) process.env.DATABASE_URL = databaseUrl;
   if (!databaseUrl) {
     tempDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "niptaara-pglite-"));
     embeddedDb = new PGlite(tempDataDir);

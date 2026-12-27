@@ -2,6 +2,12 @@
 
 This document records the engineering verification completed from baseline commit `27e3266` on branch `release/day3-hardening`. All claims below distinguish between offline CI checks, local PostgreSQL 16 wire-protocol tests, live local Sarvam provider executions, and deployed production observations. Zero credentials, environment values, cookies, or signed WebSocket URLs are included.
 
+> **V3.1 follow-up** · The counts below describe the original hardening run. A second review of `08932fd` confirmed that Vercel served the new bill route and reported `ephemeral_tmp`. In a live browser test Prism requested clarification. The old copy button could still unlock before an audit. The updated workspace requires a current audited draft and copies its displayed subject and body. It also reads the `extracted` field returned by Document AI. The browser suite now includes a separate upload check and controlled verification outcomes. Provider results must be checked separately.
+>
+> **Follow-up local run** · The production build passed. All 34 Chromium tests passed with two workers and a 90-second test timeout. The two cold-start batches each have a separate five-minute limit. The provider-dependent bill decisions and upload response use fixtures in these browser tests. A separate pre-patch production run passed 27 of 32 checks with five navigation timeouts. Shared-space isolation was exercised locally only.
+>
+> Cold-start tests keep ten fresh contexts per viewport and check the two visible proposals. They wait for the document to be interactive instead of waiting for all external resources. Slow production loads remain a separate performance concern.
+
 ## 1. Executive Summary of Engineering Fixes
 
 1. **Cold-start input loss and disabled `Sort my tasks` button**:
@@ -102,6 +108,6 @@ To activate durable PostgreSQL storage in Vercel production:
 1. Open `https://niptaara.vercel.app/workspace` in a fresh browser window and immediately type:
    `Kal presentation deni hai. Mira ko quotation bhejna hai for 3 posters at ₹1,250 each with ₹250 off the whole order.`
 2. Click **Sort my tasks**: verify two separated tasks with the deadline attached only to the presentation, and optionally run **Refine split** (`sarvam-105b`).
-3. Save and open Mira's quotation: verify **₹3,500** subtotal minus whole-order discount, change quantity from `3` to `4` to observe **₹4,750**, and verify tax confirmation is required before external handoff.
-4. Open a bill dispute task, upload a sample PDF (`public/samples/sample-telecom-bill.pdf`), enter a conflicting total to confirm deterministic hard-block protection, then correct the total and run **Verify facts & update draft** to trigger live Retrieve, Prism, Execute, and Audit.
+3. Save and open Mira's quotation: verify a ₹3,750 subtotal and **₹3,500** after the whole-order discount, change quantity from `3` to `4` to observe **₹4,750**, and verify tax confirmation is required before external handoff.
+4. Open a bill dispute task, upload a sample PDF (`public/samples/sample-telecom-bill.pdf`), enter a conflicting total to confirm deterministic hard-block protection, then correct the total and run **Verify facts & update draft** to retrieve rules and check completeness. A clarification request stops the flow. Only an eligible claim proceeds to drafting and audit.
 5. Visit **Follow-ups** (`/follow-ups`) to test draft-only preparation with zero auto-send, and confirm `/evals` redirects cleanly away from internal diagnostics.

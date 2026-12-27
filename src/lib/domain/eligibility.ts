@@ -43,7 +43,7 @@ export function evaluateExportEligibility(
 
   if (input.verdict === "HUMAN_ESCALATION_HOLD") {
     blockingReasons.push("Routing gate placed this item on contradiction hold.");
-  } else if (!input.verdict) {
+  } else if (input.verdict !== "AUTO_READY") {
     blockingReasons.push("Risk and completeness check has not completed.");
   }
 

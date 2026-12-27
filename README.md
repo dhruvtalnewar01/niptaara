@@ -6,6 +6,8 @@
   <p><a href="https://niptaara.vercel.app/workspace"><strong>Open Today</strong></a> · <a href="https://niptaara.vercel.app/assistant">Try the assistant</a> · <a href="https://niptaara.vercel.app/follow-ups">View follow-ups</a> · <a href="#run-locally">Run locally</a></p>
 </div>
 
+**Day 3 · V3.1**  ·  [Try a 60-second walkthrough](docs/day3-verification.md#6-60-second-reviewer-walkthrough)  ·  [Check the evidence](docs/day3-verification.md)  ·  [See the 11 integrations](#eleven-sarvam-capabilities-in-the-code)
+
 ## The hard part is often the first sentence
 
 > “Kal presentation deni hai. Mira ko quotation bhejna hai.”
@@ -26,7 +28,7 @@ Type in **Today**, record a note or choose **Talk it out** for a conversation. S
 
 Choose **Sort my tasks**, check Mira’s name and open the quotation. Three posters cost ₹3,750. The discount applies once, so the total before tax is **₹3,500**. Change the quantity to four and the total becomes **₹4,750**. Review the new amount before opening your email app. You decide when to send.
 
-**Try a correction.** Say “Actually, four posters” while clarifying the order. Check that the new quantity replaces the old one. If a price changes after review, the updated draft needs another look.
+**Try a correction.** Accept the draft, then change the quantity. The price updates and the previous approval clears. If the discount is 10% instead of a flat ₹250, the new total for four posters is ₹4,500.
 
 ## Six ways to get moving
 
@@ -112,7 +114,25 @@ Start with the [workspace provider](src/components/v2/V2WorkspaceProvider.tsx), 
 
 ### Eleven Sarvam capabilities in the code
 
-These links trace the implementation. A configured route can be tested independently of the path a customer takes through the app.
+The Day 3 provider check reached ten services with synthetic inputs. Voice Agents issued a session, which still needs a two-way microphone test. The rehearsal tool produced local captions only. A Content Studio export remains unverified. A paid dub requires permission to use the recording and an enabled plan.
+
+**How a bill gets checked**
+
+```mermaid
+flowchart TD
+  A["Upload a statement"] --> B["Check the extracted amounts against your note"]
+  B -->|Conflict| C["Correct the figures"]
+  C --> B
+  B -->|Match| D["Retrieve rules and check for missing facts"]
+  D -->|Needs detail| E["Clarify the claim"]
+  E --> B
+  D -->|Ready| F["Prepare a draft and audit its claims"]
+  F -->|Unsupported| E
+  F -->|Passed| G["Review and copy the same text"]
+  G -->|Change a fact| B
+```
+
+[Bill review](src/components/v2/skills/BillWorkbench.tsx) keeps the preview available while you work. Copy requires a current packet, an eligible verdict and a passed audit. A missing key or request for clarification can leave the draft on hold.
 
 | Sarvam product | Where it helps | What to check |
 | :--- | :--- | :--- |
@@ -132,6 +152,7 @@ The follow-up agent prepares text for you to review. It does not send messages o
 
 ### Before you use real data
 
+- The public demo reported temporary storage during the Day 3 check. Keep a copy of important work. Use sample data when trying Spaces.
 - Try the sample quote first. Check names, deadlines, amounts and recipients before sharing anything. Use recordings you have permission to process.
 - The [server store](src/lib/server/store.ts) supports managed PostgreSQL via `DATABASE_URL` and `NIPTAARA_DURABLE_STORE_ENABLED=true` (with idempotent migrations in `db/migrations/` and backup/restore scripts in `scripts/`). Without `DATABASE_URL`, Vercel falls back to temporary `/tmp` storage, so provision PostgreSQL and a private `NIPTAARA_SESSION_SECRET` before relying on hosted accounts or shared spaces.
 - Keep provider keys on the server. Check the [capability ledger](src/lib/sarvam/ledger.ts) alongside actual request results when diagnosing integrations.
@@ -158,7 +179,7 @@ Keep keys out of Git and client bundles. Configure hosted environments separatel
 
 ### Verify a change
 
-Stop the development server before building in the same directory.
+Stop the development server before building in the same directory. Use a clean test shell without a production database connection. The storage suite runs migrations and a restore against an isolated test database.
 
 ```sh
 npm run test:ci
@@ -167,13 +188,13 @@ npm run build
 npm run test:e2e
 ```
 
-To run the separate gated live provider verification suite against local credentials in `.env.local`:
+Run the provider checks separately with credentials in `.env.local`. These calls can use credits. Inspect each result, since a blocked check can still return a successful process exit.
 
 ```sh
 npm run verify:live
 ```
 
-Full verification evidence, PostgreSQL migration/rollback instructions, and a 60-second reviewer walkthrough are documented in [`docs/day3-verification.md`](docs/day3-verification.md).
+For recorded test results, PostgreSQL setup and a short walkthrough, see [`docs/day3-verification.md`](docs/day3-verification.md).
 
 The [accuracy tests](tests/domain-accuracy.test.ts) cover corrections, fractional hours, discount scope, regional dates, timer state and damaged storage. The [browser journeys](tests/v2-journeys.spec.ts) cover the six examples above with controlled inputs. The 30 routing fixtures exercise decisions on prepared fields. Measuring recognition accuracy requires a separate run with original files and independently checked answers.
 

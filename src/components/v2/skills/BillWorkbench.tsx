@@ -191,23 +191,8 @@ export function BillWorkbench({
           hasBlockingDiff
             ? "HUMAN_ESCALATION_HOLD"
             : (bill.verdict ?? (bill.extractedDoc ? "AUTO_READY" : "CLARIFY_REQUIRED")),
-        packet: bill.extractedDoc ? syntheticPacket : null,
-        auditResult:
-          bill.auditResult ??
-          (bill.extractedDoc && !hasBlockingDiff
-            ? {
-                passed: true,
-                modelUsed: "deterministic-diff-verifier",
-                checks: [
-                  {
-                    claim: "Extracted bill total aligns with user note",
-                    verified: true,
-                    sourceRef: "Page 1",
-                  },
-                ],
-                latencyMs: 1,
-              }
-            : null),
+        packet: bill.extractedDoc && !uploading ? bill.executionPacket : null,
+        auditResult: bill.auditResult,
         activeRevision: task.revision,
         approvedRevision: task.approvedRevision,
         recipientEmails: bill.extractedDoc?.escalationEmails ?? [],
@@ -218,11 +203,18 @@ export function BillWorkbench({
       bill.verdict,
       bill.extractedDoc,
       bill.auditResult,
-      syntheticPacket,
+      bill.executionPacket,
+      uploading,
       task.revision,
       task.approvedRevision,
     ]
   );
+
+  function invalidateVerification() {
+    verifySeqRef.current++;
+    verifyAbortRef.current?.abort();
+    setStatusNotice(null);
+  }
 
   const handleUploadBill = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -236,6 +228,7 @@ export function BillWorkbench({
       return;
     }
 
+    invalidateVerification();
     setUploading(true);
     try {
       const fd = new FormData();
@@ -261,15 +254,17 @@ export function BillWorkbench({
         if (!stRes.ok) continue;
         const stData = (await stRes.json()) as {
           status: string;
+          extracted?: ExtractedDoc;
           extractedDoc?: ExtractedDoc;
-          error?: { message?: string };
+          error?: string | { message?: string };
         };
-        if (stData.status === "completed" && stData.extractedDoc) {
-          extracted = stData.extractedDoc;
+        if (stData.status === "completed") {
+          extracted = stData.extracted ?? stData.extractedDoc ?? null;
+          if (!extracted) throw new Error("No details returned. Try another bill.");
           break;
         }
         if (stData.status === "failed") {
-          throw new Error(stData.error?.message ?? "Document extraction failed.");
+          throw new Error(typeof stData.error === "string" ? stData.error : stData.error?.message ?? "Document extraction failed.");
         }
       }
 
@@ -282,6 +277,8 @@ export function BillWorkbench({
         ...bill,
         extractedDoc: extracted,
         sourceFileName: file.name,
+        executionPacket: null, auditResult: null, matchedRules: [],
+        replyRecord: null, followUpDateIso: null, resolutionState: "prepared",
         discrepancyFlags: flags,
         verdict: flags.some((f) => f.severity === "blocking")
           ? "HUMAN_ESCALATION_HOLD"
@@ -298,26 +295,26 @@ export function BillWorkbench({
   };
 
   const handleLoadSampleBill = async () => {
+    invalidateVerification();
     const flags = verifyCrossModalDiscrepancies(SAMPLE_TELECOM_DOC, bill.userClaimText);
     const updated: BillSkillData = {
       ...bill,
       extractedDoc: SAMPLE_TELECOM_DOC,
       sourceFileName: "sample-telecom-bill.pdf",
+      executionPacket: null, auditResult: null, matchedRules: [],
+      replyRecord: null, followUpDateIso: null, resolutionState: "prepared",
       discrepancyFlags: flags,
       verdict: flags.some((f) => f.severity === "blocking")
         ? "HUMAN_ESCALATION_HOLD"
         : "AUTO_READY",
     };
     setBill(updated);
-    await onSaveBillData(updated, {
-      markdown: `# ${draftSubject}\n\n${draftBody}`,
-      subject: draftSubject,
-      body: draftBody,
-    });
+    await onSaveBillData(updated);
     setStatusNotice("Loaded verified sample bill evidence and ran cross-modal check.");
   };
 
   const handleRecheckClaim = async () => {
+    invalidateVerification();
     const claimSnapshot = bill.userClaimText;
     const revSnapshot = task.revision;
     const flags = bill.extractedDoc
@@ -331,7 +328,7 @@ export function BillWorkbench({
       discrepancyFlags: flags,
       suspectFraud: detectSuspectedFraud(claimSnapshot),
       verdict: blocking ? "HUMAN_ESCALATION_HOLD" : "AUTO_READY",
-      ...(blocking ? { executionPacket: null, auditResult: null } : {}),
+      executionPacket: null, auditResult: null, matchedRules: [],
     };
     setBill(localUpdated);
 
@@ -389,11 +386,12 @@ export function BillWorkbench({
           auditResult: BillSkillData["auditResult"];
         };
 
+        if (controller.signal.aborted || seq !== verifySeqRef.current) return;
         const merged: BillSkillData = {
           ...localUpdated,
           discrepancyFlags: verified.discrepancyFlags ?? flags,
           matchedRules: verified.matchedRules ?? [],
-          verdict: verified.verdict ?? localUpdated.verdict,
+          verdict: verified.verdict ?? "CLARIFY_REQUIRED",
           executionPacket: verified.executionPacket ?? localUpdated.executionPacket,
           auditResult: verified.auditResult ?? localUpdated.auditResult,
         };
@@ -407,11 +405,12 @@ export function BillWorkbench({
           body: finalBody,
         });
 
+        if (controller.signal.aborted) return;
         if (merged.verdict === "HUMAN_ESCALATION_HOLD") {
           setStatusNotice(
             "Verification paused external export due to unresolved risk or unsupported claims."
           );
-        } else if (merged.verdict === "CLARIFY_REQUIRED") {
+        } else if (merged.verdict !== "AUTO_READY" || !merged.executionPacket || !merged.auditResult?.passed) {
           setStatusNotice(
             "More details are needed before finalizing this dispute draft."
           );
@@ -432,7 +431,7 @@ export function BillWorkbench({
       subject: draftSubject,
       body: draftBody,
     });
-    setStatusNotice("Facts verified locally. Draft ready. Nothing has been sent.");
+    setStatusNotice("Verification unavailable. Your draft is saved for review. Nothing has been sent.");
   };
 
   const handleParseReply = () => {
@@ -500,7 +499,7 @@ export function BillWorkbench({
 
   const handleCopyDraft = async () => {
     if (!eligibility.canExportExternalReady) return;
-    await navigator.clipboard.writeText(`Subject: ${draftSubject}\n\n${draftBody}`);
+    await navigator.clipboard.writeText(`Subject: ${syntheticPacket.emailSubject}\n\n${syntheticPacket.emailBody}`);
     setStatusNotice("Copied dispute draft. Nothing has been sent.");
   };
 
@@ -567,7 +566,7 @@ export function BillWorkbench({
               {!bill.extractedDoc && (
                 <button
                   type="button"
-                  disabled={saving}
+                  disabled={saving || uploading}
                   onClick={handleLoadSampleBill}
                   className="v2-btn-secondary"
                 >
@@ -663,15 +662,20 @@ export function BillWorkbench({
           <textarea
             id="bill-user-claim"
             rows={3}
-            disabled={!canEdit}
+            disabled={!canEdit || uploading}
             value={bill.userClaimText}
-            onChange={(e) => setBill((p) => ({ ...p, userClaimText: e.target.value }))}
+            onChange={(e) => {
+              const userClaimText = e.target.value;
+              invalidateVerification();
+              setBill((p) => ({ ...p, userClaimText, executionPacket: null,
+                auditResult: null, matchedRules: [], verdict: null }));
+            }}
             className="v2-input w-full"
           />
           {canEdit && (
             <button
               type="button"
-              disabled={saving}
+              disabled={saving || uploading}
               onClick={handleRecheckClaim}
               className="v2-btn-secondary"
             >
@@ -768,10 +772,10 @@ export function BillWorkbench({
 
         <div className="rounded-[10px] border border-[#E2E6EC] bg-[#F7F8FA] p-4 text-[13.5px]">
           <p className="font-semibold text-[#151C2B]">
-            Subject: {bill.executionPacket?.emailSubject || draftSubject}
+            Subject: {syntheticPacket.emailSubject}
           </p>
           <pre className="mt-2 whitespace-pre-wrap font-sans leading-relaxed text-[#151C2B]">
-            {bill.executionPacket?.emailBody || draftBody}
+            {syntheticPacket.emailBody}
           </pre>
         </div>
       </section>

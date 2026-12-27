@@ -14,6 +14,7 @@ test.describe("Phase 1 · Cold-start input preservation and Sort reliability", (
       browser,
       baseURL,
     }) => {
+      test.setTimeout(300_000);
       const timingsMs: number[] = [];
 
       for (let trial = 1; trial <= 10; trial += 1) {
@@ -61,7 +62,7 @@ test.describe("Phase 1 · Cold-start input preservation and Sort reliability", (
           await sortBtn.click();
         }
 
-        await page.waitForURL(/\/assistant$/, { timeout: 15_000 });
+        await page.waitForURL(/\/assistant$/, { timeout: 15_000, waitUntil: "domcontentloaded" });
         await expect(page.getByText(/Found 2 tasks/i)).toBeVisible();
         await expect(page.locator('input[value*="Mira"]').first()).toBeVisible();
 
@@ -112,9 +113,9 @@ test.describe("Phase 1 · Cold-start input preservation and Sort reliability", (
     await expect(page.getByRole("button", { name: /Sort my tasks/i })).toBeEnabled();
 
     await page.getByRole("link", { name: /^Tasks$/i }).first().click();
-    await page.waitForURL(/\/cases$/);
+    await page.waitForURL(/\/cases$/, { waitUntil: "domcontentloaded" });
     await page.getByRole("link", { name: /^Today$/i }).first().click();
-    await page.waitForURL(/\/workspace$/);
+    await page.waitForURL(/\/workspace$/, { waitUntil: "domcontentloaded" });
     await expect(composer).toHaveValue(realDraft);
     await expect(page.getByRole("button", { name: /Sort my tasks/i })).toBeEnabled();
   });

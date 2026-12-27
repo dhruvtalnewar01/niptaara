@@ -122,12 +122,37 @@ test.describe("Niptaara 2.0 Core Journeys (J1–J6)", () => {
     await expect(page.getByTestId("bill-export-blocked")).toBeVisible();
     await expect(page.getByRole("button", { name: /Copy dispute draft/i })).toBeDisabled();
 
-    // Fix total -> export unblocks
-    await page
-      .locator("#bill-user-claim")
+    // Deliberately control provider outcomes. A matching amount alone cannot authorize copy.
+    const copy = page.getByRole("button", { name: /Copy dispute draft/i });
+    const verify = page.getByRole("button", { name: /Verify facts & update draft/i });
+    let allow = false;
+    await page.route("**/api/v2/bills/verify", (route) => route.fulfill({
+      json: allow ? {
+        verdict: "AUTO_READY",
+        executionPacket: { emailSubject: "Reviewed dispute", emailBody: "Please review the roaming charge." },
+        auditResult: { passed: true, modelUsed: "fixture", checks: [], latencyMs: 1 }
+      } : { verdict: "CLARIFY_REQUIRED", executionPacket: null, auditResult: null },
+    }));
+    await page.locator("#bill-user-claim")
       .fill("My bill total is Rs. 4,299. I dispute Rs. 2,400 roaming and Rs. 244.07 add-ons.");
-    await page.getByRole("button", { name: /Verify facts & update draft/i }).click();
-    await expect(page.getByRole("button", { name: /Copy dispute draft/i })).toBeEnabled();
+    await verify.click();
+    await expect(page.getByText(/More details are needed before finalizing/)).toBeVisible();
+    await expect(copy).toBeDisabled();
+    allow = true;
+    await verify.click();
+    await expect(copy).toBeEnabled();
+    await expect(page.locator("pre").filter({ hasText: "Please review the roaming charge." })).toBeVisible();
+    await page.evaluate(() => Object.defineProperty(navigator, "clipboard", {
+      configurable: true, value: { writeText: async (text: string) => sessionStorage.setItem("testCopy", text) }
+    }));
+    await copy.click();
+    await expect.poll(() => page.evaluate(() => sessionStorage.getItem("testCopy")))
+      .toBe("Subject: Reviewed dispute\n\nPlease review the roaming charge.");
+    await page.locator("#bill-user-claim").fill("My bill total is Rs. 4,299. Please review.");
+    await expect(copy).toBeDisabled();
+    await expect(page.getByText("Please review the roaming charge.", { exact: true })).toHaveCount(0);
+    await verify.click();
+    await expect(copy).toBeEnabled();
 
     // Paste provider acknowledgement -> extract ticket DEMO-8421 & promised date 2026-12-29
     await page
@@ -138,6 +163,24 @@ test.describe("Niptaara 2.0 Core Journeys (J1–J6)", () => {
     await expect(page.getByTestId("bill-promised-date")).toHaveText("2026-12-29");
     await page.getByRole("button", { name: /Confirm ticket & schedule check-in/i }).click();
     await expect(page.getByText(/Confirmed ticket DEMO-8421/i)).toBeVisible();
+  });
+
+  test("Document upload accepts the completed extraction response", async ({ page }) => {
+    await page.goto("/workspace");
+    await page.locator("#niptaara-task-composer-input").fill("Check my Airtel broadband bill total ₹4,299.");
+    await page.getByRole("button", { name: /Sort my tasks/i }).click();
+    await page.getByRole("button", { name: /Save 1 task & start chosen/i }).click();
+    await page.route("**/api/sarvam/doc/start", route => route.fulfill({ json: { jobId: "fixture" } }));
+    await page.route("**/api/sarvam/doc/status?*", route => route.fulfill({ json: {
+      status: "completed", extracted: {
+        providerName: "Test Broadband", documentType: "telecom_bill", billedAmountInr: 4299,
+        lineItems: [], escalationEmails: [], rawProvenancePages: [1]
+      }
+    }}));
+    await expect(page.getByRole("button", { name: /Upload bill/i })).toBeVisible();
+    await page.locator('input[type="file"][accept*="pdf"]').first().setInputFiles("public/samples/sample-telecom-bill.pdf");
+    await expect(page.getByText(/Test Broadband.*sample-telecom-bill.pdf/).first()).toBeVisible({ timeout: 12000 });
+    await expect(page.getByRole("button", { name: /Copy dispute draft/i })).toBeDisabled();
   });
 
   test("J5: Rehearse difficult conversation across 3 turns with concrete feedback", async ({
