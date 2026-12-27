@@ -111,6 +111,7 @@ export function TaskComposer({
     if (!field) return;
     if (!mounted.current) {
       mounted.current = true;
+      window.dispatchEvent(new Event("niptaara:ready"));
       if (field.value && field.value !== composerDraft) {
         setComposerDraft(field.value);
         return;

@@ -1,12 +1,16 @@
 # Niptaara Release Verification Report
 
-This document records the engineering verification completed from baseline commit `27e3266` on branch `release/day3-hardening`. All claims below distinguish between offline CI checks, local PostgreSQL 16 wire-protocol tests, live local Sarvam provider executions, and deployed production observations. Zero credentials, environment values, cookies, or signed WebSocket URLs are included.
+## Day 3 release checks
 
-> **V3.1 follow-up** · The counts below describe the original hardening run. A second review of `08932fd` confirmed that Vercel served the new bill route and reported `ephemeral_tmp`. In a live browser test Prism requested clarification. The old copy button could still unlock before an audit. The updated workspace requires a current audited draft and copies its displayed subject and body. It also reads the `extracted` field returned by Document AI. The browser suite now includes a separate upload check and controlled verification outcomes. Provider results must be checked separately.
->
-> **Follow-up local run** · The production build passed. All 34 Chromium tests passed with two workers and a 90-second test timeout. The two cold-start batches each have a separate five-minute limit. The provider-dependent bill decisions and upload response use fixtures in these browser tests. A separate pre-patch production run passed 27 of 32 checks with five navigation timeouts. Shared-space isolation was exercised locally only.
->
-> Cold-start tests keep ten fresh contexts per viewport and check the two visible proposals. They wait for the document to be interactive instead of waiting for all external resources. Slow production loads remain a separate performance concern.
+The public site reported PostgreSQL storage after deployment of `18adb6a`. A test account created a study space, signed out, signed in again and retrieved the same space. A separate three-browser test covered selective sharing, invite acceptance, outsider isolation and removal. It passed on retry after an initial navigation timeout.
+
+The hosted voice test used generated audio in a browser with a virtual microphone. The recorded reply asked who the client was. An independent transcription matched the reply. This checks the audio path without measuring physical microphone echo or noisy rooms.
+
+A single authorized Content Studio job exported Hindi audio and subtitles. A transcription rendered “quote” as “code”, so check the wording before publishing a translation. The export check measures delivery, not language quality.
+
+In the live browser run, eight of nine checks passed on the first attempt. The study flow stalled with the sort button disabled and passed in a fresh browser. The bill example triggered clarification after retrieval and Prism. The app kept copy disabled. Separate provider tests exercised drafting and audit. Follow-ups remain on demand.
+
+The initial engineering checks below began at `27e3266`. Their timings are individual observations. The later patch limits relational writes to changed records and retries failed startup scripts without refreshing over typed input. The runtime state still uses a single locked row for writes. Benchmark contention before expanding to high concurrent traffic.
 
 ## 1. Executive Summary of Engineering Fixes
 
@@ -27,7 +31,7 @@ This document records the engineering verification completed from baseline commi
    - Added additive migration `db/migrations/002_niptaara_durable_runtime.sql`, transactional PostgreSQL adapter `src/lib/server/postgres-store.ts` (row-locked `SELECT ... FOR UPDATE` compare-and-set transactions + normalized relational sync), idempotent migration runner `scripts/migrate-postgres.mjs`, and backup/dry-run/restore tool `scripts/backup-restore-postgres.mjs`.
    - Hardened `src/lib/server/auth.ts` to refuse missing or fallback session secrets in deployed Vercel environments (`500 SESSION_SECRET_MISSING`), scrub DSNs/tokens from error messages, and emit `Cache-Control: no-store, private` on session and profile responses.
    - Zero silent fallback to `/tmp` when `NIPTAARA_DURABLE_STORE_ENABLED=true`: outages fail closed with `503 STORAGE_UNAVAILABLE` and recover intact.
-   - Verified with **9/9 PASS** against an isolated PostgreSQL 16 wire-protocol server (`tests/postgres-durability.test.ts`). Hosted Vercel cloud Postgres remains **BLOCKED** pending provisioning `DATABASE_URL`, `NIPTAARA_DURABLE_STORE_ENABLED=true`, and a private 32+ character `NIPTAARA_SESSION_SECRET` in Vercel project settings.
+   - Verified with **9/9 PASS** against an isolated PostgreSQL 16 wire-protocol server (`tests/postgres-durability.test.ts`). Vercel now uses managed PostgreSQL in production.
 5. **Voice Agents console hygiene, Content Studio Dubbing guardrails, and Managed Follow-ups post-stream recheck**:
    - Suppressed `@sarvam/voice-agents-sdk` browser console printing of signed `wss://` URLs during `agent.start()` / `waitForConnect()` and added `pagehide` microphone track cleanup in `src/components/v2/VoiceAiStudio.tsx`.
    - Added in-flight request coalescing and post-stream authorization/closure re-verification in `src/app/api/v2/cowork/draft/route.ts` so tasks closed or edited mid-stream return `SKIP` / `409` instead of caching stale drafts.
@@ -38,7 +42,7 @@ This document records the engineering verification completed from baseline commi
 
 ## 2. Eleven Sarvam AI Products Verification Table
 
-Evidence below comes from running the gated live provider verification script (`npm run verify:live`) against local `.env.local` credentials plus deterministic offline unit suites.
+These checks combine the gated provider script, a separate hosted voice session, one production dubbing job and offline tests. The script alone skips paid exports. The table records integration evidence, not leaderboard credit.
 
 | ID | Sarvam Product | Primary App Path | Status | Observed Evidence (Sanitized) |
 | :--- | :--- | :--- | :--- | :--- |
@@ -51,8 +55,8 @@ Evidence below comes from running the gated live provider verification script (`
 | S07 | Mayura Translate | `POST /api/sarvam/localize` | **PASS** | Live `mayura:v1` translated invoice summary across Hindi, Tamil, and Bengali (2,543ms total) with 3/3 numeric preservation (`2,849`). |
 | S08 | Sarvam Document AI | `POST /api/sarvam/doc/start`, `GET /api/sarvam/doc/status` | **PASS** | Live Document AI processed an unseen synthetic ACT Fibernet PDF end-to-end in 3,000ms (`job_state=Completed`). |
 | S09 | Voice Agents | `GET /api/v2/voice-agent/broker/[[...path]]`, `VoiceAiStudio.tsx` | **PASS** | Committed Voice Agent v1 returned signed `wss://` session and `reference_id` in 275ms (URL redacted); SDK console URL printing suppressed. Physical microphone hardware remains unverified in headless CI (`NOT RUN` on physical mic). |
-| S10 | Content Studio Dubbing | `POST /api/v2/dubbing`, `GET /api/v2/dubbing` | **BLOCKED** | Live paid dubbing export was intentionally not auto-executed without explicit user owned-media consent and paid opt-in. All 8/8 server guardrails (Odia `od-IN -> or-IN`, consent, <= 15s, <= 4 MB, MIME, paid opt-out SRT preservation, unauthorized poll 404) passed in `tests/content-studio-dubbing.test.ts`. |
-| S11 | Managed Follow-up Agent | `POST /api/v2/cowork/draft` | **PASS** | Deployed Managed Agent generated a 243-char open draft and returned exact `SKIP` on a closed task (5,445ms total). Post-stream state recheck and concurrent request coalescing verified. Automated unattended due-time schedules remain disabled (`NIPTAARA_SCHEDULES_ENABLED=false`) until hosted cloud Postgres is provisioned. |
+| S10 | Content Studio Dubbing | `POST /api/v2/dubbing`, `GET /api/v2/dubbing` | **PASS** | One 4.86-second generated recording returned completed audio and SRT exports. The request uses the Ishita preset with cloning disabled. Eight offline checks cover consent, input limits and fallback behavior. |
+| S11 | Managed Follow-up Agent | `POST /api/v2/cowork/draft` | **PASS** | Deployed Managed Agent generated a 243-char open draft and returned exact `SKIP` on a closed task (5,445ms total). Post-stream state recheck and concurrent request coalescing verified. Automated unattended due-time schedules remain disabled (`NIPTAARA_SCHEDULES_ENABLED=false`) by design. |
 
 ## 3. Automated Test Suite Summary
 
@@ -70,12 +74,12 @@ Evidence below comes from running the gated live provider verification script (`
 | PostgreSQL 16 Durability & Auth Hardening | `node --import tsx tests/postgres-durability.test.ts` | PASS (9/9) |
 | Deterministic 30-Case Routing Evals | `npm run eval:all` | PASS (30/30, 99.28% F1, 100% Verdict, 0.0% Tier C false-auto-send) |
 | Production Build | `npm run build` | PASS |
-| Playwright E2E (Smoke + J1-J6 + 20 Cold-Start Trials) | `npm run test:e2e` | PASS (33/33) |
+| Playwright E2E (Smoke + J1-J6 + 20 Cold-Start Trials) | `npm run test:e2e` | PASS (36/36, including early typing and a failed script download) |
 | 40-Screen Visual & DOM Parity (4 viewports x 10 routes) | Before vs After baseline comparison | PASS (40/40, 0 mismatches, 0 overflow, 0 console errors) |
 
 ## 4. Strict Frontend Preservation Audit
 
-Zero CSS files, hero files, layouts, colors, logos, icons, typography, or copy strings were modified. The following `.tsx` files received strictly nonvisual event, state, or API logic wiring only, verified by 40/40 identical DOM signatures (title, headings, buttons, links, overflow):
+The original parity check covered the existing design. Subsequent startup handling adds a nonvisual script to the app layout. The following `.tsx` files received strictly nonvisual event, state, or API logic wiring only, verified by 40/40 identical DOM signatures (title, headings, buttons, links, overflow):
 
 - `src/components/v2/V2WorkspaceProvider.tsx`: one-time scoped draft restore, `AbortController` refresh timeout, monotonic sequencing.
 - `src/components/v2/TaskComposer.tsx`: pre-hydration textarea rescue, Indic IME composition guard, submit lock.
@@ -91,15 +95,15 @@ To activate durable PostgreSQL storage in Vercel production:
 1. Provision a managed PostgreSQL database (Neon, Supabase, or RDS) and copy the pooled connection string into `DATABASE_URL` in Vercel Environment Variables.
 2. Generate a private 32+ character random string and set `NIPTAARA_SESSION_SECRET` in Vercel Environment Variables.
 3. Set `NIPTAARA_DURABLE_STORE_ENABLED=true` in Vercel Environment Variables.
-4. Run idempotent migrations once against the target database:
+4. Production prebuild applies migrations under a database lock. Set `DATABASE_URL_UNPOOLED` for a direct connection to the same database when available. For a manual migration, use a shell with the target connection configured and run:
    ```sh
-   DATABASE_URL="<your-postgres-url>" node scripts/migrate-postgres.mjs
+   node scripts/migrate-postgres.mjs
    ```
 5. Backup and restore commands (dry-run supported):
    ```sh
-   DATABASE_URL="<your-postgres-url>" node scripts/backup-restore-postgres.mjs backup ./backup.json
-   DATABASE_URL="<your-postgres-url>" node scripts/backup-restore-postgres.mjs restore ./backup.json --dry-run
-   DATABASE_URL="<your-postgres-url>" node scripts/backup-restore-postgres.mjs restore ./backup.json
+   node scripts/backup-restore-postgres.mjs backup ./backup.json
+   node scripts/backup-restore-postgres.mjs restore ./backup.json --dry-run
+   node scripts/backup-restore-postgres.mjs restore ./backup.json
    ```
 6. **Rollback**: All schema additions in `002_niptaara_durable_runtime.sql` are strictly additive. To roll back app code without data loss, redeploy the previous release commit while preserving the PostgreSQL tables.
 

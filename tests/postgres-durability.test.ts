@@ -147,6 +147,11 @@ async function main() {
       await settleSocket();
       const pool = new Pool({ connectionString: databaseUrl, max: 1 });
       try {
+        const untouched = await pool.query(
+          "SELECT p.xmin <> t.xmin AS preserved FROM profiles p CROSS JOIN tasks t WHERE p.id = $1 AND t.id = $2",
+          [memberId, taskId]
+        );
+        assert.equal(untouched.rows[0].preserved, true, "Creating a task must not rewrite another profile");
         const profilesCount = await pool.query("SELECT COUNT(*)::int AS c FROM profiles");
         const tasksCount = await pool.query("SELECT COUNT(*)::int AS c FROM tasks WHERE id = $1", [taskId]);
         assert.ok(profilesCount.rows[0].c >= 2, "Expected at least 2 profiles in relational table");

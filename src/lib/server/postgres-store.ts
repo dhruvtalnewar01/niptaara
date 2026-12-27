@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import crypto from "node:crypto";
 import { Pool, type PoolClient } from "pg";
 import type { RuntimeStoreSchema } from "@/lib/server/store";
@@ -70,10 +71,18 @@ function normalizeDateOnly(value: string | null | undefined): string | null {
 
 async function syncNormalizedRelationalTables(
   client: PoolClient,
-  store: RuntimeStoreSchema
+  store: RuntimeStoreSchema,
+  before: RuntimeStoreSchema
 ): Promise<void> {
+  // A reminder or quota change must not rewrite unrelated accounts and tasks.
+  function changed<T>(entries: Record<string, T>, previous: Record<string, T>): T[] {
+    return Object.keys(entries)
+      .filter((key) => !isDeepStrictEqual(entries[key], previous[key]))
+      .map((key) => entries[key]);
+  }
+
   // Upsert profiles
-  const users = Object.values(store.users);
+  const users = changed(store.users, before.users);
   for (const entry of users) {
     const p = entry.profile;
     await client.query(
@@ -112,7 +121,7 @@ async function syncNormalizedRelationalTables(
   }
 
   // Upsert spaces
-  const spaces = Object.values(store.spaces);
+  const spaces = changed(store.spaces, before.spaces);
   for (const s of spaces) {
     await client.query(
       `INSERT INTO spaces (id, kind, name, owner_id, created_at)
@@ -126,8 +135,8 @@ async function syncNormalizedRelationalTables(
   }
 
   // Sync memberships (including revocations / removals)
-  const membershipIds = Object.keys(store.memberships);
-  for (const m of Object.values(store.memberships)) {
+  const removedIds = Object.keys(before.memberships).filter((id) => !store.memberships[id]);
+  for (const m of changed(store.memberships, before.memberships)) {
     await client.query(
       `INSERT INTO memberships (id, space_id, user_id, role, joined_at)
        VALUES ($1,$2,$3,$4,$5)
@@ -136,14 +145,12 @@ async function syncNormalizedRelationalTables(
       [m.id, m.spaceId, m.userId, m.role, m.joinedAtIso]
     );
   }
-  if (membershipIds.length > 0) {
-    await client.query("DELETE FROM memberships WHERE NOT (id = ANY($1::text[]))", [membershipIds]);
-  } else {
-    await client.query("DELETE FROM memberships");
+  if (removedIds.length) {
+    await client.query("DELETE FROM memberships WHERE id = ANY($1::text[])", [removedIds]);
   }
 
   // Sync invitations
-  for (const inv of Object.values(store.invitations)) {
+  for (const inv of changed(store.invitations, before.invitations)) {
     const tokenDigest = crypto.createHash("sha256").update(inv.token, "utf8").digest("hex");
     await client.query(
       `INSERT INTO invitations (
@@ -171,7 +178,7 @@ async function syncNormalizedRelationalTables(
   }
 
   // Sync tasks (two-pass for self-referential parent_task_id / source_task_id)
-  const tasks = Object.values(store.tasks);
+  const tasks = changed(store.tasks, before.tasks);
   for (const task of tasks) {
     await client.query(
       `INSERT INTO tasks (
@@ -248,7 +255,7 @@ async function syncNormalizedRelationalTables(
   }
 
   // Sync reminders
-  for (const rem of Object.values(store.reminders)) {
+  for (const rem of changed(store.reminders, before.reminders)) {
     if (!store.tasks[rem.taskId]) continue;
     await client.query(
       `INSERT INTO reminders (
@@ -286,7 +293,7 @@ async function syncNormalizedRelationalTables(
   }
 
   // Sync follow-up draft cache
-  for (const entry of Object.values(store.followUpDraftCache ?? {})) {
+  for (const entry of changed(store.followUpDraftCache ?? {}, before.followUpDraftCache ?? {})) {
     await client.query(
       `INSERT INTO follow_up_draft_cache (
          cache_key, owner_id, task_id, reminder_id, content_revision,
@@ -375,9 +382,10 @@ export async function withPostgresStoreTransaction<T>(params: {
       }
     }
 
+    const before = params.mutating ? structuredClone(store) : null;
     const result = await params.fn(store);
 
-    if (params.mutating) {
+    if (before && !isDeepStrictEqual(before, store)) {
       const upd = await client.query(
         `UPDATE runtime_store_state
          SET payload = $1::jsonb, revision = revision + 1, updated_at = NOW()
@@ -388,7 +396,7 @@ export async function withPostgresStoreTransaction<T>(params: {
         throw new Error("Concurrent state update conflict detected on runtime_store_state.");
       }
 
-      await syncNormalizedRelationalTables(client, store);
+      await syncNormalizedRelationalTables(client, store, before);
     }
 
     await client.query("COMMIT");

@@ -138,3 +138,24 @@ test("preserves text typed before workspace JavaScript arrives", async ({ page }
   await expect(page.getByRole("button", { name: /Sort my tasks/i })).toBeEnabled();
   await expect(field).toHaveValue(HINGLISH_CAPTURE);
 });
+
+test("a failed workspace bundle retries once without losing a typed draft", async ({ page }) => {
+  let release!: () => void;
+  const typed = new Promise<void>(resolve => { release = resolve; });
+  let attempts = 0;
+  await page.route("**/_next/static/chunks/**", async route => {
+    await typed;
+    if (/workspace\/page-[^/]+\.js/.test(route.request().url()) && ++attempts === 1) await route.abort();
+    else await route.continue();
+  });
+  await page.goto("/workspace", { waitUntil: "commit" });
+  const field = page.locator("#niptaara-task-composer-input");
+  try {
+    await field.fill(HINGLISH_CAPTURE);
+  } finally {
+    release();
+  }
+  await expect(page.getByRole("button", { name: /Sort my tasks/i })).toBeEnabled({ timeout: 12000 });
+  await expect(field).toHaveValue(HINGLISH_CAPTURE);
+  expect(attempts).toBe(2);
+});

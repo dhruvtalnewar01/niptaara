@@ -114,7 +114,9 @@ Start with the [workspace provider](src/components/v2/V2WorkspaceProvider.tsx), 
 
 ### Eleven Sarvam capabilities in the code
 
-The Day 3 provider check reached ten services with synthetic inputs. Voice Agents issued a session, which still needs a two-way microphone test. The rehearsal tool produced local captions only. A Content Studio export remains unverified. A paid dub requires permission to use the recording and an enabled plan.
+We exercised all eleven integrations with sample data across local and hosted runs. In the voice test, a generated caller said four posters were late. The hosted assistant asked who the client was. Content Studio exported a short Hindi dub and subtitles from a separate English clip. Listen back before sharing translated material, especially names and amounts.
+
+[See what was tested](docs/day3-verification.md) · [Try a practice call](https://niptaara.vercel.app/workspace)
 
 **How a bill gets checked**
 
@@ -144,7 +146,7 @@ flowchart TD
 | [Dictate](src/app/api/sarvam/dictate/route.ts) | Clean up longer recordings | Check job completion and the editable text. |
 | [Mayura / Translate](src/app/api/sarvam/localize/route.ts) | Translate summaries | Compare names, amounts and ticket numbers with the original. |
 | [Document AI](src/app/api/sarvam/doc/start/route.ts) | Extract facts from a statement | Upload a [sample PDF](public/samples/sample-telecom-bill.pdf) and inspect the [result](src/app/api/sarvam/doc/status/route.ts). |
-| [Voice Agents](src/app/api/v2/voice-agent/broker/%5B%5B...path%5D%5D/route.ts) | Talk through missing details in Assistant mode | A signed session starts the connection. Test microphone, reply and stop separately. |
+| [Voice Agents](src/app/api/v2/voice-agent/broker/%5B%5B...path%5D%5D/route.ts) | Talk through missing details in Assistant mode | The recorded test used a virtual microphone. Physical echo and room noise need device testing. |
 | [Content Studio](src/app/api/v2/dubbing/route.ts) | Prepare captions and optionally dub a rehearsal clip | Paid dubbing needs consent and plan access. A caption draft alone does not confirm a dub. |
 | [Cowork / Managed Agents](src/app/api/v2/cowork/draft/route.ts) | Prepare a reminder draft on demand | The application calls a deployed Managed Agent. Verify `providerUsed` and handle `SKIP` and `NEEDS_REVIEW` before showing text. |
 
@@ -152,7 +154,7 @@ The follow-up agent prepares text for you to review. It does not send messages o
 
 ### Before you use real data
 
-- Production builds check the session secret and migrate PostgreSQL before launch. Preview environments may use temporary storage. Use sample data when trying Spaces.
+- A study space survived a sign-out and fresh sign-in on the live site. Production builds check the session secret and migrate PostgreSQL before launch. Preview environments may use temporary storage. Use sample data when trying Spaces.
 - Try the sample quote first. Check names, deadlines, amounts and recipients before sharing anything. Use recordings you have permission to process.
 - The [server store](src/lib/server/store.ts) supports managed PostgreSQL via `DATABASE_URL` and `NIPTAARA_DURABLE_STORE_ENABLED=true` (with idempotent migrations in `db/migrations/` and backup/restore scripts in `scripts/`). For Vercel production builds set both variables and a private `NIPTAARA_SESSION_SECRET` of at least 32 characters. Use `DATABASE_URL_UNPOOLED` for migrations on the same database if available. Local builds skip automatic migrations.
 - Keep provider keys on the server. Check the [capability ledger](src/lib/sarvam/ledger.ts) alongside actual request results when diagnosing integrations.
