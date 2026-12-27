@@ -23,7 +23,7 @@ function getSessionSecret(): string {
     process.env.NIPTAARA_REQUIRE_SESSION_SECRET?.trim().toLowerCase() === "true";
 
   if (requirePrivateSecret) {
-    if (!configured || configured.length < 24 || configured === LOCAL_DEV_FALLBACK_SECRET) {
+    if (!configured || configured.length < 32 || configured === LOCAL_DEV_FALLBACK_SECRET) {
       throw new StoreApiError(
         500,
         "SESSION_SECRET_MISSING",

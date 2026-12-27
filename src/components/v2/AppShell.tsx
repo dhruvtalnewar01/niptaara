@@ -148,7 +148,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <div className="flex items-center justify-between px-1.5">
               <Link
                 href="/"
-                prefetch
+                prefetch={false}
                 className="inline-flex items-center gap-2.5 text-[#0F172A] no-underline rounded-[12px] py-1 px-1.5 transition-transform duration-200 hover:scale-[1.03]"
                 title="Back to Niptaara home"
               >
@@ -165,7 +165,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </Link>
               <Link
                 href="/"
-                prefetch
+                prefetch={false}
                 aria-label="Home landing page"
                 title="Landing page"
                 className="v2-rail-meta inline-flex h-9 w-9 items-center justify-center rounded-[10px] border border-transparent text-[#475569] transition-all hover:border-[#CBD5E1] hover:bg-white/90 hover:text-[#0F172A] hover:scale-105"
@@ -183,7 +183,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <Link
                     key={item.href}
                     href={item.href}
-                    prefetch
+                    prefetch={false}
                     aria-current={active ? "page" : undefined}
                     title={label}
                     className={`v2-nav-link ${active ? "is-active" : ""}`}
@@ -204,7 +204,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {authenticated && user ? (
               <Link
                 href="/settings"
-                prefetch
+                prefetch={false}
                 className="v2-glass-card flex min-h-[48px] items-center gap-2.5 px-2.5 py-2 text-left text-[13px] text-[#0F172A] no-underline"
               >
                 <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#2563EB] to-[#7C3AED] text-white font-semibold shadow-xs">
@@ -238,7 +238,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </p>
                 <Link
                   href="/auth"
-                  prefetch
+                  prefetch={false}
                   className="mt-2 inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[#1D4ED8] hover:underline"
                 >
                   <LogIn className="h-3.5 w-3.5" />
@@ -257,7 +257,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               {/* Mobile Logo Badge */}
               <Link
                 href="/"
-                prefetch
+                prefetch={false}
                 className="inline-flex md:hidden h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border border-[#E2E8F0] bg-white p-1"
                 aria-label="Niptaara Home"
               >
@@ -330,7 +330,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               {/* Account Button */}
               <Link
                 href={authenticated ? "/settings" : "/auth"}
-                prefetch
+                prefetch={false}
                 className="v2-btn-secondary min-h-[40px] px-3 text-[13.5px] no-underline"
               >
                 <User className="h-4 w-4 text-[#7C3AED]" />
@@ -352,7 +352,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <nav className="v2-mobile-bar" aria-label="Mobile navigation">
         <Link
           href="/workspace"
-          prefetch
+          prefetch={false}
           className={`flex min-h-[48px] min-w-[64px] flex-col items-center justify-center gap-0.5 rounded-[12px] px-2 text-[11.5px] font-medium no-underline ${
             isPathActive(pathname, RAIL_ITEMS[0]!)
               ? "text-[#1D4ED8] font-semibold bg-[#EFF6FF]"
@@ -364,7 +364,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </Link>
         <Link
           href="/cases"
-          prefetch
+          prefetch={false}
           className={`flex min-h-[48px] min-w-[64px] flex-col items-center justify-center gap-0.5 rounded-[12px] px-2 text-[11.5px] font-medium no-underline ${
             isPathActive(pathname, RAIL_ITEMS[1]!)
               ? "text-[#059669] font-semibold bg-[#ECFDF5]"
@@ -376,7 +376,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </Link>
         <Link
           href="/spaces"
-          prefetch
+          prefetch={false}
           className={`flex min-h-[48px] min-w-[64px] flex-col items-center justify-center gap-0.5 rounded-[12px] px-2 text-[11.5px] font-medium no-underline ${
             isPathActive(pathname, RAIL_ITEMS[2]!)
               ? "text-[#7C3AED] font-semibold bg-[#F5F3FF]"
@@ -424,7 +424,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <Link
                     key={item.href}
                     href={item.href}
-                    prefetch
+                    prefetch={false}
                     onClick={() => setMoreMenuOpen(false)}
                     className="flex min-h-[48px] items-center gap-3 rounded-[12px] px-3 text-[15px] font-medium text-[#0F172A] hover:bg-[#F1F5F9] no-underline"
                   >
@@ -435,7 +435,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               })}
               <Link
                 href="/"
-                prefetch
+                prefetch={false}
                 onClick={() => setMoreMenuOpen(false)}
                 className="flex min-h-[48px] items-center gap-3 rounded-[12px] px-3 text-[15px] font-medium text-[#475569] hover:bg-[#F1F5F9] no-underline"
               >

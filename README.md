@@ -152,9 +152,9 @@ The follow-up agent prepares text for you to review. It does not send messages o
 
 ### Before you use real data
 
-- The public demo reported temporary storage during the Day 3 check. Keep a copy of important work. Use sample data when trying Spaces.
+- Production builds check the session secret and migrate PostgreSQL before launch. Preview environments may use temporary storage. Use sample data when trying Spaces.
 - Try the sample quote first. Check names, deadlines, amounts and recipients before sharing anything. Use recordings you have permission to process.
-- The [server store](src/lib/server/store.ts) supports managed PostgreSQL via `DATABASE_URL` and `NIPTAARA_DURABLE_STORE_ENABLED=true` (with idempotent migrations in `db/migrations/` and backup/restore scripts in `scripts/`). Without `DATABASE_URL`, Vercel falls back to temporary `/tmp` storage, so provision PostgreSQL and a private `NIPTAARA_SESSION_SECRET` before relying on hosted accounts or shared spaces.
+- The [server store](src/lib/server/store.ts) supports managed PostgreSQL via `DATABASE_URL` and `NIPTAARA_DURABLE_STORE_ENABLED=true` (with idempotent migrations in `db/migrations/` and backup/restore scripts in `scripts/`). For Vercel production builds set both variables and a private `NIPTAARA_SESSION_SECRET` of at least 32 characters. Use `DATABASE_URL_UNPOOLED` for migrations on the same database if available. Local builds skip automatic migrations.
 - Keep provider keys on the server. Check the [capability ledger](src/lib/sarvam/ledger.ts) alongside actual request results when diagnosing integrations.
 
 ## Run locally

@@ -120,3 +120,21 @@ test.describe("Phase 1 · Cold-start input preservation and Sort reliability", (
     await expect(page.getByRole("button", { name: /Sort my tasks/i })).toBeEnabled();
   });
 });
+
+test("preserves text typed before workspace JavaScript arrives", async ({ page }) => {
+  let release!: () => void;
+  const ready = new Promise<void>(resolve => { release = resolve; });
+  await page.route("**/_next/static/chunks/**", async route => {
+    await ready;
+    await route.continue();
+  });
+  await page.goto("/workspace", { waitUntil: "commit" });
+  const field = page.locator("#niptaara-task-composer-input");
+  try {
+    await field.fill(HINGLISH_CAPTURE);
+  } finally {
+    release();
+  }
+  await expect(page.getByRole("button", { name: /Sort my tasks/i })).toBeEnabled();
+  await expect(field).toHaveValue(HINGLISH_CAPTURE);
+});

@@ -311,6 +311,7 @@ export async function POST(req: Request) {
         export_options: isVideo ? ["video", "audio", "srt"] : ["audio", "srt"],
         // Never clone third-party voices per PRD §07
         voice_cloning: false,
+        voice_id: "ishita",
         num_speakers: 1,
         editor_flow: false,
         job_name: submission.fileName.slice(0, 64),

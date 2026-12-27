@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useLayoutEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   AlertCircle,
@@ -103,16 +103,21 @@ export function TaskComposer({
   const [examplesOpen, setExamplesOpen] = useState(false);
   const [fileError, setFileError] = useState<string | null>(null);
 
-  // Rescue any text entered into the DOM textarea prior to React hydration
-  useEffect(() => {
-    const domVal = textareaRef.current?.value ?? "";
-    if (domVal && domVal !== composerDraft) {
-      setComposerDraft(domVal);
+  // An uncontrolled field keeps keystrokes made while the JS bundle downloads.
+  // Adopt that value on the first commit, then mirror external edits before paint.
+  const mounted = useRef(false);
+  useLayoutEffect(() => {
+    const field = textareaRef.current;
+    if (!field) return;
+    if (!mounted.current) {
+      mounted.current = true;
+      if (field.value && field.value !== composerDraft) {
+        setComposerDraft(field.value);
+        return;
+      }
     }
-    submitLockRef.current = false;
-    // Intentionally run once on mount to promote pre-hydration DOM input
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    if (!composingRef.current && field.value !== composerDraft) field.value = composerDraft;
+  }, [composerDraft, setComposerDraft]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFileError(null);
@@ -206,8 +211,8 @@ export function TaskComposer({
       <textarea
         ref={textareaRef}
         id="niptaara-task-composer-input"
-        value={composerDraft}
-        onChange={(e) => setComposerDraft(e.target.value)}
+        defaultValue={composerDraft}
+        onInput={(e) => setComposerDraft(e.currentTarget.value)}
         onCompositionStart={() => {
           composingRef.current = true;
         }}

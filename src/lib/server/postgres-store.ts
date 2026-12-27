@@ -23,22 +23,18 @@ function getPool(connectionString: string): Pool {
     void g[GLOBAL_POOL_KEY]!.pool.end().catch(() => {});
   }
 
-  const sslMode = process.env.PGSSLMODE?.trim().toLowerCase();
-  const isLocalHost =
-    connectionString.includes("localhost") ||
-    connectionString.includes("127.0.0.1") ||
-    connectionString.includes("@db:");
-  const useSsl =
-    sslMode === "require" ||
-    sslMode === "verify-full" ||
-    (!isLocalHost && sslMode !== "disable");
+  const endpoint = new URL(connectionString);
+  const local = ["localhost", "127.0.0.1", "[::1]", "db"].includes(endpoint.hostname);
+  const tls = !local || ["require", "verify-full"].includes(process.env.PGSSLMODE || "");
+  // pg parses SSL query options after the constructor settings.
+  if (tls) endpoint.searchParams.set("sslmode", "verify-full");
 
   const pool = new Pool({
-    connectionString,
-    max: Number(process.env.PGPOOL_MAX || 8),
+    connectionString: endpoint.toString(),
+    max: Number(process.env.PGPOOL_MAX || 3),
     idleTimeoutMillis: 30_000,
     connectionTimeoutMillis: 10_000,
-    ssl: useSsl ? { rejectUnauthorized: false } : undefined,
+    ssl: tls ? { rejectUnauthorized: true } : undefined,
   });
 
   g[GLOBAL_POOL_KEY] = { pool, dsnHash };
