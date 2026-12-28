@@ -269,7 +269,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </Link>
 
               {/* Space Switcher */}
-              <div className="relative flex items-center">
+              <div className="relative flex min-w-0 items-center">
                 <label htmlFor="v2-space-switcher" className="sr-only">
                   Active space
                 </label>
@@ -277,11 +277,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   id="v2-space-switcher"
                   value={activeSpace.id}
                   onChange={(e) => setActiveSpaceId(e.target.value)}
-                  className="min-h-[40px] appearance-none rounded-[12px] border border-[#CBD5E1]/80 bg-white/90 pl-3.5 pr-8 text-[13.5px] font-semibold text-[#0F172A] shadow-xs transition-all hover:border-[#2563EB]/40 hover:shadow-sm cursor-pointer"
+                  className="min-h-[40px] min-w-0 max-w-full truncate appearance-none rounded-[12px] border border-[#CBD5E1]/80 bg-white/90 pl-3.5 pr-8 text-[13.5px] font-semibold text-[#0F172A] shadow-xs transition-all hover:border-[#2563EB]/40 hover:shadow-sm cursor-pointer"
                 >
                   {spaces.map((sp) => (
                     <option key={sp.id} value={sp.id}>
-                      {sp.name} ({sp.kind})
+                      {sp.name.trim().toLowerCase() === sp.kind ? sp.name : sp.name + " (" + sp.kind + ")"}
                     </option>
                   ))}
                 </select>
@@ -299,7 +299,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </span>
             </div>
 
-            <div className="flex items-center gap-2.5">
+            <div className="flex shrink-0 items-center gap-2.5">
               {/* UI Language Picker */}
               <div className="relative flex items-center">
                 <Globe
@@ -334,7 +334,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 className="v2-btn-secondary min-h-[40px] px-3 text-[13.5px] no-underline"
               >
                 <User className="h-4 w-4 text-[#7C3AED]" />
-                <span className="hidden md:inline">
+                <span className="hidden max-w-[120px] truncate md:inline-block">
                   {authenticated && user ? user.displayName : "Sign in"}
                 </span>
               </Link>

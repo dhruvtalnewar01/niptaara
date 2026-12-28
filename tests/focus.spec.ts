@@ -1,8 +1,15 @@
 import {test,expect} from "@playwright/test";
 
 test("examples stay within the small screen and close on Escape",async({page})=>{
- await page.setViewportSize({width:360,height:740});
  await page.goto("/workspace");
+ for (const width of [320,390,519,520,768,360]) {
+   await page.setViewportSize({width,height:740});
+   const space=await page.getByLabel("Active space",{exact:true}).boundingBox();
+   const language=await page.getByLabel("Interface language",{exact:true}).boundingBox();
+   expect(space!.width).toBeGreaterThan(70);
+   expect(space!.x+space!.width).toBeLessThan(language!.x);
+   expect(language!.x+language!.width).toBeLessThanOrEqual(width);
+ }
  await page.getByRole("button",{name:/Try an example/i}).click();
  const menu=page.getByRole("menu");
  await expect(menu).toBeVisible();

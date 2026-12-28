@@ -270,6 +270,16 @@
   }
 }
 
+/* Leave room for the active workspace while retaining the native language menu. */
+@media (max-width: 519px) {
+  .niptaara-v2-shell #v2-ui-language {
+    width: 54px;
+    padding-inline: 0;
+    text-indent: 100%;
+    overflow: hidden;
+  }
+}
+
 /* Central Column + Optional 360px Inspector */
 .niptaara-v2-shell .v2-workspace-body {
   display: flex;
