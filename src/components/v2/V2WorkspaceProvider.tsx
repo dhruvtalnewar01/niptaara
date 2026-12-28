@@ -1036,6 +1036,9 @@ export function V2WorkspaceProvider({ children }: { children: React.ReactNode })
         return { ok: false, status: 404, code: "NOT_FOUND", message: "Task not found." };
       }
       const nowIso = new Date().toISOString();
+      if (input.expectedRevision !== undefined && input.expectedRevision !== existing.revision) {
+        return { ok: false, status: 409, code: "REVISION_CONFLICT", message: "This plan changed. Review the latest version.", currentTask: existing };
+      }
       const existingArts = await listLocalArtifacts(taskId);
       const mutated = mutateTaskInputs(
         existing,
@@ -1089,6 +1092,7 @@ export function V2WorkspaceProvider({ children }: { children: React.ReactNode })
         };
         updated.state = "review";
       } else if (updated.generalData) {
+        updated.nextActionLabel = updated.generalData.steps.find(s => !s.done)?.text || "Review the result";
         newArtifact = buildGeneralArtifact(updated, updated.generalData, nowIso);
         updated.state = "review";
       }

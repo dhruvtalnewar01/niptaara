@@ -17,6 +17,7 @@ import type { TaskRecord } from "@/types/task";
 import { useNiptaaraLanguage } from "@/components/layout/LanguageContext";
 import { t } from "@/lib/i18n/messages";
 import { useNiptaaraV2 } from "@/components/v2/V2WorkspaceProvider";
+import { OneThing } from "@/components/v2/OneThing";
 import { TaskComposer } from "@/components/v2/TaskComposer";
 import { VoiceAiStudio } from "@/components/v2/VoiceAiStudio";
 import {
@@ -119,6 +120,7 @@ export default function TodayWorkspacePage() {
   const { languageCode } = useNiptaaraLanguage();
   const {
     authenticated,
+    user,
     activeSpace,
     tasks,
     devicePersistence,
@@ -134,7 +136,9 @@ export default function TodayWorkspacePage() {
 
   const visibleTasks = useMemo(() => {
     return tasks.filter(
-      (task) => !task.archived && (activeSpace.kind === "personal" || task.spaceId === activeSpace.id)
+      (task) => !task.archived && task.state !== "cancelled" &&
+        (!task.snoozedUntilDate || task.snoozedUntilDate <= getLocalDateIsoInZone(task.timeZone || "Asia/Kolkata")) &&
+        (activeSpace.kind === "personal" || task.spaceId === activeSpace.id)
     );
   }, [tasks, activeSpace]);
 
@@ -157,7 +161,7 @@ export default function TodayWorkspacePage() {
         task.state === "action_pending"
       ) {
         needsYou.push(task);
-      } else if (task.state !== "cancelled") {
+      } else {
         upcoming.push(task);
       }
     }
@@ -204,6 +208,7 @@ export default function TodayWorkspacePage() {
       <div className="v2-main-col space-y-8">
         {/* Main Editorial Task Composer */}
         <TaskComposer />
+        <OneThing key={(user?.id ?? "guest")+":"+activeSpace.id}/>
 
         {/* S09 · Live Conversational Voice AI Studio */}
         <VoiceAiStudio defaultOpen={true} />
@@ -216,7 +221,7 @@ export default function TodayWorkspacePage() {
               <span>
                 {devicePersistence
                   ? "Keeping your private tasks in this browser."
-                  : "Guest tasks stay in memory only until you turn on device storage or sign in."}
+                  : "Guest tasks disappear on reload. Keep them only on a trusted device."}
               </span>
             </div>
             <button

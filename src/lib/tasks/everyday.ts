@@ -2,6 +2,25 @@ import type { GeneralSkillData } from "@/types/task";
 
 type Guide = [RegExp, string, string, string, string];
 const guides: Guide[] = [
+  [/\b(parcel|package|courier)\b/i,
+   "Getting there on time", "Check the collection point and closing time",
+   "Find the pickup reference and check what to bring", "Collect the item and keep the receipt"],
+  [/\b(lesson plan|teach|tutor|workshop)\b/i,
+   "Making the lesson useful", "Write one thing people should be able to do afterwards",
+   "Choose a short demonstration", "Prepare one question to check understanding"],
+  [/\b(inventory|stock count|supplier|warehouse)\b/i,
+   "Keeping records current", "Choose one shelf or product line to check",
+   "Compare the count with your records", "Note differences for review before placing an order"],
+  [/\b(prototype|debug|release notes|software|website|code review)\b/i,
+   "Finding a small change to make", "Write down what someone should be able to do",
+   "Try the shortest path and note where it breaks", "Test one change and record the result"],
+  [/\b(harvest|seedlings|irrigation|farm|crops?)\b/i,
+   "Organising field work", "Pick the first plot to inspect",
+   "List what needs attention and the supplies available", "Agree on a time and who will do each job"],
+  [/\b(portfolio|audition|photography|shoot a video)\b/i,
+   "Choosing what to show", "Choose one piece of work that fits the brief",
+   "Write a short note explaining your contribution", "Check the submission format and permissions"],
+
   [/\b(passport|licen[cs]e|renewal|renew|visa|aadhaar|pan card|certificate|permit|scholarship)\b|पासपोर्ट|பாஸ்போர்ட்/i,
    "Finding the right requirements", "Open the issuing organisation’s official checklist and note the deadline",
    "Compare the list with what you have. Write down just the missing items",

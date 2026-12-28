@@ -1,3 +1,4 @@
+import { generalSchema } from "@/lib/tasks/general-schema";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import {
@@ -40,7 +41,7 @@ const runSkillRequestSchema = z.object({
   quoteData: quoteInputSchema.optional(),
   studyData: z.record(z.string(), z.unknown()).optional(),
   rehearsalData: z.record(z.string(), z.unknown()).optional(),
-  generalData: z.record(z.string(), z.unknown()).optional(),
+  generalData: generalSchema.optional(),
   billLetterMarkdown: z.string().max(40_000).optional(),
   billEmailSubject: z.string().max(400).optional(),
   billEmailBody: z.string().max(25_000).optional(),

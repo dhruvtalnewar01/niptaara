@@ -30,6 +30,13 @@ interface ExamplePrompt {
 
 const EXAMPLE_PROMPTS: readonly ExamplePrompt[] = [
   {
+    id: "start",
+    label: "I only have five minutes",
+    subtitle: "An errand, a presentation, a call and a community event",
+    tagColor: "bg-[#1749C6]",
+    text: "Collect a parcel. Prepare a presentation on rainwater harvesting. Call Dad. Plan a school fair.",
+  },
+  {
     id: "daily",
     label: "Make time for everyday things",
     subtitle: "Family, groceries, a trip and a walk",
@@ -114,6 +121,7 @@ export function TaskComposer({
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const composingRef = useRef(false);
   const submitLockRef = useRef(false);
+  const picker = useRef<HTMLDivElement>(null);
   const [examplesOpen, setExamplesOpen] = useState(false);
   const [fileError, setFileError] = useState<string | null>(null);
 
@@ -167,6 +175,29 @@ export function TaskComposer({
     });
     e.target.value = "";
   };
+
+  React.useEffect(() => {
+    if (!examplesOpen) return;
+    const menu = picker.current?.querySelector<HTMLElement>('[role="menu"]');
+    if (menu && menu.getBoundingClientRect().bottom > window.innerHeight - 80) {
+      menu.scrollIntoView({block:"center", behavior:"instant"});
+    }
+    function outside(e: PointerEvent) {
+      if (!picker.current?.contains(e.target as Node)) setExamplesOpen(false);
+    }
+    function escape(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        setExamplesOpen(false);
+        picker.current?.querySelector("button")?.focus();
+      }
+    }
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [examplesOpen]);
 
   const handleSort = () => {
     if (submitLockRef.current || submitting) return;
@@ -316,7 +347,7 @@ export function TaskComposer({
           </button>
 
           {/* Try an Example Picker */}
-          <div className="relative">
+          <div ref={picker} className="sm:relative">
             <button
               type="button"
               onClick={() => setExamplesOpen((prev) => !prev)}
@@ -331,10 +362,10 @@ export function TaskComposer({
             {examplesOpen && (
               <div
                 role="menu"
-                className="v2-panel absolute left-0 top-[calc(100%+8px)] z-30 w-[340px] max-w-[90vw] max-h-[55vh] overflow-y-auto p-2 shadow-xl"
+                className="v2-panel absolute left-0 top-full z-30 w-full sm:top-[calc(100%+8px)] sm:w-[300px] max-h-[48vh] overflow-y-auto p-2 shadow-xl"
               >
                 <div className="px-2.5 py-1.5 text-[12px] font-medium text-[#475569]">
-                  Fills the box below. Nothing is sent until you click Sort.
+                  Fills the text box. Nothing is sent until you click Sort.
                 </div>
                 {EXAMPLE_PROMPTS.map((ex) => (
                   <button

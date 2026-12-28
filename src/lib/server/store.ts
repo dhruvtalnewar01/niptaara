@@ -2114,7 +2114,9 @@ export async function runServerTaskSkill(
     task = {
       ...task,
       state: targetState,
-      nextActionLabel: defaultNextActionForState(targetState, task.skill),
+      nextActionLabel: task.generalData
+        ? task.generalData.steps.find(s => !s.done)?.text || "Review the result"
+        : defaultNextActionForState(targetState, task.skill),
       updatedAtIso: nowIso,
     };
     store.tasks[task.id] = task;

@@ -1,3 +1,4 @@
+import { generalSchema } from "@/lib/tasks/general-schema";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { indicLangEnum } from "@/lib/sarvam/schemas";
@@ -54,7 +55,7 @@ const patchTaskSchema = z.object({
   studyData: z.record(z.string(), z.unknown()).nullable().optional(),
   rehearsalData: z.record(z.string(), z.unknown()).nullable().optional(),
   billData: z.record(z.string(), z.unknown()).nullable().optional(),
-  generalData: z.record(z.string(), z.unknown()).nullable().optional(),
+  generalData: generalSchema.nullable().optional(),
   transitionTo: z
     .enum([
       "captured",

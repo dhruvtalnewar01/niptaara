@@ -1,3 +1,4 @@
+import { generalSchema } from "@/lib/tasks/general-schema";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { indicLangEnum } from "@/lib/sarvam/schemas";
@@ -76,7 +77,7 @@ const guestTaskImportItemSchema = z.object({
   studyData: z.record(z.string(), z.unknown()).nullable().optional(),
   rehearsalData: z.record(z.string(), z.unknown()).nullable().optional(),
   billData: z.record(z.string(), z.unknown()).nullable().optional(),
-  generalData: z.record(z.string(), z.unknown()).nullable().optional(),
+  generalData: generalSchema.nullable().optional(),
   createdAtIso: z.string().max(64).optional(),
   updatedAtIso: z.string().max(64).optional(),
 });

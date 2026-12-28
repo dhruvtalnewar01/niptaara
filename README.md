@@ -6,11 +6,17 @@
   <p><a href="https://niptaara.vercel.app/workspace"><strong>Open Today</strong></a> · <a href="https://niptaara.vercel.app/assistant">Try the assistant</a> · <a href="https://niptaara.vercel.app/follow-ups">View follow-ups</a> · <a href="#run-locally">Run locally</a></p>
 </div>
 
-**Day 4 · Everyday tasks**  ·  [Try a mixed day](docs/day4-verification.md)  ·  [Day 3 walkthrough](docs/day3-verification.md#6-60-second-reviewer-walkthrough)  ·  [Day 3 evidence](docs/day3-verification.md)  ·  [See the 11 integrations](#eleven-sarvam-capabilities-in-the-code)
+**Day 5 · One thing now**  ·  [Try it in two minutes](docs/day5-verification.md)  ·  [Try a mixed day](docs/day4-verification.md)  ·  [Day 3 walkthrough](docs/day3-verification.md#6-60-second-reviewer-walkthrough)  ·  [Day 3 evidence](docs/day3-verification.md)  ·  [See the 11 integrations](#eleven-sarvam-capabilities-in-the-code)
 
-[42 browser tests](docs/day4-verification.md#local-release-check) · [20 mixed-task journeys](docs/day4-verification.md#local-release-check) · [15 everyday guides](src/lib/tasks/everyday.ts)
+[45 browser tests](docs/day5-verification.md#checks) · [20 mixed-task journeys](docs/day4-verification.md#local-release-check) · [21 everyday guides](src/lib/tasks/everyday.ts)
 
 ## The hard part is often the first sentence
+
+> “I need to collect a parcel. I’ve got two minutes before my next call.”
+
+Try **Collect a parcel** in [Today](https://niptaara.vercel.app/workspace). Sort, save and return to Today. In **One thing now**, choose **2 min**. Check the collection point and closing time. Tap **I did this step**. The next time you look, you’ll see what to bring. The parcel stays open until you decide it’s done.
+
+Have a longer list? Pick **Try an example → I only have five minutes** for a mix of home, study and community work. Choose 2, 5 or 15 minutes. Deadlines and pins come first. **Try another** lets you switch before you start. The timer stays on Today. Saved steps survive a reload with device storage or an account.
 
 > “Call Mum tomorrow. Buy milk, rice and eggs. Pack for my trip. Go for a walk tonight.”
 
@@ -44,6 +50,8 @@ Choose **Sort my tasks**, check Mira’s name and open the quotation. Three post
 | “The charge on this statement looks wrong.” | Bill review | A comparison of the amounts, questions to resolve and a reply you can review |
 | “I freeze when they ask about my experience.” | Rehearsal | Practice turns and feedback for your next attempt |
 | “Can my brother take care of the appointment?” | Spaces | An invitation for a specific task that the other person can accept |
+
+The same checklist can start on a shop floor, in a classroom or out in a field. Try “Check inventory”, “Plan a workshop”, “Inspect the irrigation on my farm”, “Prepare a portfolio” or “Review the website”. When no guide fits, describe the outcome and edit the steps yourself.
 
 ## From a voice note to a next step
 
