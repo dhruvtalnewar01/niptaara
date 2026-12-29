@@ -226,7 +226,7 @@ export default function TasksIndexPage() {
             {/* Filters Bar */}
             <div className="v2-panel p-3.5 flex flex-wrap items-center gap-2.5">
               <div className="relative flex-1 min-w-[200px]">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#526071]" />
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#526071]" />
                 <label htmlFor="tasks-search" className="sr-only">
                   Search tasks
                 </label>
@@ -236,7 +236,8 @@ export default function TasksIndexPage() {
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search task titles..."
-                  className="v2-input w-full pl-9"
+                  style={{ paddingLeft: "42px" }}
+                  className="v2-input w-full"
                 />
               </div>
 

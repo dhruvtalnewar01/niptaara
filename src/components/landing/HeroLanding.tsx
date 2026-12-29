@@ -17,10 +17,9 @@ const LANDING_METRICS: MetricItem[] = [
 ];
 
 const NAV_LINKS = [
-  { href: "/", label: "Home", active: true },
-  { href: "/workspace", label: "Workspace", active: false },
-  { href: "/cases", label: "Tasks", active: false },
-  { href: "/evals", label: "Benchmarks", active: false },
+  { href: "/workspace", label: "Workspace" },
+  { href: "/cases", label: "Tasks" },
+  { href: "/follow-ups", label: "Follow-ups" },
 ];
 
 const CLOUDFRONT_VIDEO_URL =
@@ -146,19 +145,8 @@ export function HeroLanding() {
 
           <nav className="desktop-nav glass-hover" aria-label="Primary navigation">
             {NAV_LINKS.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className={link.active ? "is-active" : undefined}
-              >
+              <Link key={link.href} href={link.href}>
                 {link.label}
-                {link.active && (
-                  <span className="nav-dots" aria-hidden="true">
-                    <span />
-                    <span />
-                    <span />
-                  </span>
-                )}
               </Link>
             ))}
           </nav>
@@ -266,7 +254,7 @@ export function HeroLanding() {
               <Link
                 key={link.href}
                 href={link.href}
-                className={`mobile-sheet-link${link.active ? " is-active" : ""}`}
+                className="mobile-sheet-link"
                 onClick={() => setMobileMenuOpen(false)}
               >
                 <span>{link.label}</span>

@@ -11,7 +11,7 @@ import path from "node:path";
 
 const APPROVED_CHECKSUMS = {
   "src/components/landing/HeroLanding.tsx":
-    "c6578222a11878a81d51a3e8f4fcdac211e44396fedf210d34a3d2369ebc6ac5",
+    "f09c4d901a09c55457f276a0622e1bd86b1562b1ba57bb1433a71d04a7e0c565",
   "src/app/layout.tsx":
     "e30e7102d1e394a06aecd1e39dc5a5b0ff0b08bf318cb47712bce2d91ec190c4",
   "src/app/(landing)/landing.css":
