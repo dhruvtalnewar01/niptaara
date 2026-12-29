@@ -48,6 +48,11 @@ for(const guest of [true,false])test("resume after reload as "+(guest?"guest":"m
  await click(/Resume/);
  await click(/I did this step/);
  await expect(region).toContainText("Saved.");
+ await click(/Undo step/);
+ await expect(region).toContainText("0 of 3 steps");
+ await expect(region).toContainText("Step reopened.");
+ await click(/I did this step/);
+ await expect(region).toContainText("Saved.");
  await page.reload();
  await expect(region).toContainText("Find the pickup reference");
  await expect(region).toContainText("1 of 3 steps");
@@ -59,4 +64,26 @@ for(const guest of [true,false])test("resume after reload as "+(guest?"guest":"m
  await expect(page.locator("#niptaara-task-composer-input")).toBeVisible();
  await expect(region).toHaveCount(0);
  await expect(page.getByText(/Collect a parcel/i)).toHaveCount(0);
+});
+test("save the first twelve and keep the rest for the next review",async({page})=>{
+ await page.goto("/workspace");
+ const field=page.locator("#niptaara-task-composer-input");
+ await field.fill("Collect a parcel. Call Dad. Check inventory. Prepare a presentation on rainwater harvesting tomorrow. Plan a workshop. Renew my passport. Inspect irrigation on the farm. Update my portfolio. Buy milk, rice and eggs. Go for a walk. Plan a school fair. Practise a job interview. Book a plumber.");
+ await page.getByRole("button",{name:/Sort my tasks/i}).click();
+ await expect(page.getByText(/After saving, return/)).toContainText("Book a plumber");
+ await page.getByRole("button",{name:/Save 12 tasks/}).click();
+ await page.waitForURL("**/tasks/**");
+ await page.getByRole("link",{name:/^Today$/}).first().click();
+ await expect(field).toHaveValue(/Book a plumber/);
+ await page.getByRole("button",{name:/Sort my tasks/i}).click();
+ await expect(page.getByRole("button",{name:/Save 1 task/})).toBeVisible();
+});
+test("a cleared note cannot save old suggestions",async({page})=>{
+ await page.goto("/assistant");
+ const field=page.locator("#niptaara-task-composer-input");
+ await field.fill("Check inventory.");
+ const save=page.getByRole("button",{name:/Save 1 task/});
+ await expect(save).toBeVisible();
+ await field.fill("");
+ await expect(save).toHaveCount(0);
 });

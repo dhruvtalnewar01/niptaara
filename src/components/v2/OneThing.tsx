@@ -15,6 +15,7 @@ export function OneThing() {
   const [now,setNow] = useState(Date.now);
   const [saving,setSaving] = useState(false);
   const [notice,setNotice] = useState("");
+  const [undo,setUndo] = useState<{taskId:string; revision:number; stepId:string} | null>(null);
   const lock = useRef(false);
   const day = getLocalDateIsoInZone(user?.timeZone || "Asia/Kolkata");
   const personal = tasks.filter(t => t.spaceId === activeSpace.id && t.spaceKind === "personal" &&
@@ -37,21 +38,25 @@ export function OneThing() {
   const step=unfinished(task);
   const count=plan?.steps.filter(x=>x.done).length ?? 0;
   const canCheck=!!step && !!plan && ["general","checklist"].includes(task.skill) && !task.assignmentId;
+  const previous = undo?.taskId === task.id && undo.revision === task.revision
+    ? plan?.steps.find(s => s.id === undo.stepId && s.done) : undefined;
   function reset(id:string) {
-    setChoice(id);setClock(null);setNotice("");
+    setChoice(id);setClock(null);setNotice("");setUndo(null);
   }
-  async function check() {
-    if(!step || !plan || lock.current || !canCheck)return;
+  async function check(reverse=false) {
+    const target = reverse ? previous : step;
+    if(!target || !plan || lock.current || (!reverse && !canCheck))return;
     lock.current=true;setSaving(true);setNotice("");setChoice(task.id);
     try {
       const result=await runTaskSkill(task.id,{expectedRevision:task.revision,
-        generalData:{...plan,steps:plan.steps.map(s=>s.id===step.id?{...s,done:true}:s)}});
+        generalData:{...plan,steps:plan.steps.map(s=>s.id===target.id?{...s,done:!reverse}:s)}});
       if(!result.ok){
         if(result.status===409)await refreshAll();
         setNotice(result.status===409?"The plan changed. Review the latest step.":"Couldn’t save this step. Try again.");
       } else {
         setClock(null);
-        setNotice(count+1===plan.steps.length?"All steps checked. Open the task to confirm the result.":"Saved. Your next step is ready.");
+        setUndo(reverse ? null : {taskId:task.id,revision:result.task.revision,stepId:target.id});
+        setNotice(reverse ? "Step reopened." : count+1===plan.steps.length?"All steps checked. Open the task to confirm the result.":"Saved. Your next step is ready.");
       }
     } catch {setNotice("Couldn’t confirm the save. Check your connection and reopen the task.")}
     finally {lock.current=false;setSaving(false);}
@@ -81,7 +86,8 @@ export function OneThing() {
       }}>{running?<Pause size={16}/>:<Play size={16}/>}
         {running?"Pause":seconds===0?"Restart":timer?"Resume":"Start"} <span className="tabular-nums">{String(Math.floor(seconds/60)).padStart(2,"0")}:{String(seconds%60).padStart(2,"0")}</span>
       </button>
-      {canCheck && <button type="button" disabled={saving} className="v2-btn-secondary" onClick={check}><Check size={16}/>{saving?"Saving...":"I did this step"}</button>}
+      {canCheck && <button type="button" disabled={saving} className="v2-btn-secondary" onClick={()=>check()}><Check size={16}/>{saving?"Saving...":"I did this step"}</button>}
+      {previous && <button type="button" disabled={saving} className="v2-btn-secondary" onClick={()=>check(true)}>Undo step</button>}
       <Link className="v2-btn-secondary" href={"/tasks/"+task.id}>Open task <ArrowRight size={15}/></Link>
       {list.length>1 && <button type="button" disabled={saving || running} className="v2-btn-secondary" onClick={()=>reset(list[(index+1)%list.length].task.id)}>Try another</button>}
     </div>

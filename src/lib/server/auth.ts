@@ -308,30 +308,22 @@ export function buildApiErrorResponse(
       },
       {
         status: err.status,
-        ...(err.retryAfterSeconds
-          ? { headers: { "Retry-After": String(err.retryAfterSeconds) } }
-          : {}),
+        headers: {
+          "Cache-Control": "private, no-store",
+          ...(err.retryAfterSeconds ? { "Retry-After": String(err.retryAfterSeconds) } : {}),
+        },
       }
     );
   }
-
-  const safeMsg =
-    err instanceof Error && err.message
-      ? err.message
-          .replace(/sk_[A-Za-z0-9_-]{8,}/g, "[REDACTED]")
-          .replace(/postgres(?:ql)?:\/\/[^\s"'`]+/gi, "[REDACTED_DSN]")
-          .replace(/wss?:\/\/[^\s"'`]+/gi, "[REDACTED_WS_URL]")
-          .replace(/Bearer\s+[A-Za-z0-9._-]+/gi, "Bearer [REDACTED]")
-      : "Unexpected server error.";
 
   return NextResponse.json(
     {
       requestId,
       error: {
         code: "INTERNAL_ERROR",
-        message: safeMsg,
+        message: "We couldn’t complete this request. Please try again.",
       },
     },
-    { status: 500 }
+    { status: 500, headers: { "Cache-Control": "private, no-store" } }
   );
 }

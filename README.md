@@ -2,33 +2,53 @@
   <img src="public/assets/logo.webp" alt="Niptaara" width="84" height="84" />
   <h1>Niptaara 2.0</h1>
   <p><strong>Less “later.” More “done.”</strong></p>
-  <p>Say what you’ve been putting off. Pick one thing. Leave with a first draft, a plan or a conversation you’ve already practised.</p>
-  <p><a href="https://niptaara.vercel.app/workspace"><strong>Open Today</strong></a> · <a href="https://niptaara.vercel.app/assistant">Try the assistant</a> · <a href="https://niptaara.vercel.app/follow-ups">View follow-ups</a> · <a href="#run-locally">Run locally</a></p>
+  <p>Turn a messy voice note into one thing you can finish before your next stop.</p>
+  <p><a href="https://niptaara.vercel.app/workspace"><strong>Open the workspace</strong></a> · <a href="#try-it-in-two-minutes">Walkthrough</a> · <a href="#architecture">Architecture</a> · <a href="#sarvam-integrations">Sarvam integrations</a> · <a href="#run-locally">Run locally</a></p>
 </div>
 
-**Day 5 · One thing now**  ·  [Try it in two minutes](docs/day5-verification.md)  ·  [Try a mixed day](docs/day4-verification.md)  ·  [Day 3 walkthrough](docs/day3-verification.md#6-60-second-reviewer-walkthrough)  ·  [Day 3 evidence](docs/day3-verification.md)  ·  [See the 11 integrations](#eleven-sarvam-capabilities-in-the-code)
+[![Niptaara on mobile showing twelve tasks from a note, a two-minute parcel checklist and the voice assistant](docs/mobile-overview.jpg)](https://niptaara.vercel.app/workspace)
 
-[45 browser tests](docs/day5-verification.md#checks) · [20 mixed-task journeys](docs/day4-verification.md#local-release-check) · [21 everyday guides](src/lib/tasks/everyday.ts)
+## What can I do in the next two minutes?
 
-## The hard part is often the first sentence
+The parcel shop closes before you leave work. You have two minutes between meetings. Check whether it opens on Saturday. Find the pickup code. Now you can decide when to go and what to bring.
 
-> “I need to collect a parcel. I’ve got two minutes before my next call.”
+That gap between remembering a task and starting it is the problem Niptaara tackles. Talk or type in the language you use at home. Review the tasks, pick a time budget and take one concrete step. Come back to the next unfinished step with your work still in context.
 
-Try **Collect a parcel** in [Today](https://niptaara.vercel.app/workspace). Sort, save and return to Today. In **One thing now**, choose **2 min**. Check the collection point and closing time. Tap **I did this step**. The next time you look, you’ll see what to bring. The parcel stays open until you decide it’s done.
+**Stop Procrastinating** · Sarvam Year-End Hackathon · Ten Indian languages and English · Guest access for the core walkthrough
 
-Have a longer list? Pick **Try an example → I only have five minutes** for a mix of home, study and community work. Choose 2, 5 or 15 minutes. Deadlines and pins come first. **Try another** lets you switch before you start. The timer stays on Today. Saved steps survive a reload with device storage or an account.
+## Try it in two minutes
 
-> “Call Mum tomorrow. Buy milk, rice and eggs. Pack for my trip. Go for a walk tonight.”
+1. Open [Today](https://niptaara.vercel.app/workspace) in a fresh browser window. Enter **Collect a parcel.** Select **Sort my tasks**, save the task and return to **Today**.
+2. Under **One thing now**, choose **2 min**. Check the collection point and closing time. Select **I did this step**. The next prompt asks for the pickup reference. The task stays open.
+3. Try **Undo step**. You can correct a misplaced tap without rebuilding the list. Choose **Try another** to switch tasks when you have more than one available.
 
-Choose **Try an example** in Today and pick **Make time for everyday things**. You can review four tasks, each with its own date. Tick off milk while you shop, or choose **Help me start** on the trip to check your departure details. Only the walk belongs to tonight.
+**Before reloading**, enable device storage in Settings on a trusted device or use an account. Guest tasks in memory disappear on a full reload.
 
-For a routine, try “Remind me to call Mum every Sunday at 5 pm.” Open **Follow-ups**, select the call, check the suggested time and save. Import the calendar file to use it in your own calendar. Nothing is sent to Mum.
+### Give it a harder note
 
-**Coming back later?** Private guest tasks disappear on a full reload. Enable device storage under Settings on a trusted device before leaving, or use an account.
+> Kal presentation deni hai. Dad ko call karna hai. Aur parcel bhi lena hai.
 
-Type in **Today**, record a note or choose **Talk it out** for a conversation. Start with the details you have. Add a file when there's evidence to check. The workspace offers ten Indian languages and English. Check names, numbers and dates before accepting a draft, especially after dictation.
+Check that only the presentation gets tomorrow’s date. Edit the wording or drop a task before saving. For a longer test, paste this whole paragraph.
 
-### Try it with a real number
+> Collect a parcel. Call Dad. Check inventory. Prepare a presentation on rainwater harvesting tomorrow. Plan a workshop. Renew my passport. Inspect irrigation on the farm. Update my portfolio. Buy milk, rice and eggs. Go for a walk. Plan a school fair. Practise a job interview. Book a plumber.
+
+Review the first twelve. After saving, return to Today. **Book a plumber** should still be in the input, ready for a separate review. Clear the input and the old suggestions disappear too.
+
+## What you can leave with
+
+| What’s on your mind | What to try | What’s different when you stop |
+| :--- | :--- | :--- |
+| “My slides are blank.” | Start a five-minute study session | A five-slide outline with your own example and notes to export |
+| “I need to tell a client we’re late.” | Practise three replies | An opening line, feedback and a specific next step |
+| “We need someone to organise the school fair.” | Preview a handoff in Spaces | The recipient can respond to the selected task while your other work stays private |
+| “Check inventory before the next order.” | Start with one shelf | A checklist you can resume, just as you can for a farm inspection or shopping trip |
+| “Call Mum every Sunday at 5 pm.” | Check the time in Follow-ups | A recurring calendar file to import and a draft you can review |
+| “This charge looks wrong.” | Compare a [sample bill](public/samples/sample-telecom-bill.pdf) with your note | Source figures, conflicts to resolve and a draft held for review |
+
+For an unfamiliar task, write the outcome and edit the steps yourself. [Everyday guides](src/lib/tasks/everyday.ts) cover common starting points. [Library](https://niptaara.vercel.app/library) holds saved work and [Activity](https://niptaara.vercel.app/activity) shows what changed.
+
+<details>
+<summary><strong>Check a correction that matters · ₹3,500 to ₹4,750</strong></summary>
 
 > Quote Mira for 3 posters at ₹1,250 each, with ₹250 off the whole order.
 
@@ -40,119 +60,60 @@ Choose **Sort my tasks**, check Mira’s name and open the quotation. Three post
 
 **Try a correction.** Accept the draft, then change the quantity. The price updates and the previous approval clears. If the discount is 10% instead of a flat ₹250, the new total for four posters is ₹4,500.
 
-## Six ways to get moving
+</details>
 
-| What you say | Where to start | What you leave with |
-| :--- | :--- | :--- |
-| “Kal presentation deni hai. I also need to apply for an internship.” | Today | Separate tasks with dates you can correct before saving |
-| “My slides on rainwater harvesting are still blank.” | Guided work | An outline, a five-minute focus session and notes you can export |
-| “Mira needs a price for three posters.” | Quotation | Editable line items, a printable quote and an email draft |
-| “The charge on this statement looks wrong.” | Bill review | A comparison of the amounts, questions to resolve and a reply you can review |
-| “I freeze when they ask about my experience.” | Rehearsal | Practice turns and feedback for your next attempt |
-| “Can my brother take care of the appointment?” | Spaces | An invitation for a specific task that the other person can accept |
-
-The same checklist can start on a shop floor, in a classroom or out in a field. Try “Check inventory”, “Plan a workshop”, “Inspect the irrigation on my farm”, “Prepare a portfolio” or “Review the website”. When no guide fits, describe the outcome and edit the steps yourself.
-
-## From a voice note to a next step
+## Architecture
 
 ```mermaid
 flowchart TD
-  A["Speak, type or attach a file"] --> B["Review the proposed tasks"]
-  B --> C{"Names and dates right?"}
-  C -->|Edit| B
-  C -->|Save| D["Choose one task"]
-  D --> E["Start a focus session"]
-  D --> F["Prepare a quote or reply"]
-  D --> G["Practise a conversation"]
-  E --> H["Review the result"]
-  F --> H
-  G --> H
-  H --> I["Keep or export your work"]
-  H --> J["Offer a task in Spaces"]
-  H --> K["Plan a follow-up"]
+  A["Phone or browser · text, speech, file"] --> B["Next.js workspace"]
+  B --> C["Local split and editable review"]
+  C --> D["Selected tasks and next steps"]
+  D --> E["Focus, study, practice or draft"]
+  E --> F["User reviews, saves or exports"]
+  B --> G["Server routes · sessions and input checks"]
+  G --> H["Sarvam · speech, language, documents and agents"]
+  H --> B
+  D --> I["Guest memory or optional device storage"]
+  D --> J["Account routes · access and revision checks"]
+  J --> K["PostgreSQL in durable mode"]
 ```
 
-**Coming back tomorrow?** Find saved work in [Library](https://niptaara.vercel.app/library), check what changed in [Activity](https://niptaara.vercel.app/activity) or open [Follow-ups](https://niptaara.vercel.app/follow-ups) to prepare a check-in. A calendar file needs to be imported. An email draft still needs to be sent.
+- **Capture.** The [splitter](src/lib/tasks/splitter.ts) can parse text locally. Optional refinement and speech features send relevant input for processing. Review names, dates and amounts before saving.
+- **Work.** The [workspace](src/components/v2/V2WorkspaceProvider.tsx) connects [task tools](src/components/v2/skills) to the selected task. [Quote calculations](src/lib/tasks/quote-engine.ts) use integer paise. Changing an approved amount requires fresh approval.
+- **Access.** The [server store](src/lib/server/store.ts) handles account data and shared work. Follow-up drafts remain under your control. You send the message or import the calendar entry yourself.
 
-## How the workspace fits together
-
-```mermaid
-flowchart TD
-  A["Today"] --> B["Type or record a note"]
-  A --> C["Talk it out"]
-  B --> D["Review tasks and dates"]
-  C --> D
-  D --> E["Task workbench"]
-  E --> F["Line items and totals"]
-  E --> G["Notes and rehearsal"]
-  E --> H["Document evidence"]
-  F --> I["Reviewed work"]
-  G --> I
-  H --> I
-  I --> J["Library and activity"]
-  I --> K["Follow-ups"]
-  K --> L["Draft for review"]
-```
-
-| Part of the app | Responsibility |
-| :--- | :--- |
-| [Voice Studio](src/components/v2/VoiceAiStudio.tsx) | Assistant mode can connect to a committed voice agent through the server. Other modes use individual [conversation turns](src/app/api/v2/voice-agent/turn/route.ts). |
-| [Task interpretation](src/lib/tasks/splitter.ts) | Split locally first. Choose **Refine split** to request a second pass. A local result remains available if the model cannot return usable tasks. |
-| [Quote engine](src/lib/tasks/quote-engine.ts) | Calculate in paise, distinguish per-item and order discounts, and keep an unspecified tax rate visible. |
-| [Server store](src/lib/server/store.ts) | Keep task history, permissions and reminders together. See the persistence limits below. |
+<details>
+<summary><strong>What happens if a task closes while a draft is being written?</strong></summary>
 
 ```mermaid
 sequenceDiagram
-    participant U as User
-    participant F as Follow-ups
-    participant S as Next.js server
-    participant M as Managed Agent
-    U->>F: Request a draft
-    F->>S: Submit selected reminder
-    S->>S: Check access and revision for saved reminders
-    alt Closed or cancelled
-        S-->>F: Skip
-    else Eligible and agent enabled
-        S->>M: Request a follow-up
-        M-->>S: Draft or review signal
-        S-->>F: Return result for review
-    else Agent disabled
-        S-->>F: Use configured model fallback if available
-    end
-    F-->>U: Review before sending
+  participant U as User
+  participant S as Follow-up route
+  participant M as Managed agent
+  U->>S: Request a saved reminder draft
+  S->>S: Check access, state and revision
+  alt Eligible and enabled
+    S->>M: Request wording
+    M-->>S: Draft or review signal
+    S->>S: Recheck access and task state
+    S-->>U: Return eligible draft or withhold stale work
+  else Closed or cancelled
+    S-->>U: Skip
+  end
 ```
 
-Start with the [workspace provider](src/components/v2/V2WorkspaceProvider.tsx), [task workbenches](src/components/v2/skills) and [Next.js routes](src/app/api/v2). The first text split can run locally. Optional refinement, transcription and other provider-backed features send relevant input to the server for processing.
+</details>
 
-### Eleven Sarvam capabilities in the code
+## Sarvam integrations
 
-We exercised all eleven integrations with sample data across local and hosted runs. In the voice test, a generated caller said four posters were late. The hosted assistant asked who the client was. Content Studio exported a short Hindi dub and subtitles from a separate English clip. Listen back before sharing translated material, especially names and amounts.
-
-[See what was tested](docs/day3-verification.md) · [Try a practice call](https://niptaara.vercel.app/workspace)
-
-**How a bill gets checked**
-
-```mermaid
-flowchart TD
-  A["Upload a statement"] --> B["Check the extracted amounts against your note"]
-  B -->|Conflict| C["Correct the figures"]
-  C --> B
-  B -->|Match| D["Retrieve rules and check for missing facts"]
-  D -->|Needs detail| E["Clarify the claim"]
-  E --> B
-  D -->|Ready| F["Prepare a draft and audit its claims"]
-  F -->|Unsupported| E
-  F -->|Passed| G["Review and copy the same text"]
-  G -->|Change a fact| B
-```
-
-[Bill review](src/components/v2/skills/BillWorkbench.tsx) keeps the preview available while you work. Copy requires a current packet, an eligible verdict and a passed audit. A missing key or request for clarification can leave the draft on hold.
+[Voice Studio](src/components/v2/VoiceAiStudio.tsx) supports hosted calls in Assistant mode and [turn-based practice](src/app/api/v2/voice-agent/turn/route.ts). In a recorded test, a generated caller explained a late delivery and the hosted agent asked which client it was for. That exchange tests the service with a virtual microphone. Room noise and echo still depend on the device.
 
 | Sarvam product | Where it helps | What to check |
 | :--- | :--- | :--- |
-| [Sarvam 105B](src/app/api/v2/captures/interpret/route.ts) | Optional task refinement and grounded bill drafting | Inspect `usedProvider` and `providerDiagnostics.reasonCode`. Calls base `sarvam-105b` with `reasoning_effort=null` and falls back cleanly if unavailable. |
-| [Token Factory](src/app/api/v2/bills/verify/route.ts) | Retrieve relevant statutory rules and audit bill drafts | Connected directly to `Verify facts & update draft` via `/api/v2/bills/verify` alongside standalone `/api/sarvam/retrieve` and `/api/sarvam/audit` routes. |
-| [Prism](src/app/api/v2/bills/verify/route.ts) | Assess whether a grievance has enough evidence | Runs inside `/api/v2/bills/verify` and `/api/sarvam/prism-gate`; deterministic contradiction rules retain final hard-block authority. |
+| [Sarvam 105B](src/app/api/v2/captures/interpret/route.ts) | Optional task refinement and grounded bill drafting | Inspect `usedProvider` and `providerDiagnostics.reasonCode`. A local split remains available if refinement fails. |
+| [Token Factory](src/app/api/v2/bills/verify/route.ts) | Retrieve relevant statutory rules and audit bill drafts | Use **Verify facts & update draft**. Check the retrieved rule and the audit verdict. |
+| [Prism](src/app/api/v2/bills/verify/route.ts) | Assess whether a grievance has enough evidence | Conflicting figures still block approval, even if the model would proceed. |
 | [Saaras](src/app/api/sarvam/stt/route.ts) | Transcribe short voice notes | Review the transcript before splitting. |
 | [Bulbul](src/app/api/sarvam/tts/route.ts) | Read a briefing aloud | Check the spoken amount and language. |
 | [Dictate](src/app/api/sarvam/dictate/route.ts) | Clean up longer recordings | Check job completion and the editable text. |
@@ -162,14 +123,7 @@ flowchart TD
 | [Content Studio](src/app/api/v2/dubbing/route.ts) | Prepare captions and optionally dub a rehearsal clip | Paid dubbing needs consent and plan access. A caption draft alone does not confirm a dub. |
 | [Cowork / Managed Agents](src/app/api/v2/cowork/draft/route.ts) | Prepare a reminder draft on demand | The application calls a deployed Managed Agent. Verify `providerUsed` and handle `SKIP` and `NEEDS_REVIEW` before showing text. |
 
-The follow-up agent prepares text for you to review. It does not send messages or run an unattended schedule.
-
-### Before you use real data
-
-- A study space survived a sign-out and fresh sign-in on the live site. Production builds check the session secret and migrate PostgreSQL before launch. Preview environments may use temporary storage. Use sample data when trying Spaces.
-- Try the sample quote first. Check names, deadlines, amounts and recipients before sharing anything. Use recordings you have permission to process.
-- The [server store](src/lib/server/store.ts) supports managed PostgreSQL via `DATABASE_URL` and `NIPTAARA_DURABLE_STORE_ENABLED=true` (with idempotent migrations in `db/migrations/` and backup/restore scripts in `scripts/`). For Vercel production builds set both variables and a private `NIPTAARA_SESSION_SECRET` of at least 32 characters. Use `DATABASE_URL_UNPOOLED` for migrations on the same database if available. Local builds skip automatic migrations.
-- Keep provider keys on the server. Check the [capability ledger](src/lib/sarvam/ledger.ts) alongside actual request results when diagnosing integrations.
+A configured key alone cannot confirm a successful call. Compare the [capability ledger](src/lib/sarvam/ledger.ts) with the returned result. Use sample documents and recordings you have permission to process.
 
 ## Run locally
 
@@ -191,6 +145,10 @@ Copy [`.env.example`](.env.example) to `.env.local`. Use a private `NIPTAARA_SES
 
 Keep keys out of Git and client bundles. Configure hosted environments separately. See the [Voice Agents SDK](https://docs.sarvam.ai/voice-agents/deploy/sdks/web) and [Managed Agents setup](https://docs.sarvam.ai/managed-agents/quickstart).
 
+### Production storage
+
+Set `DATABASE_URL`, `NIPTAARA_DURABLE_STORE_ENABLED=true` and a unique server-only `NIPTAARA_SESSION_SECRET` of at least 32 characters. If using `DATABASE_URL_UNPOOLED`, point it at the same database. Review the [migration](scripts/migrate-postgres.mjs) and [backup and restore utility](scripts/backup-restore-postgres.mjs) before deploying. Verify persistence by signing out and back in. A local file store is unsuitable for a multi-instance deployment.
+
 ### Verify a change
 
 Stop the development server before building in the same directory. Use a clean test shell without a production database connection. The storage suite runs migrations and a restore against an isolated test database.
@@ -208,8 +166,14 @@ Run the provider checks separately with credentials in `.env.local`. These calls
 npm run verify:live
 ```
 
-For recorded test results, PostgreSQL setup and a short walkthrough, see [`docs/day3-verification.md`](docs/day3-verification.md).
+## How to check the results
 
-The [accuracy tests](tests/domain-accuracy.test.ts) cover corrections, fractional hours, discount scope, regional dates, timer state and damaged storage. The [browser journeys](tests/v2-journeys.spec.ts) cover the six examples above with controlled inputs. The 30 routing fixtures exercise decisions on prepared fields. Measuring recognition accuracy requires a separate run with original files and independently checked answers.
+| Check | Scope |
+| :--- | :--- |
+| [Focus and recovery](tests/focus.spec.ts) | Narrow screens, undo, saved progress, long notes and stale suggestions |
+| [Browser journeys](tests/v2-journeys.spec.ts) | Workflows, invitations, permissions and three independent sessions |
+| [Cold starts](tests/cold-start.spec.ts) | Early typing during page startup on mobile and desktop layouts |
+| [Storage](tests/postgres-durability.test.ts) | Persistence, concurrent writes, outages and recovery in isolation |
+| [Language and totals](tests/multilingual-accuracy.test.ts) | Script-specific examples and discount recalculation |
 
-Built for the **Stop Procrastinating** track at the [Sarvam Year-End Hackathon](https://www.sarvam.ai/year-end-hackathon).
+The release candidate passed 47 browser tests and 30 prepared routing cases. The routing cases test decisions on known fields. They do not measure how well a camera or microphone captures new input. Run live checks separately to distinguish provider availability from local fallback behavior.

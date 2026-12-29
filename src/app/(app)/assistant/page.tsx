@@ -85,6 +85,19 @@ export default function AssistantSplitPage() {
     [user?.timeZone, existingTitles]
   );
 
+  const latestDraft = useRef(composerDraft);
+  useEffect(() => {
+    latestDraft.current = composerDraft;
+    liveAbortRef.current?.abort();
+    liveSeqRef.current += 1;
+    setLoadingModel(false);
+    if (!composerDraft.trim()) {
+      setResult(null);
+      setProposals([]);
+      setUndoStack([]);
+    }
+  }, [composerDraft]);
+
   // Auto-run deterministic split (zero paid API cost) when landing with draft text or returning with new text
   useEffect(() => {
     const trimmed = composerDraft.trim();
@@ -108,6 +121,10 @@ export default function AssistantSplitPage() {
     const controller = new AbortController();
     liveAbortRef.current = controller;
 
+    if (result?.overflowRemainderText) {
+      setErrorMsg("Save the first group before refining the remaining tasks.");
+      return;
+    }
     setLoadingModel(true);
     setErrorMsg(null);
     try {
@@ -144,10 +161,9 @@ export default function AssistantSplitPage() {
       if (controller.signal.aborted || seq !== liveSeqRef.current) return;
       setErrorMsg(
         err instanceof Error
-          ? `${err.message} Showing deterministic local split instead.`
-          : "Live split failed. Showing deterministic local split."
+          ? `${err.message} Your original list is still available.`
+          : "Your original list is still available."
       );
-      runDeterministicSplit(trimmed);
     } finally {
       if (seq === liveSeqRef.current) {
         setLoadingModel(false);
@@ -248,6 +264,13 @@ export default function AssistantSplitPage() {
   const commitLock = useRef(false);
   const handleCommitTasks = async () => {
     if (commitLock.current || selectedProposals.length === 0) return;
+    if (result?.source.trim() !== composerDraft.trim()) {
+      setErrorMsg("Review the updated list before saving.");
+      return;
+    }
+    liveAbortRef.current?.abort();
+    liveSeqRef.current += 1;
+    setLoadingModel(false);
     commitLock.current = true;
     setSaving(true);
     setErrorMsg(null);
@@ -256,7 +279,9 @@ export default function AssistantSplitPage() {
         selectedProposals,
         result?.source || composerDraft
       );
-      setComposerDraft("");
+      if (latestDraft.current.trim() === result?.source.trim()) {
+        setComposerDraft(result.overflowRemainderText ?? "");
+      }
 
       const chosenIndex = selectedProposals.findIndex((p) => p.id === startTaskId);
       const targetTask = created[chosenIndex >= 0 ? chosenIndex : 0];
@@ -387,7 +412,7 @@ export default function AssistantSplitPage() {
                   Showing first 12 tasks to keep your list manageable.
                 </p>
                 <p className="mt-1">
-                  Remaining text preserved: &ldquo;{result.overflowRemainderText}&rdquo;
+                  After saving, return to Today to sort the remaining text: &ldquo;{result.overflowRemainderText}&rdquo;
                 </p>
               </div>
             )}

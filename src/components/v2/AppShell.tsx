@@ -331,6 +331,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Link
                 href={authenticated ? "/settings" : "/auth"}
                 prefetch={false}
+                aria-label={authenticated ? "Account settings" : "Sign in"}
                 className="v2-btn-secondary min-h-[40px] px-3 text-[13.5px] no-underline"
               >
                 <User className="h-4 w-4 text-[#7C3AED]" />
